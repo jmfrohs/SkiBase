@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "start": "npx http-server src/ -o",
-    "format": "prettier --write \"src/**\"",
+    "format": "node scripts/format.js",
     "tests": "node scripts/tests.js",
     "pre-commit": "npm run format && npm run tests",
     "server:start": "cd server && node index.js",

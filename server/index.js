@@ -73,7 +73,7 @@ initSocket(server);
 server.listen(PORT, '0.0.0.0', () => {
   const ifaces = os.networkInterfaces();
   const localIp = Object.values(ifaces).flat().find(i => i.family === 'IPv4' && !i.internal)?.address || 'localhost';
-  console.log(`\n  skibase Server running`);
+  console.log(`\n  SkiBase Server running`);
   console.log(`  Local:   http://localhost:${PORT}`);
   console.log(`  Network: http://${localIp}:${PORT}\n`);
 });

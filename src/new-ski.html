@@ -1,0 +1,374 @@
+<!--
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <title>SkiBase - Ski hinzufügen</title>
+
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#12161a" />
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="js/config/tailwind.config.js"></script>
+
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
+      input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      input[type="color"]::-webkit-color-swatch {
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 0.75rem;
+      }
+      input[type="color"]::-moz-color-swatch {
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 0.75rem;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+        <!-- Header -->
+        <header class="px-6 pt-2 pb-4 shrink-0">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <a
+                href="index.html"
+                class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all"
+                title="Zurück"
+              >
+                <span class="material-symbols-outlined text-[26px]"
+                  >arrow_back_ios_new</span
+                >
+              </a>
+              <div class="space-y-0.5">
+                <h1 class="text-2xl font-bold tracking-tight text-off-white">
+                  Neuen Ski hinzufügen
+                </h1>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Form Scroll Area -->
+        <main class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-4">
+          <form id="newSkiForm" class="space-y-4">
+            <section
+              class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+            >
+              <!-- Skimarke -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label
+                    for="skiBrand"
+                    class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                  >
+                    Skimarke
+                  </label>
+                </div>
+                <select
+                  id="skiBrand"
+                  name="brand"
+                  required
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white focus:outline-none focus:border-primary text-sm transition-all"
+                >
+                  <option value="" disabled selected class="bg-card-dark">
+                    Marke wählen...
+                  </option>
+                  <option value="Fischer" class="bg-card-dark">Fischer</option>
+                  <option value="Salomon" class="bg-card-dark">Salomon</option>
+                  <option value="Rossignol" class="bg-card-dark">
+                    Rossignol
+                  </option>
+                  <option value="Atomic" class="bg-card-dark">Atomic</option>
+                  <option value="Madshus" class="bg-card-dark">Madshus</option>
+                  <option value="Kästle" class="bg-card-dark">Kästle</option>
+                  <option value="Peltonen" class="bg-card-dark">
+                    Peltonen
+                  </option>
+                  <option value="Sonstige" class="bg-card-dark">
+                    Andere Marke...
+                  </option>
+                </select>
+              </div>
+
+              <!-- Freitext für andere Marke -->
+              <div
+                id="customBrandContainer"
+                class="hidden space-y-1.5 animate-in fade-in duration-200"
+              >
+                <label
+                  for="customBrandInput"
+                  class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                >
+                  Eigene Marke angeben
+                </label>
+                <input
+                  type="text"
+                  id="customBrandInput"
+                  placeholder="z. B. Germina, Karhu, OAC"
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary text-sm transition-all"
+                />
+              </div>
+
+              <!-- Kategorie (vor dem Modell) -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label
+                    for="skiType"
+                    class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                  >
+                    Kategorie
+                  </label>
+                </div>
+                <select
+                  id="skiType"
+                  name="type"
+                  required
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white focus:outline-none focus:border-primary text-sm transition-all"
+                >
+                  <option value="" disabled selected class="bg-card-dark">
+                    Kategorie wählen...
+                  </option>
+                  <option value="skating" class="bg-card-dark">Skating</option>
+                  <option value="classic" class="bg-card-dark">
+                    Klassisch
+                  </option>
+                  <option value="double-poling" class="bg-card-dark">
+                    Double Poling
+                  </option>
+                </select>
+              </div>
+
+              <!-- Modell / Name (Auswahl) -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label
+                    for="skiModelSelect"
+                    class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                  >
+                    Modell/Skiname
+                  </label>
+                  <span id="modelHint" class="text-[11px] text-off-white/40"
+                    >Zuerst Marke &amp; Kategorie wählen</span
+                  >
+                </div>
+                <select
+                  id="skiModelSelect"
+                  name="modelSelect"
+                  required
+                  disabled
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white focus:outline-none focus:border-primary text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                ></select>
+              </div>
+
+              <!-- Freitext für individuelles Modell -->
+              <div
+                id="customModelContainer"
+                class="hidden space-y-1.5 animate-in fade-in duration-200"
+              >
+                <label
+                  for="customModelInput"
+                  class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                >
+                  Eigenen Modellnamen eingeben
+                </label>
+                <input
+                  type="text"
+                  id="customModelInput"
+                  placeholder="z. B. Speedmax Helium, RCS Skate..."
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary text-sm transition-all"
+                />
+              </div>
+
+              <!-- Seriennummer -->
+              <div class="space-y-1.5">
+                <label
+                  for="skiSerial"
+                  class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                >
+                  Seriennummer bzw. Skinummer
+                </label>
+                <input
+                  type="text"
+                  id="skiSerial"
+                  name="serial"
+                  placeholder="z. B. 192/21540381 (optional)"
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary text-sm transition-all"
+                />
+              </div>
+
+              <!-- Schliff -->
+              <div class="space-y-1.5">
+                <label
+                  for="skiGrind"
+                  class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                >
+                  Schliff
+                </label>
+                <select
+                  id="skiGrind"
+                  name="grind"
+                  required
+                  class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white focus:outline-none focus:border-primary text-sm transition-all"
+                >
+                  <option value="" disabled selected class="bg-card-dark">
+                    Schliff wählen...
+                  </option>
+                  <option value="C1-1" class="bg-card-dark">
+                    C1-1 (Cold / Pulver)
+                  </option>
+                  <option value="UN1" class="bg-card-dark">
+                    UN1 (Universal)
+                  </option>
+                  <option value="K2" class="bg-card-dark">
+                    K2 (Nass / Klister)
+                  </option>
+                  <option value="AM6" class="bg-card-dark">
+                    AM6 (Allround Medium)
+                  </option>
+                </select>
+              </div>
+
+              <!-- Farbe -->
+              <div class="space-y-2.5 pt-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label
+                    class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                  >
+                    Farbe
+                  </label>
+                  <div class="flex items-center gap-2">
+                    <span
+                      id="selectedColorLabel"
+                      class="text-[11px] font-medium text-off-white/60"
+                      >Standard</span
+                    >
+                    <button
+                      type="button"
+                      id="removeCustomColorBtn"
+                      class="hidden text-[11px] font-semibold text-red-400/80 hover:text-red-300 transition-colors"
+                      title="Eigene Farbe aus Auswahl löschen"
+                    >
+                      Entfernen
+                    </button>
+                  </div>
+                </div>
+
+                <input type="hidden" id="skiColor" name="color" value="" />
+
+                <div
+                  id="colorSwatchesContainer"
+                  class="flex flex-wrap items-center gap-2.5 pt-0.5"
+                ></div>
+
+                <!-- Eigene Farbe hinzufügen -->
+                <div
+                  id="customColorContainer"
+                  class="hidden pt-1 animate-in fade-in duration-200"
+                >
+                  <div
+                    class="flex items-center gap-2.5 bg-off-white/5 border border-subtle rounded-2xl p-2.5"
+                  >
+                    <input
+                      type="color"
+                      id="customColorInput"
+                      value="#14b8a6"
+                      class="w-10 h-10 rounded-xl cursor-pointer bg-transparent border-0 p-0 shrink-0"
+                      title="Farbe auswählen"
+                    />
+                    <input
+                      type="text"
+                      id="customColorHexInput"
+                      value="#14B8A6"
+                      maxlength="7"
+                      placeholder="#RRGGBB"
+                      class="flex-1 min-w-0 bg-off-white/10 border border-subtle rounded-xl px-3 py-2 text-off-white text-xs font-mono uppercase focus:outline-none focus:border-primary transition-all"
+                    />
+                    <button
+                      type="button"
+                      id="addCustomColorBtn"
+                      class="px-3.5 py-2 bg-primary text-white text-xs font-bold rounded-xl active:scale-95 transition-all shrink-0"
+                    >
+                      Hinzufügen
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="pt-2 space-y-3">
+              <button
+                type="submit"
+                class="w-full py-4 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all shadow-lg shadow-primary/25 flex items-center justify-center gap-2 text-sm"
+              >
+                <span>Ski speichern</span>
+              </button>
+            </div>
+          </form>
+        </main>
+      </div>
+    </div>
+
+    <script type="module" src="js/new-ski.js"></script>
+  </body>
+</html>
