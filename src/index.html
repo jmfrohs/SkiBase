@@ -425,12 +425,10 @@ SOFTWARE.
           <span class="material-symbols-outlined text-[22px]">downhill_skiing</span>
           <span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span>
         </a>
-        <button class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
-          data-feature-notice="Logbuch"
-          data-feature-notice-i18n="nav.logbook">
+        <a href="logbook.html" class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
           <span class="material-symbols-outlined text-[22px]">menu_book</span>
           <span class="text-[10px] font-semibold" data-i18n="nav.logbook">Logbuch</span>
-        </button>
+        </a>
         <a href="wax-status.html" class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
           <span class="material-symbols-outlined text-[22px]">iron</span>
           <span class="text-[10px] font-semibold" data-i18n="nav.waxStatus">Wachs-Status</span>
@@ -501,6 +499,7 @@ SOFTWARE.
             data-i18n="common.back">
             Zurück
           </button>
+          <button id="logDetailSkiBtn" type="button" class="flex-1 py-3.5 bg-cyan-600 text-white font-bold rounded-2xl text-sm" data-i18n="detail.logSession">Einsatz loggen</button>
           <button id="rewaxDetailSkiBtn"
             type="button"
             class="flex-1 py-3.5 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all text-sm shadow-lg shadow-primary/25"

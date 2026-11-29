@@ -25,6 +25,7 @@ SOFTWARE.
 import { t } from '../lang/lang.js';
 import { getWaxStateVisuals, resolveSkiWaxSummary } from './wax-ski-card.js';
 import { formatRelativeWaxAge } from '../utils/wax-time.js';
+import { getLogStatsForSki } from '../data/logbook-storage.js';
 
 let activeDetailSkiId = null;
 let activeDetailSki = null;
@@ -77,8 +78,9 @@ export function openDetailModal(ski) {
     }
   }
   if (grindEl) grindEl.textContent = ski.grind ? `${ski.grind}` : '—';
-  if (mileageEl) mileageEl.textContent = ski.mileage || '0 km';
-  if (ratingEl) ratingEl.textContent = ski.rating || '★★★★☆ (4.0 / 5)';
+  const stats = getLogStatsForSki(ski.id);
+  if (mileageEl) mileageEl.textContent = stats.sessionCount ? `${stats.totalKm.toFixed(1)} km (${stats.sessionCount} Einsätze)` : 'Noch keine Einträge';
+  if (ratingEl) ratingEl.textContent = stats.averageGlideRating ? `${'★'.repeat(Math.round(stats.averageGlideRating))}${'☆'.repeat(5-Math.round(stats.averageGlideRating))} (${stats.averageGlideRating.toFixed(1)} / 5)` : 'Noch keine Einträge';
 
   if (tagsContainer) {
     tagsContainer.innerHTML = '';
@@ -122,6 +124,8 @@ export function initDetailModal({ onDeleteSki } = {}) {
   const closeDetailActionBtn = document.getElementById("closeDetailActionBtn");
   const rewaxDetailSkiBtn = document.getElementById("rewaxDetailSkiBtn");
   const deleteDetailSkiBtn = document.getElementById("deleteDetailSkiBtn");
+  const logDetailSkiBtn = document.getElementById('logDetailSkiBtn');
+  if (logDetailSkiBtn) logDetailSkiBtn.addEventListener('click', () => { if (activeDetailSkiId) window.location.href = `logbook.html?skiId=${encodeURIComponent(String(activeDetailSkiId))}&new=1`; });
 
   if (closeDetailBtn) {
     closeDetailBtn.addEventListener("click", closeDetailModal);
