@@ -24,6 +24,7 @@ SOFTWARE.
 
 import { escapeHtml } from '../utils/dom.js';
 import { normalizeHexColor } from '../utils/colors.js';
+import { t } from '../lang/lang.js';
 
 /**
  * Parses a valid hex color into normalized hex and RGB string.
@@ -46,14 +47,33 @@ function parseSkiColor(rawColor) {
  * Creates and returns an <article> DOM element representing a ski card.
  * @param {object} ski
  * @param {(ski: object) => void} onSelect
+ * @param {{
+ *   isEditMode?: boolean,
+ *   index?: number,
+ *   total?: number,
+ *   onMoveUp?: () => void,
+ *   onMoveDown?: () => void
+ * }} [options]
  * @returns {HTMLElement}
  */
-export function createSkiCard(ski, onSelect) {
+export function createSkiCard(ski, onSelect, options = {}) {
+  const {
+    isEditMode = false,
+    index = 0,
+    total = 1,
+    onMoveUp,
+    onMoveDown,
+  } = options;
+
   const parsedColor = parseSkiColor(ski.color);
   const article = document.createElement('article');
+  const interactionClasses = isEditMode
+    ? 'select-none cursor-grab active:cursor-grabbing'
+    : 'active:scale-[0.99] cursor-pointer';
+
   article.className = parsedColor
-    ? 'ski-card ski-card--colored border rounded-[24px] p-5 space-y-3.5 active:scale-[0.99] transition-all cursor-pointer'
-    : 'ski-card bg-card-dark border border-subtle rounded-[24px] p-5 shadow-lg space-y-3.5 active:scale-[0.99] transition-all cursor-pointer hover:border-subtle/80 hover:shadow-primary/5';
+    ? `ski-card ski-card--colored border rounded-[24px] p-5 space-y-3.5 transition-all ${interactionClasses}`
+    : `ski-card bg-card-dark border border-subtle rounded-[24px] p-5 shadow-lg space-y-3.5 transition-all ${interactionClasses} hover:border-subtle/80 hover:shadow-primary/5`;
 
   if (parsedColor) {
     article.style.setProperty('--ski-rgb', parsedColor.rgb);
@@ -63,19 +83,23 @@ export function createSkiCard(ski, onSelect) {
   article.setAttribute('data-ski-id', ski.id);
 
   // Category type badges
-  let typeLabel = 'Skating';
+  let typeLabel = t('category.skating');
   let typeBadgeClass = 'bg-blue-500/20 text-blue-400 border border-blue-500/30';
   if (ski.type === 'classic') {
-    typeLabel = 'Klassisch';
+    typeLabel = t('category.classic');
     typeBadgeClass = 'bg-amber-500/20 text-amber-400 border border-amber-500/30';
   } else if (ski.type === 'double-poling') {
-    typeLabel = 'Double Poling';
+    typeLabel = t('category.doublePoling');
     typeBadgeClass =
       'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
   }
 
   const rawName = (ski.name || '').trim();
-  const brandName = (ski.brand || rawName.split(' ')[0] || 'Unbekannt').trim();
+  const brandName = (
+    ski.brand ||
+    rawName.split(' ')[0] ||
+    t('common.unknown')
+  ).trim();
 
   let skiModelName = (ski.model || '').trim();
   if (!skiModelName && rawName) {
@@ -93,11 +117,29 @@ export function createSkiCard(ski, onSelect) {
   }
 
   const skiNumber = String(ski.serial || ski.number || '').trim();
+  const athleteName = String(ski.athleteName || ski.athlete || '').trim();
 
   const chevronStyle = parsedColor
     ? `style="color: rgba(${parsedColor.rgb}, 0.75);"`
     : '';
   const chevronColorClass = parsedColor ? '' : 'text-light-blue-info/30';
+
+  const isFirst = index <= 0;
+  const isLast = index >= total - 1;
+
+  const rightControlHtml = isEditMode
+    ? `
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div
+          data-drag-handle
+          class="ski-drag-handle w-9 h-16 rounded-xl bg-off-white/5 border border-subtle flex items-center justify-center text-off-white/70 hover:text-white hover:bg-off-white/10 cursor-grab active:cursor-grabbing touch-none transition-colors"
+          title="${escapeHtml(t('card.dragToMove'))}"
+        >
+          <span class="material-symbols-outlined text-[24px]">drag_indicator</span>
+        </div>
+      </div>
+    `
+    : `<span class="material-symbols-outlined text-[40px] ${chevronColorClass} shrink-0" ${chevronStyle}>chevron_right</span>`;
 
   article.innerHTML = `
     <div class="flex items-center justify-between gap-3">
@@ -107,7 +149,7 @@ export function createSkiCard(ski, onSelect) {
             ${escapeHtml(brandName)}
           </h2>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeBadgeClass}">
-            ${typeLabel}
+            ${escapeHtml(typeLabel)}
           </span>
         </div>
 
@@ -116,19 +158,39 @@ export function createSkiCard(ski, onSelect) {
         </p>
 
         <p class="text-sm font-medium text-off-white/50">
-          Schliff: ${escapeHtml(ski.grind || 'Standard')}
+          ${escapeHtml(t('card.grindPrefix'))}: ${escapeHtml(ski.grind || t('color.default'))}
         </p>
 
         <p class="text-sm font-medium text-off-white/50">
-          Skinummer: ${escapeHtml(skiNumber || 'Unbekannt')}
+          ${escapeHtml(t('card.skiNumberPrefix'))}: ${escapeHtml(skiNumber || t('common.unknown'))}
+        </p>
+
+        <p class="text-sm font-medium text-off-white/50">
+          ${escapeHtml(t('card.athleteName'))}: ${escapeHtml(athleteName || t('common.unknown'))}
         </p>
       </div>
 
-      <span class="material-symbols-outlined text-[40px] ${chevronColorClass} shrink-0" ${chevronStyle}>chevron_right</span>
+      ${rightControlHtml}
     </div>
   `;
 
-  if (typeof onSelect === 'function') {
+  if (isEditMode) {
+    const upBtn = article.querySelector('[data-move-up]');
+    const downBtn = article.querySelector('[data-move-down]');
+
+    if (upBtn && typeof onMoveUp === 'function') {
+      upBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onMoveUp();
+      });
+    }
+    if (downBtn && typeof onMoveDown === 'function') {
+      downBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onMoveDown();
+      });
+    }
+  } else if (typeof onSelect === 'function') {
     article.addEventListener('click', () => onSelect(ski));
   }
 

@@ -26,15 +26,17 @@ SOFTWARE.
  * Standard preset colors available for ski cards.
  */
 export const presetColors = [
-  { value: '', hex: '#1a2026', label: 'Standard' },
-  { value: '#3b82f6', hex: '#3b82f6', label: 'Blau' },
-  { value: '#06b6d4', hex: '#06b6d4', label: 'Türkis' },
-  { value: '#22c55e', hex: '#22c55e', label: 'Grün' },
-  { value: '#eab308', hex: '#eab308', label: 'Gelb' },
-  { value: '#f97316', hex: '#f97316', label: 'Orange' },
-  { value: '#ef4444', hex: '#ef4444', label: 'Rot' },
-  { value: '#a855f7', hex: '#a855f7', label: 'Violett' },
-  { value: '#ec4899', hex: '#ec4899', label: 'Pink' },
+  { value: '', hex: '#1a2026', label: 'Standard', labelKey: 'color.default' },
+  { value: '#3b82f6', hex: '#3b82f6', label: 'Blau', labelKey: 'color.blue' },
+  { value: '#22c55e', hex: '#22c55e', label: 'Grün', labelKey: 'color.green' },
+  { value: '#eab308', hex: '#eab308', label: 'Gelb', labelKey: 'color.yellow' },
+  { value: '#ef4444', hex: '#ef4444', label: 'Rot', labelKey: 'color.red' },
+  {
+    value: '#a855f7',
+    hex: '#a855f7',
+    label: 'Violett',
+    labelKey: 'color.purple',
+  },
 ];
 
 /**

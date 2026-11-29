@@ -31,6 +31,7 @@ import {
   getStoredCustomColors,
   saveCustomColors,
 } from '../data/color-storage.js';
+import { t } from '../lang/lang.js';
 
 let customColors = [];
 
@@ -52,11 +53,15 @@ export function renderColorSwatches() {
   colorSwatchesContainer.innerHTML = '';
 
   const allColors = [
-    ...presetColors.map((c) => ({ ...c, isCustom: false })),
+    ...presetColors.map((c) => ({
+      ...c,
+      label: c.labelKey ? t(c.labelKey) : c.label,
+      isCustom: false,
+    })),
     ...customColors.map((hex) => ({
       value: hex,
       hex: hex,
-      label: `Eigene (${hex.toUpperCase()})`,
+      label: t('color.customHex', { hex: hex.toUpperCase() }),
       isCustom: true,
     })),
   ];
@@ -65,6 +70,11 @@ export function renderColorSwatches() {
     allColors.find((c) => c.value === currentVal) || allColors[0];
   if (selectedColorLabel) {
     selectedColorLabel.textContent = activeColorObj.label;
+    if (activeColorObj.labelKey) {
+      selectedColorLabel.setAttribute('data-i18n', activeColorObj.labelKey);
+    } else {
+      selectedColorLabel.removeAttribute('data-i18n');
+    }
   }
 
   if (removeCustomColorBtn) {
@@ -80,7 +90,10 @@ export function renderColorSwatches() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.title = colorItem.label;
-    btn.setAttribute('aria-label', `Farbe ${colorItem.label}`);
+    btn.setAttribute(
+      'aria-label',
+      t('color.ariaColor', { color: colorItem.label })
+    );
     btn.className = [
       'w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 active:scale-90',
       colorItem.value === ''
@@ -114,8 +127,8 @@ export function renderColorSwatches() {
   if (customColorContainer) {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
-    addBtn.title = 'Neue Farbe hinzufügen';
-    addBtn.setAttribute('aria-label', 'Neue Farbe hinzufügen');
+    addBtn.title = t('color.addNewTitle');
+    addBtn.setAttribute('aria-label', t('color.addNewTitle'));
     const isPickerOpen = !customColorContainer.classList.contains('hidden');
     addBtn.className = [
       'w-9 h-9 rounded-full border border-dashed flex items-center justify-center transition-all shrink-0 active:scale-90',
@@ -147,7 +160,7 @@ function handleAddCustomColor() {
     normalizeHexColor(customColorInput?.value);
 
   if (!normalized) {
-    alert('Bitte gib einen gültigen Hex-Farbcode ein (z. B. #14B8A6).');
+    alert(t('color.invalidHexAlert'));
     return;
   }
 
@@ -215,6 +228,10 @@ export function initColorPicker() {
     });
   }
 
+  window.addEventListener('skibase:languagechange', () => {
+    renderColorSwatches();
+  });
+
   renderColorSwatches();
 }
 
@@ -228,7 +245,9 @@ export function getSelectedColorInfo() {
   const matchedPreset = presetColors.find((c) => c.value === selectedColor);
   const colorName = selectedColor
     ? matchedPreset
-      ? matchedPreset.label
+      ? matchedPreset.labelKey
+        ? t(matchedPreset.labelKey)
+        : matchedPreset.label
       : selectedColor.toUpperCase()
     : '';
 

@@ -72,3 +72,117 @@ body {
   border-color: rgba(var(--ski-rgb), 0.78);
   box-shadow: 0 12px 28px -5px rgba(var(--ski-rgb), 0.32);
 }
+
+@keyframes dropdownPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.dropdown-pop-in {
+  transform-origin: top right;
+  animation: dropdownPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes buttonScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.btn-pop-in {
+  animation: buttonScaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ski-card--placeholder {
+  opacity: 0.2 !important;
+  transform: scale(0.975) !important;
+  border-style: dashed !important;
+  transition:
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.ski-drag-ghost-wrapper {
+  position: fixed;
+  pointer-events: none;
+  z-index: 50;
+  will-change: transform;
+}
+
+.ski-drag-ghost-wrapper.is-dropping {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ski-card--drag-inner {
+  margin: 0 !important;
+  transform: scale(1) translateY(0);
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: transform, box-shadow;
+}
+
+.ski-card--drag-inner.is-lifted {
+  transform: scale(1.035) translateY(-4px);
+  box-shadow:
+    0 26px 52px -10px rgba(0, 0, 0, 0.82),
+    0 0 0 1.5px rgba(96, 165, 250, 0.45) !important;
+  filter: brightness(1.06);
+}
+
+.filter-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.filter-drawer.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.filter-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.filter-drawer.is-overflow-visible .filter-drawer-inner {
+  overflow: visible;
+}
+
+@keyframes filterMenuPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.filter-menu-pop {
+  transform-origin: top center;
+  animation: filterMenuPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

@@ -22,7 +22,26 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { t } from '../lang/lang.js';
+import { getWaxStateVisuals, resolveSkiWaxSummary } from './wax-ski-card.js';
+import { formatRelativeWaxAge } from '../utils/wax-time.js';
+
 let activeDetailSkiId = null;
+let activeDetailSki = null;
+
+const DEFAULT_TAG_KEYS = {
+  'Kalter Pulver': 'tag.coldPowder',
+  'Cold Powder': 'tag.coldPowder',
+  Feinkörnig: 'tag.fineGrained',
+  'Fine-grained': 'tag.fineGrained',
+  Altschnee: 'tag.oldSnow',
+  'Old Snow': 'tag.oldSnow',
+  Universal: 'tag.universal',
+  'Nasser Schnee': 'tag.wetSnow',
+  'Wet Snow': 'tag.wetSnow',
+  Grobkörnig: 'tag.coarseGrained',
+  'Coarse-grained': 'tag.coarseGrained',
+};
 
 /**
  * Opens and populates the ski detail modal with the provided ski data.
@@ -31,36 +50,53 @@ let activeDetailSkiId = null;
 export function openDetailModal(ski) {
   if (!ski) return;
   activeDetailSkiId = ski.id;
+  activeDetailSki = ski;
 
-  const titleEl = document.getElementById("detailSkiTitle");
-  const waxEl = document.getElementById("detailWax");
-  const grindEl = document.getElementById("detailGrind");
-  const mileageEl = document.getElementById("detailMileage");
-  const ratingEl = document.getElementById("detailRating");
-  const tagsContainer = document.getElementById("detailTags");
-  const modal = document.getElementById("skiDetailModal");
+  const titleEl = document.getElementById('detailSkiTitle');
+  const waxEl = document.getElementById('detailWax');
+  const grindEl = document.getElementById('detailGrind');
+  const mileageEl = document.getElementById('detailMileage');
+  const ratingEl = document.getElementById('detailRating');
+  const tagsContainer = document.getElementById('detailTags');
+  const modal = document.getElementById('skiDetailModal');
 
   if (titleEl) titleEl.textContent = ski.name;
-  if (waxEl) waxEl.textContent = ski.wax || "—";
-  if (grindEl) grindEl.textContent = ski.grind ? `${ski.grind}` : "—";
-  if (mileageEl) mileageEl.textContent = ski.mileage || "0 km";
-  if (ratingEl) ratingEl.textContent = ski.rating || "★★★★☆ (4.0 / 5)";
+  if (waxEl) {
+    if (ski.waxState) {
+      const summary = resolveSkiWaxSummary(ski);
+      const visuals = getWaxStateVisuals(summary.stateKey);
+      const age = summary.updatedAt
+        ? ` · ${formatRelativeWaxAge(summary.updatedAt)}`
+        : '';
+      waxEl.textContent =
+        summary.stateKey === 'dry'
+          ? `${visuals.label}${age}`
+          : `${summary.waxLabel} (${visuals.label}${age})`;
+    } else {
+      waxEl.textContent = ski.wax || '—';
+    }
+  }
+  if (grindEl) grindEl.textContent = ski.grind ? `${ski.grind}` : '—';
+  if (mileageEl) mileageEl.textContent = ski.mileage || '0 km';
+  if (ratingEl) ratingEl.textContent = ski.rating || '★★★★☆ (4.0 / 5)';
 
   if (tagsContainer) {
-    tagsContainer.innerHTML = "";
-    const allTags = [...(ski.tags || [])];
+    tagsContainer.innerHTML = '';
+    const allTags = (ski.tags || []).map((tag) =>
+      DEFAULT_TAG_KEYS[tag] ? t(DEFAULT_TAG_KEYS[tag]) : tag
+    );
     if (ski.serial) allTags.push(`SN: ${ski.serial}`);
-    allTags.forEach((t) => {
-      const span = document.createElement("span");
+    allTags.forEach((tagText) => {
+      const span = document.createElement('span');
       span.className =
-        "px-2.5 py-1 rounded-full bg-off-white/10 text-xs text-off-white font-medium border border-subtle";
-      span.textContent = t;
+        'px-2.5 py-1 rounded-full bg-off-white/10 text-xs text-off-white font-medium border border-subtle';
+      span.textContent = tagText;
       tagsContainer.appendChild(span);
     });
   }
 
   if (modal) {
-    modal.classList.remove("hidden");
+    modal.classList.remove('hidden');
   }
 }
 
@@ -69,9 +105,10 @@ export function openDetailModal(ski) {
  */
 export function closeDetailModal() {
   activeDetailSkiId = null;
-  const modal = document.getElementById("skiDetailModal");
+  activeDetailSki = null;
+  const modal = document.getElementById('skiDetailModal');
   if (modal) {
-    modal.classList.add("hidden");
+    modal.classList.add('hidden');
   }
 }
 
@@ -83,6 +120,7 @@ export function initDetailModal({ onDeleteSki } = {}) {
   const modal = document.getElementById("skiDetailModal");
   const closeDetailBtn = document.getElementById("closeDetailBtn");
   const closeDetailActionBtn = document.getElementById("closeDetailActionBtn");
+  const rewaxDetailSkiBtn = document.getElementById("rewaxDetailSkiBtn");
   const deleteDetailSkiBtn = document.getElementById("deleteDetailSkiBtn");
 
   if (closeDetailBtn) {
@@ -91,6 +129,14 @@ export function initDetailModal({ onDeleteSki } = {}) {
 
   if (closeDetailActionBtn) {
     closeDetailActionBtn.addEventListener("click", closeDetailModal);
+  }
+
+  if (rewaxDetailSkiBtn) {
+    rewaxDetailSkiBtn.addEventListener("click", () => {
+      if (!activeDetailSkiId) return;
+      const targetId = encodeURIComponent(String(activeDetailSkiId));
+      window.location.href = `wax-detail.html?skiId=${targetId}&openWax=1&from=overview`;
+    });
   }
 
   if (modal) {
@@ -102,17 +148,21 @@ export function initDetailModal({ onDeleteSki } = {}) {
   }
 
   if (deleteDetailSkiBtn) {
-    deleteDetailSkiBtn.addEventListener("click", () => {
+    deleteDetailSkiBtn.addEventListener('click', () => {
       if (!activeDetailSkiId) return;
-      if (
-        confirm("Möchtest du diesen Ski wirklich aus deiner Liste löschen?")
-      ) {
+      if (confirm(t('detail.confirmDelete'))) {
         const idToDelete = activeDetailSkiId;
         closeDetailModal();
-        if (typeof onDeleteSki === "function") {
+        if (typeof onDeleteSki === 'function') {
           onDeleteSki(idToDelete);
         }
       }
     });
   }
+
+  window.addEventListener('skibase:languagechange', () => {
+    if (activeDetailSki) {
+      openDetailModal(activeDetailSki);
+    }
+  });
 }

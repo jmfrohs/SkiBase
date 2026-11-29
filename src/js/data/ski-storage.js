@@ -75,3 +75,195 @@ export function deleteSkiById(id) {
   saveSkisToStorage(updatedSkis);
   return updatedSkis;
 }
+
+/**
+ * Reorders stored skis according to an array of ski IDs and persists the list.
+ * Any skis not present in orderedIds are appended at the end in their existing order.
+ * @param {Array<string>} orderedIds
+ * @returns {Array<object>}
+ */
+export function reorderSkisByIds(orderedIds) {
+  const currentSkis = getStoredSkis();
+  const skiMap = new Map(currentSkis.map((ski) => [String(ski.id), ski]));
+  const reordered = [];
+
+  orderedIds.forEach((id) => {
+    const key = String(id);
+    if (skiMap.has(key)) {
+      reordered.push(skiMap.get(key));
+      skiMap.delete(key);
+    }
+  });
+
+  skiMap.forEach((ski) => reordered.push(ski));
+  saveSkisToStorage(reordered);
+  return reordered;
+}
+
+/**
+ * Moves a ski from one index to another and persists the updated order.
+ * @param {number} fromIndex
+ * @param {number} toIndex
+ * @returns {Array<object>}
+ */
+export function moveSki(fromIndex, toIndex) {
+  const currentSkis = getStoredSkis();
+  if (
+    fromIndex < 0 ||
+    fromIndex >= currentSkis.length ||
+    toIndex < 0 ||
+    toIndex >= currentSkis.length ||
+    fromIndex === toIndex
+  ) {
+    return currentSkis;
+  }
+
+  const [moved] = currentSkis.splice(fromIndex, 1);
+  currentSkis.splice(toIndex, 0, moved);
+  saveSkisToStorage(currentSkis);
+  return currentSkis;
+}
+
+/**
+ * Retrieves a single ski by its ID.
+ * @param {string} id
+ * @returns {object|null}
+ */
+export function getSkiById(id) {
+  if (!id) return null;
+  const currentSkis = getStoredSkis();
+  return currentSkis.find((ski) => String(ski.id) === String(id)) || null;
+}
+
+/**
+ * Updates the wax status of a ski and appends a new entry to its waxHistory.
+ * Keeps `ski.wax` synchronized for display across all views.
+ *
+ * @param {string} id
+ * @param {{
+ *   state: 'fresh'|'waxed'|'scraped'|'used'|'dry',
+ *   waxId?: string|null,
+ *   waxLabel?: string,
+ *   waxBrand?: string,
+ *   waxSeries?: string,
+ *   waxColor?: string,
+ *   waxTempRange?: string,
+ *   gripWaxId?: string|null,
+ *   gripWaxLabel?: string,
+ *   gripWaxColor?: string,
+ *   note?: string,
+ *   timestamp?: string
+ * }} payload
+ * @returns {object|null} The updated ski object, or null if not found
+ */
+export function updateSkiWaxStatus(id, payload) {
+  if (!id || !payload || !payload.state) return null;
+
+  const currentSkis = getStoredSkis();
+  const idx = currentSkis.findIndex((ski) => String(ski.id) === String(id));
+  if (idx === -1) return null;
+
+  const target = currentSkis[idx];
+  const timestamp = payload.timestamp || new Date().toISOString();
+  const isDryState = payload.state === 'dry';
+
+  const resolvedWaxId = isDryState
+    ? null
+    : payload.waxId !== undefined
+      ? payload.waxId
+      : target.waxId || null;
+
+  const resolvedWaxLabel = isDryState
+    ? '—'
+    : payload.waxLabel !== undefined
+      ? payload.waxLabel
+      : target.waxLabel || target.wax || '—';
+
+  const resolvedWaxBrand = isDryState
+    ? ''
+    : payload.waxBrand !== undefined
+      ? payload.waxBrand
+      : target.waxBrand || '';
+
+  const resolvedWaxSeries = isDryState
+    ? ''
+    : payload.waxSeries !== undefined
+      ? payload.waxSeries
+      : target.waxSeries || '';
+
+  const resolvedWaxColor = isDryState
+    ? ''
+    : payload.waxColor !== undefined
+      ? payload.waxColor
+      : target.waxColor || '';
+
+  const resolvedWaxTempRange = isDryState
+    ? ''
+    : payload.waxTempRange !== undefined
+      ? payload.waxTempRange
+      : target.waxTempRange || '';
+
+  const resolvedGripWaxId = isDryState
+    ? null
+    : payload.gripWaxId !== undefined
+      ? payload.gripWaxId
+      : target.gripWaxId || null;
+
+  const resolvedGripWaxLabel = isDryState
+    ? ''
+    : payload.gripWaxLabel !== undefined
+      ? payload.gripWaxLabel
+      : target.gripWaxLabel || '';
+
+  const resolvedGripWaxColor = isDryState
+    ? ''
+    : payload.gripWaxColor !== undefined
+      ? payload.gripWaxColor
+      : target.gripWaxColor || '';
+
+  const resolvedNote =
+    payload.note !== undefined ? String(payload.note).trim() : '';
+
+  const historyEntry = {
+    id: `wax-log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    state: payload.state,
+    waxId: resolvedWaxId,
+    waxLabel: resolvedWaxLabel,
+    waxBrand: resolvedWaxBrand,
+    waxColor: resolvedWaxColor,
+    waxTempRange: resolvedWaxTempRange,
+    gripWaxId: resolvedGripWaxId,
+    gripWaxLabel: resolvedGripWaxLabel,
+    gripWaxColor: resolvedGripWaxColor,
+    note: resolvedNote,
+    timestamp,
+  };
+
+  const existingHistory = Array.isArray(target.waxHistory)
+    ? target.waxHistory
+    : [];
+  const nextHistory = [historyEntry, ...existingHistory].slice(0, 30);
+
+  const updatedSki = {
+    ...target,
+    wax: resolvedWaxLabel,
+    waxKey: resolvedWaxId || (isDryState ? 'none' : target.waxKey || 'custom'),
+    waxState: payload.state,
+    waxId: resolvedWaxId,
+    waxLabel: resolvedWaxLabel,
+    waxBrand: resolvedWaxBrand,
+    waxSeries: resolvedWaxSeries,
+    waxColor: resolvedWaxColor,
+    waxTempRange: resolvedWaxTempRange,
+    gripWaxId: resolvedGripWaxId,
+    gripWaxLabel: resolvedGripWaxLabel,
+    gripWaxColor: resolvedGripWaxColor,
+    waxNote: resolvedNote,
+    waxUpdatedAt: timestamp,
+    waxHistory: nextHistory,
+  };
+
+  currentSkis[idx] = updatedSki;
+  saveSkisToStorage(currentSkis);
+  return updatedSki;
+}

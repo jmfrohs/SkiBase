@@ -1,0 +1,412 @@
+<!--
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    name="viewport" />
+  <title data-i18n="waxPage.pageTitle">SkiBase</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#12161a" />
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+    rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet" />
+
+  <script src="js/config/tailwind.config.js"></script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+    }
+
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings:
+        'FILL' 1,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+    }
+
+    .ski-card--colored {
+      background:
+        linear-gradient(135deg,
+          rgba(var(--ski-rgb), 0.26) 0%,
+          rgba(var(--ski-rgb), 0.1) 55%,
+          #1a2026 100%),
+        #1a2026;
+      border-color: rgba(var(--ski-rgb), 0.5);
+      box-shadow: 0 10px 25px -6px rgba(var(--ski-rgb), 0.22);
+    }
+
+    .ski-card--colored:hover {
+      border-color: rgba(var(--ski-rgb), 0.78);
+      box-shadow: 0 12px 28px -5px rgba(var(--ski-rgb), 0.32);
+    }
+
+    @keyframes dropdownPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92) translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .dropdown-pop-in {
+      transform-origin: top right;
+      animation: dropdownPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes buttonScaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .btn-pop-in {
+      animation: buttonScaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .filter-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition:
+        grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .filter-drawer.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .filter-drawer-inner {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .filter-drawer.is-overflow-visible .filter-drawer-inner {
+      overflow: visible;
+    }
+
+    @keyframes filterMenuPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.97) translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .filter-menu-pop {
+      transform-origin: top center;
+      animation: filterMenuPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+
+<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+  <div id="app-container"
+    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+      <!-- Header -->
+      <header class="px-6 pt-2 pb-3 shrink-0 space-y-2.5">
+        <div class="flex justify-between items-end">
+          <div class="space-y-0.5">
+            <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="waxPage.title">
+              Wachs-Status
+            </h1>
+            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">SkiBase</p>
+          </div>
+          <div class="flex gap-3">
+            <button id="resetFiltersBtn"
+              type="button"
+              disabled
+              class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
+              title="Zurücksetzen"
+              data-i18n-title="filter.reset"
+              data-i18n-aria-label="filter.reset">
+              <span class="material-symbols-outlined text-[23px] font-bold">restart_alt</span>
+            </button>
+            <div class="relative" id="headerMenuContainer">
+              <button id="openMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
+                class="relative w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white active:scale-90 transition-all btn-pop-in"
+                title="Menü" data-i18n-title="overview.menuTitle" data-i18n-aria-label="overview.menuTitle">
+                <span class="material-symbols-outlined text-[24px]">more_vert</span>
+                <span id="activeFilterMenuDot"
+                  class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 border-2 border-deep-charcoal text-[10px] font-extrabold text-white flex items-center justify-center leading-none">0</span>
+              </button>
+
+              <button id="finishFilterModeBtn"
+                type="button"
+                class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-emerald-500 border border-emerald-400/60 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 active:scale-90 transition-all btn-pop-in"
+                title="Fertig"
+                data-i18n-title="common.done"
+                data-i18n-aria-label="common.done">
+                <span class="material-symbols-outlined text-[24px] font-bold">check</span>
+              </button>
+
+              <!-- Aufklappbares Drei-Punkte-Menü -->
+              <div id="headerDropdownMenu" role="menu"
+                class="hidden absolute right-0 top-full mt-2.5 min-w-[220px] bg-[#16191d] border border-white/25 rounded-[22px] p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40 dropdown-pop-in">
+                <button id="menuFilterSkiBtn" type="button" role="menuitem"
+                  class="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left">
+                  <span class="flex items-center gap-3.5">
+                    <span id="menuFilterSkiIcon" class="material-symbols-outlined text-[22px] text-green-400">filter_alt</span>
+                    <span id="menuFilterSkiLabel" class="text-[15px] font-bold text-off-white tracking-tight"
+                      data-i18n="overview.filter">Filter</span>
+                  </span>
+                  <span id="menuFilterCountBadge"
+                    class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-300">0</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Von oben ausklappender Filter-Bereich -->
+      <div id="skiFilterDrawer" class="filter-drawer px-6 shrink-0 z-30">
+        <div class="filter-drawer-inner">
+          <div class="pb-3 space-y-2">
+            <!-- 1. Wachs-Status -->
+            <div class="relative" data-filter-group="status">
+              <button id="filterStatusTrigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
+                <span class="flex items-baseline gap-2 min-w-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
+                    data-i18n="filter.statusPrefix">Status:</span>
+                  <span id="filterStatusValue" class="text-[13px] font-bold text-off-white truncate">Alle Status</span>
+                </span>
+                <span id="filterStatusChevron"
+                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
+              </button>
+              <div id="filterStatusMenu"
+                role="listbox"
+                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
+              </div>
+            </div>
+
+            <!-- 2. Skimarke -->
+            <div class="relative" data-filter-group="brand">
+              <button id="filterBrandTrigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
+                <span class="flex items-baseline gap-2 min-w-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
+                    data-i18n="filter.brandPrefix">Skimarke:</span>
+                  <span id="filterBrandValue" class="text-[13px] font-bold text-off-white truncate">Alle Marken</span>
+                </span>
+                <span id="filterBrandChevron"
+                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
+              </button>
+              <div id="filterBrandMenu"
+                role="listbox"
+                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
+              </div>
+            </div>
+
+            <!-- 3. Skating oder Klassisch -->
+            <div class="relative" data-filter-group="type">
+              <button id="filterTypeTrigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
+                <span class="flex items-baseline gap-2 min-w-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
+                    data-i18n="filter.categoryPrefix">Kategorie:</span>
+                  <span id="filterTypeValue" class="text-[13px] font-bold text-off-white truncate">Alle</span>
+                </span>
+                <span id="filterTypeChevron"
+                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
+              </button>
+              <div id="filterTypeMenu"
+                role="listbox"
+                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
+              </div>
+            </div>
+
+            <!-- 4. Name -->
+            <div class="relative" data-filter-group="name">
+              <button id="filterNameTrigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
+                <span class="flex items-baseline gap-2 min-w-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
+                    data-i18n="filter.namePrefix">Name:</span>
+                  <span id="filterNameValue" class="text-[13px] font-bold text-off-white truncate">Alle Namen</span>
+                </span>
+                <span id="filterNameChevron"
+                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
+              </button>
+              <div id="filterNameMenu"
+                role="listbox"
+                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40 space-y-1.5 filter-menu-pop">
+                <div class="relative">
+                  <span
+                    class="material-symbols-outlined text-[17px] text-off-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                  <input id="filterNameInput"
+                    type="text"
+                    placeholder="Nach Name oder Modell filtern..."
+                    data-i18n-placeholder="filter.namePlaceholder"
+                    class="w-full bg-off-white/5 border border-subtle rounded-xl pl-9 pr-8 py-2 text-xs text-off-white placeholder:text-off-white/40 focus:outline-none focus:border-primary transition-all" />
+                  <button id="clearFilterNameBtn"
+                    type="button"
+                    title="Name löschen"
+                    aria-label="Name löschen"
+                    data-i18n-title="filter.clearName"
+                    data-i18n-aria-label="filter.clearName"
+                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white/10 text-off-white/70 hover:text-white flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-[14px]">close</span>
+                  </button>
+                </div>
+                <div id="filterNameOptions" class="max-h-40 overflow-y-auto no-scrollbar space-y-0.5"></div>
+              </div>
+            </div>
+
+            <!-- 5. Schliff -->
+            <div class="relative" data-filter-group="grind">
+              <button id="filterGrindTrigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
+                <span class="flex items-baseline gap-2 min-w-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
+                    data-i18n="filter.grindPrefix">Schliff:</span>
+                  <span id="filterGrindValue" class="text-[13px] font-bold text-off-white truncate">Alle Schliffe</span>
+                </span>
+                <span id="filterGrindChevron"
+                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
+              </button>
+              <div id="filterGrindMenu"
+                role="listbox"
+                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
+              </div>
+            </div>
+
+            <!-- Status + Trennlinie -->
+            <div class="flex items-center justify-between pt-1 px-1">
+              <span id="filterMatchSummary" class="text-[11px] font-medium text-off-white/45"></span>
+            </div>
+            <div class="border-b border-white/15 pt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Active Filter Chips -->
+      <div class="px-6 py-2 space-y-2.5 shrink-0">
+        <div class="relative group">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <span
+              class="material-symbols-outlined text-light-blue-info/40 group-focus-within:text-primary transition-colors">search</span>
+          </div>
+          <input id="waxSearchInput"
+            class="block w-full pl-10 pr-4 py-2.5 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            type="text" placeholder="Ski oder Wachs suchen..." data-i18n-placeholder="waxPage.searchPlaceholder" />
+        </div>
+        <div id="activeFiltersBar" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- Main Ski List -->
+      <main class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-3.5" id="waxSkiContainer">
+        <!-- Dynamically populated via JS -->
+      </main>
+
+      <!-- Bottom Navigation Bar -->
+      <nav
+        class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
+        <a href="index.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
+          <span class="material-symbols-outlined text-[22px]">downhill_skiing</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span>
+        </a>
+        <button class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+          data-feature-notice="Logbuch" data-feature-notice-i18n="nav.logbook">
+          <span class="material-symbols-outlined text-[22px]">menu_book</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.logbook">Logbuch</span>
+        </button>
+        <a href="wax-status.html" class="flex flex-col items-center gap-1 text-primary">
+          <span class="material-symbols-outlined text-[22px] fill-1">iron</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.waxStatus">Wachs-Status</span>
+        </a>
+        <button id="navSettingsBtn"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
+          <span class="material-symbols-outlined text-[22px]">settings</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.settings">Einstellungen</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script type="module" src="js/lang/lang.js"></script>
+  <script type="module" src="js/wax-status.js"></script>
+</body>
+
+</html>
