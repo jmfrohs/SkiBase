@@ -162,12 +162,12 @@ SOFTWARE.
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
-      transform: translateY(-10px);
+      transform: translateY(-8px);
       pointer-events: none;
       transition:
-        grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        grid-template-rows 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .filter-drawer.is-open {
@@ -180,26 +180,6 @@ SOFTWARE.
     .filter-drawer-inner {
       min-height: 0;
       overflow: hidden;
-    }
-
-    .filter-drawer.is-overflow-visible .filter-drawer-inner {
-      overflow: visible;
-    }
-
-    @keyframes filterMenuPopIn {
-      from {
-        opacity: 0;
-        transform: scale(0.97) translateY(-6px);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-    }
-
-    .filter-menu-pop {
-      transform-origin: top center;
-      animation: filterMenuPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
@@ -284,133 +264,50 @@ SOFTWARE.
           </div>
         </div>
       </header>
-      <!-- Von oben ausklappender Filter-Bereich -->
-      <div id="skiFilterDrawer" class="filter-drawer px-6 shrink-0 z-30">
-        <div class="filter-drawer-inner">
-          <div class="pb-3 space-y-2">
-            <!-- 1. Skimarke -->
-            <div class="relative" data-filter-group="brand">
-              <button id="filterBrandTrigger"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
-                <span class="flex items-baseline gap-2 min-w-0">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
-                    data-i18n="filter.brandPrefix">Skimarke:</span>
-                  <span id="filterBrandValue" class="text-[13px] font-bold text-off-white truncate">Alle Marken</span>
-                </span>
-                <span id="filterBrandChevron"
-                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
-              </button>
-              <div id="filterBrandMenu"
-                role="listbox"
-                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
-              </div>
-            </div>
-
-            <!-- 2. Skating oder Klassisch -->
-            <div class="relative" data-filter-group="type">
-              <button id="filterTypeTrigger"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
-                <span class="flex items-baseline gap-2 min-w-0">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
-                    data-i18n="filter.categoryPrefix">Kategorie:</span>
-                  <span id="filterTypeValue" class="text-[13px] font-bold text-off-white truncate">Alle</span>
-                </span>
-                <span id="filterTypeChevron"
-                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
-              </button>
-              <div id="filterTypeMenu"
-                role="listbox"
-                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
-              </div>
-            </div>
-
-            <!-- 3. Name -->
-            <div class="relative" data-filter-group="name">
-              <button id="filterNameTrigger"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
-                <span class="flex items-baseline gap-2 min-w-0">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
-                    data-i18n="filter.namePrefix">Name:</span>
-                  <span id="filterNameValue" class="text-[13px] font-bold text-off-white truncate">Alle Namen</span>
-                </span>
-                <span id="filterNameChevron"
-                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
-              </button>
-              <div id="filterNameMenu"
-                role="listbox"
-                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40 space-y-1.5 filter-menu-pop">
-                <div class="relative">
-                  <span
-                    class="material-symbols-outlined text-[17px] text-off-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-                  <input id="filterNameInput"
-                    type="text"
-                    placeholder="Nach Name oder Modell filtern..."
-                    data-i18n-placeholder="filter.namePlaceholder"
-                    class="w-full bg-off-white/5 border border-subtle rounded-xl pl-9 pr-8 py-2 text-xs text-off-white placeholder:text-off-white/40 focus:outline-none focus:border-primary transition-all" />
-                  <button id="clearFilterNameBtn"
-                    type="button"
-                    title="Name löschen"
-                    aria-label="Name löschen"
-                    data-i18n-title="filter.clearName"
-                    data-i18n-aria-label="filter.clearName"
-                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white/10 text-off-white/70 hover:text-white flex items-center justify-center transition-colors">
-                    <span class="material-symbols-outlined text-[14px]">close</span>
-                  </button>
-                </div>
-                <div id="filterNameOptions" class="max-h-40 overflow-y-auto no-scrollbar space-y-0.5"></div>
-              </div>
-            </div>
-
-            <!-- 4. Schliff -->
-            <div class="relative" data-filter-group="grind">
-              <button id="filterGrindTrigger"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full bg-off-white/[0.03] border border-white/25 hover:border-white/45 transition-all text-left">
-                <span class="flex items-baseline gap-2 min-w-0">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-off-white/45 shrink-0"
-                    data-i18n="filter.grindPrefix">Schliff:</span>
-                  <span id="filterGrindValue" class="text-[13px] font-bold text-off-white truncate">Alle Schliffe</span>
-                </span>
-                <span id="filterGrindChevron"
-                  class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200 shrink-0">expand_more</span>
-              </button>
-              <div id="filterGrindMenu"
-                role="listbox"
-                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#16191d] border border-white/25 rounded-2xl p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.85)] max-h-56 overflow-y-auto no-scrollbar z-40 filter-menu-pop">
-              </div>
-            </div>
-
-            <!-- Status + Trennlinie -->
-            <div class="flex items-center justify-between pt-1 px-1">
-              <span id="filterMatchSummary" class="text-[11px] font-medium text-off-white/45"></span>
-            </div>
-            <div class="border-b border-white/15 pt-1"></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="search-filter-section" class="px-6 py-2 space-y-2.5 shrink-0">
+      <div id="search-filter-section" class="px-6 py-2 shrink-0">
         <div class="relative group">
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <span
               class="material-symbols-outlined text-light-blue-info/40 group-focus-within:text-primary transition-colors">search</span>
           </div>
           <input id="searchInput"
-            class="block w-full pl-10 pr-4 py-3 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+            class="block w-full pl-10 pr-4 py-2.5 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             type="text" placeholder="Ski suchen..." data-i18n-placeholder="overview.searchPlaceholder" />
         </div>
-        <div id="activeFiltersBar" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div id="skiFilterDrawer" class="filter-drawer">
+          <div class="filter-drawer-inner">
+            <div class="grid grid-cols-2 gap-2 pt-2.5 pb-1">
+              <select id="brandFilter"
+                aria-label="Skimarke"
+                data-i18n-aria-label="filter.brandLabel"
+                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
+                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="filter.allBrands">Alle Marken</option>
+              </select>
+              <select id="typeFilter"
+                aria-label="Kategorie"
+                data-i18n-aria-label="newSki.categoryLabel"
+                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
+                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allCategories">Alle Kategorien</option>
+                <option value="skating" class="bg-[#1a2026] text-off-white" data-i18n="category.skating">Skating</option>
+                <option value="classic" class="bg-[#1a2026] text-off-white" data-i18n="category.classic">Klassisch</option>
+                <option value="double-poling" class="bg-[#1a2026] text-off-white" data-i18n="category.doublePoling">Double Poling</option>
+              </select>
+              <select id="nameFilter"
+                aria-label="Name"
+                data-i18n-aria-label="filter.nameLabel"
+                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
+                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="filter.allNames">Alle Namen</option>
+              </select>
+              <select id="grindFilter"
+                aria-label="Schliff"
+                data-i18n-aria-label="filter.grindLabel"
+                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
+                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="filter.allGrinds">Alle Schliffe</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="activeFiltersBar" class="hidden mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
       </div>
 
       <!-- Main Content List -->

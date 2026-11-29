@@ -28,20 +28,12 @@ import {
   updateSkiWaxStatus,
 } from '../data/ski-storage.js';
 import {
-  WAX_CATALOG,
-  getWaxById,
-  formatWaxLabel,
-  getSeriesForBrand,
-} from '../data/wax-catalog.js';
-import {
   getWaxStateVisuals,
   resolveSkiWaxSummary,
 } from '../components/wax-ski-card.js';
 import {
   formatWaxDateTime,
   formatRelativeWaxAge,
-  toLocalDatetimeInputValue,
-  parseDatetimeInputToIso,
 } from '../utils/wax-time.js';
 import { escapeHtml } from '../utils/dom.js';
 import { normalizeHexColor } from '../utils/colors.js';
@@ -72,13 +64,35 @@ function parseSkiColor(rawColor) {
 }
 
 let activeDetailSkiId = null;
+let activeFromPage = null;
 
-// Picker state
-let pickerSkiId = null;
-let pickerTargetState = 'fresh';
-let pickerBrandFilter = 'all';
-let pickerSeriesFilter = 'all';
-let pickerSelectedWaxId = 'swix-ps6';
+/**
+ * Builds the URL to the standalone New Wax Entry page for a given ski ID.
+ * @param {string} skiId
+ * @param {'fresh'|'waxed'|'scraped'|'dry'} [initialState='fresh']
+ * @returns {string}
+ */
+export function buildNewWaxEntryUrl(skiId, initialState = 'fresh') {
+  const params = new URLSearchParams();
+  params.set('skiId', String(skiId));
+  if (initialState) {
+    params.set('state', initialState);
+  }
+  if (activeFromPage === 'overview') {
+    params.set('detailFrom', 'overview');
+  }
+  return `new-wax-entry.html?${params.toString()}`;
+}
+
+/**
+ * Navigates to the standalone New Wax Entry page for a given ski ID.
+ * @param {string} skiId
+ * @param {'fresh'|'waxed'|'scraped'|'dry'} [initialState='fresh']
+ */
+export function openWaxEntryPage(skiId, initialState = 'fresh') {
+  if (!skiId) return;
+  window.location.href = buildNewWaxEntryUrl(skiId, initialState);
+}
 
 /**
  * Checks whether a ski already has a meaningful recorded wax (catalog or custom).
@@ -87,14 +101,17 @@ let pickerSelectedWaxId = 'swix-ps6';
  */
 function hasRecordedWax(ski) {
   if (!ski) return false;
+  if (Array.isArray(ski.waxIds) && ski.waxIds.length > 0) return true;
   if (ski.waxId) return true;
+  if (Array.isArray(ski.gripWaxIds) && ski.gripWaxIds.length > 0) return true;
+  if (ski.gripWaxId) return true;
   if (ski.waxState && ski.waxLabel && ski.waxLabel !== '—') return true;
   return false;
 }
 
 /**
  * Applies a quick status transition on the active ski.
- * If the target state requires a wax and none is recorded yet, opens the Wax Picker instead.
+ * If the target state requires a wax and none is recorded yet, navigates to the New Wax Entry page instead.
  * @param {string} skiId
  * @param {'fresh'|'waxed'|'scraped'|'used'|'dry'} nextState
  */
@@ -103,7 +120,8 @@ function handleQuickStatusTransition(skiId, nextState) {
   if (!ski) return;
 
   if (nextState !== 'dry' && !hasRecordedWax(ski)) {
-    openWaxPickerModal(skiId, nextState);
+    const entryState = nextState === 'used' ? 'fresh' : nextState;
+    openWaxEntryPage(skiId, entryState);
     return;
   }
 
@@ -124,19 +142,26 @@ export function renderWaxDetail(skiId) {
   const ski = skiId ? getSkiById(skiId) : null;
   const contentEl = document.getElementById('waxDetailContent');
   const emptyEl = document.getElementById('waxDetailEmptyState');
-  const footerEl = document.getElementById('waxDetailFooter');
+  const openPickerBtn = document.getElementById('openWaxPickerBtn');
 
   if (!ski) {
     activeDetailSkiId = null;
     if (contentEl) contentEl.classList.add('hidden');
-    if (footerEl) footerEl.classList.add('hidden');
+    if (openPickerBtn) openPickerBtn.classList.add('hidden');
     if (emptyEl) emptyEl.classList.remove('hidden');
     return;
   }
 
   activeDetailSkiId = ski.id;
   if (contentEl) contentEl.classList.remove('hidden');
-  if (footerEl) footerEl.classList.remove('hidden');
+  if (openPickerBtn) {
+    const defaultState = ski.waxState === 'waxed' ? 'waxed' : 'fresh';
+    openPickerBtn.setAttribute(
+      'href',
+      buildNewWaxEntryUrl(ski.id, defaultState)
+    );
+    openPickerBtn.classList.remove('hidden');
+  }
   if (emptyEl) emptyEl.classList.add('hidden');
 
   const skiSectionEl = document.getElementById('waxDetailSkiSection');
@@ -158,7 +183,6 @@ export function renderWaxDetail(skiId) {
   const gripEl = document.getElementById('waxDetailCurrentGrip');
   const relAgeEl = document.getElementById('waxDetailRelativeAge');
   const dateTimeEl = document.getElementById('waxDetailDateTime');
-  const noteRowEl = document.getElementById('waxDetailNoteRow');
   const noteTextEl = document.getElementById('waxDetailNoteText');
   const quickContainer = document.getElementById('waxQuickActionsContainer');
   const historyCountEl = document.getElementById('waxHistoryCount');
@@ -168,12 +192,12 @@ export function renderWaxDetail(skiId) {
     const parsedColor = parseSkiColor(ski.color);
     if (parsedColor) {
       skiSectionEl.className =
-        'ski-card--colored rounded-[28px] border p-5 space-y-3 shadow-xl';
+        'ski-card--colored rounded-2xl border p-4 space-y-2.5 transition-all';
       skiSectionEl.style.setProperty('--ski-rgb', parsedColor.rgb);
       skiSectionEl.style.setProperty('--ski-hex', parsedColor.hex);
     } else {
       skiSectionEl.className =
-        'bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3 shadow-xl';
+        'rounded-2xl bg-off-white/10 border border-subtle p-4 space-y-2.5 transition-all';
       skiSectionEl.style.removeProperty('--ski-rgb');
       skiSectionEl.style.removeProperty('--ski-hex');
     }
@@ -194,7 +218,7 @@ export function renderWaxDetail(skiId) {
 
   if (skiCategoryBadgeEl) {
     skiCategoryBadgeEl.innerHTML = `
-      <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${categoryBadgeClass}">
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${categoryBadgeClass}">
         ${escapeHtml(categoryLabel)}
       </span>
     `;
@@ -227,17 +251,19 @@ export function renderWaxDetail(skiId) {
     ? GRIND_I18N_KEYS[rawGrind]
       ? t(GRIND_I18N_KEYS[rawGrind])
       : rawGrind
-    : '—';
+    : t('common.unknown');
 
   const skiSerial = String(ski.serial || ski.number || '').trim();
   const skiAthlete = String(ski.athleteName || ski.athlete || '').trim();
   const skiNotes = String(ski.notes || '').trim();
 
-  if (skiBrandEl) skiBrandEl.textContent = brandName || '—';
-  if (skiModelEl) skiModelEl.textContent = skiModelName || rawName || '—';
+  if (skiBrandEl) skiBrandEl.textContent = brandName || t('common.unknown');
+  if (skiModelEl)
+    skiModelEl.textContent = skiModelName || rawName || t('common.unknown');
   if (skiGrindEl) skiGrindEl.textContent = grindDisplay;
-  if (skiSerialEl) skiSerialEl.textContent = skiSerial || '—';
-  if (skiAthleteEl) skiAthleteEl.textContent = skiAthlete || '—';
+  if (skiSerialEl) skiSerialEl.textContent = skiSerial || t('common.unknown');
+  if (skiAthleteEl)
+    skiAthleteEl.textContent = skiAthlete || t('common.unknown');
 
   if (skiNotesRowEl && skiNotesTextEl) {
     if (skiNotes) {
@@ -265,31 +291,101 @@ export function renderWaxDetail(skiId) {
   }
 
   if (waxEl) {
-    const swatch = summary.waxColor
-      ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(summary.waxColor)};"></span>`
-      : '';
-    const temp = summary.waxTempRange
-      ? `<span class="block text-[10px] text-off-white/50 font-normal">${escapeHtml(summary.waxTempRange)}</span>`
-      : '';
-    waxEl.innerHTML = `
-      ${swatch}
-      <div class="min-w-0">
-        <span class="block text-xs font-bold text-off-white truncate">${escapeHtml(summary.waxLabel)}</span>
+    const isMutedWax =
+      summary.stateKey === 'none' ||
+      summary.stateKey === 'dry' ||
+      summary.waxItems.length === 0;
+
+    if (!isMutedWax && summary.waxItems.length > 1) {
+      waxEl.className =
+        'w-full min-h-[46px] flex flex-col justify-center gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+      waxEl.innerHTML = summary.waxItems
+        .map((item) => {
+          const swatch = item.color
+            ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(item.color)};"></span>`
+            : '';
+          const temp = item.tempRange
+            ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(item.tempRange)}</span>`
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${swatch}
+                <span class="font-medium text-off-white truncate">${escapeHtml(item.label)}</span>
+              </div>
+              ${temp}
+            </div>
+          `;
+        })
+        .join('');
+    } else {
+      waxEl.className =
+        'w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+      const swatch = summary.waxColor
+        ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(summary.waxColor)};"></span>`
+        : '';
+      const temp = summary.waxTempRange
+        ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(summary.waxTempRange)}</span>`
+        : '';
+      waxEl.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          ${swatch}
+          <span class="${isMutedWax ? 'text-off-white/50' : 'font-medium text-off-white'} truncate">${escapeHtml(summary.waxLabel)}</span>
+        </div>
         ${temp}
-      </div>
-    `;
+      `;
+    }
   }
 
   if (gripRowEl && gripEl) {
-    if (ski.type === 'classic' && summary.gripWaxLabel) {
+    const isClassic = ski.type === 'classic' || ski.category === 'classic';
+    const hasGripWax = Boolean(summary.gripWaxLabel);
+    if (isClassic || hasGripWax) {
       gripRowEl.classList.remove('hidden');
-      const gripSwatch = summary.gripWaxColor
-        ? `<span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(summary.gripWaxColor)};"></span>`
-        : '';
-      gripEl.innerHTML = `
-        ${gripSwatch}
-        <span class="text-xs font-bold text-amber-200 truncate">${escapeHtml(summary.gripWaxLabel)}</span>
-      `;
+      if (hasGripWax && summary.gripWaxItems.length > 1) {
+        gripEl.className =
+          'w-full min-h-[46px] flex flex-col justify-center gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+        gripEl.innerHTML = summary.gripWaxItems
+          .map((item) => {
+            const swatch = item.color
+              ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(item.color)};"></span>`
+              : '';
+            const temp = item.tempRange
+              ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(item.tempRange)}</span>`
+              : '';
+            return `
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${swatch}
+                  <span class="font-medium text-off-white truncate">${escapeHtml(item.label)}</span>
+                </div>
+                ${temp}
+              </div>
+            `;
+          })
+          .join('');
+      } else if (hasGripWax) {
+        gripEl.className =
+          'w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+        const firstGrip = summary.gripWaxItems[0];
+        const gripSwatch = summary.gripWaxColor
+          ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(summary.gripWaxColor)};"></span>`
+          : '';
+        const gripTemp = firstGrip?.tempRange
+          ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(firstGrip.tempRange)}</span>`
+          : '';
+        gripEl.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${gripSwatch}
+            <span class="font-medium text-off-white truncate">${escapeHtml(summary.gripWaxLabel)}</span>
+          </div>
+          ${gripTemp}
+        `;
+      } else {
+        gripEl.className =
+          'w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+        gripEl.innerHTML = `<span class="text-off-white/45">—</span>`;
+      }
     } else {
       gripRowEl.classList.add('hidden');
     }
@@ -298,20 +394,20 @@ export function renderWaxDetail(skiId) {
   if (relAgeEl && dateTimeEl) {
     if (summary.updatedAt) {
       relAgeEl.textContent = formatRelativeWaxAge(summary.updatedAt);
+      relAgeEl.className = 'font-semibold text-light-blue-info';
       dateTimeEl.textContent = formatWaxDateTime(summary.updatedAt);
     } else {
       relAgeEl.textContent = t('waxTime.never');
+      relAgeEl.className = 'text-off-white/45';
       dateTimeEl.textContent = '';
     }
   }
 
-  if (noteRowEl && noteTextEl) {
-    if (ski.waxNote) {
-      noteRowEl.classList.remove('hidden');
-      noteTextEl.textContent = ski.waxNote;
-    } else {
-      noteRowEl.classList.add('hidden');
-    }
+  if (noteTextEl) {
+    const cleanNote = String(ski.waxNote || '').trim();
+    noteTextEl.textContent = cleanNote || '—';
+    noteTextEl.classList.toggle('text-off-white/45', !cleanNote);
+    noteTextEl.classList.toggle('text-off-white', Boolean(cleanNote));
   }
 
   // Render Quick Status Actions
@@ -324,12 +420,12 @@ export function renderWaxDetail(skiId) {
       btnRow.className = 'grid grid-cols-2 gap-2';
       btnRow.innerHTML = `
         <button type="button" data-quick-state="scraped"
-          class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 text-xs font-bold active:scale-95 transition-all">
+          class="flex items-center justify-center gap-1.5 px-3 py-3 rounded-2xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 text-xs font-bold active:scale-95 transition-all">
           <span class="material-symbols-outlined text-[16px]">auto_fix_high</span>
           <span>${escapeHtml(t('waxQuick.markScraped'))}</span>
         </button>
         <button type="button" data-quick-state="fresh"
-          class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold active:scale-95 transition-all">
+          class="flex items-center justify-center gap-1.5 px-3 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold active:scale-95 transition-all">
           <span class="material-symbols-outlined text-[16px]">check_circle</span>
           <span>${escapeHtml(t('waxQuick.scrapeAndBrush'))}</span>
         </button>
@@ -340,7 +436,7 @@ export function renderWaxDetail(skiId) {
       brushBtn.type = 'button';
       brushBtn.setAttribute('data-quick-state', 'fresh');
       brushBtn.className =
-        'w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold active:scale-95 transition-all';
+        'w-full flex items-center justify-center gap-2 px-3.5 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold active:scale-95 transition-all';
       brushBtn.innerHTML = `
         <span class="material-symbols-outlined text-[17px]">check_circle</span>
         <span>${escapeHtml(t('waxQuick.brushFinish'))}</span>
@@ -351,7 +447,7 @@ export function renderWaxDetail(skiId) {
       usedBtn.type = 'button';
       usedBtn.setAttribute('data-quick-state', 'used');
       usedBtn.className =
-        'w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold active:scale-95 transition-all';
+        'w-full flex items-center justify-center gap-2 px-3.5 py-3 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold active:scale-95 transition-all';
       usedBtn.innerHTML = `
         <span class="material-symbols-outlined text-[17px]">downhill_skiing</span>
         <span>${escapeHtml(t('waxQuick.markUsed'))}</span>
@@ -359,22 +455,22 @@ export function renderWaxDetail(skiId) {
       quickContainer.appendChild(usedBtn);
     }
 
-    // Secondary compact status row for all other states
+    // Secondary status grid for all other states
     const secondaryStates = ['fresh', 'waxed', 'scraped', 'used', 'dry'].filter(
       (st) => st !== summary.stateKey
     );
     const chipWrap = document.createElement('div');
-    chipWrap.className = 'flex flex-wrap gap-1.5';
+    chipWrap.className = 'grid grid-cols-2 gap-2';
     secondaryStates.forEach((st) => {
       const stVis = getWaxStateVisuals(st);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('data-quick-state', st);
       btn.className =
-        'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-off-white/5 hover:bg-off-white/10 border border-subtle text-[11px] font-semibold text-off-white/80 active:scale-95 transition-all';
+        'flex items-center gap-2 px-3.5 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-subtle text-xs font-semibold text-off-white/80 active:scale-95 transition-all text-left';
       btn.innerHTML = `
-        <span class="w-2 h-2 rounded-full ${stVis.dotClass}"></span>
-        <span>${escapeHtml(stVis.label)}</span>
+        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${stVis.dotClass}"></span>
+        <span class="truncate">${escapeHtml(stVis.label)}</span>
       `;
       chipWrap.appendChild(btn);
     });
@@ -400,36 +496,40 @@ export function renderWaxDetail(skiId) {
 
     if (history.length === 0) {
       historyListEl.innerHTML = `
-        <div class="bg-card-dark/70 border border-subtle rounded-2xl px-4 py-3.5 text-xs text-off-white/45 text-center">
+        <div class="rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3.5 text-xs text-off-white/45 text-center">
           ${escapeHtml(t('waxDetail.emptyHistory'))}
         </div>
       `;
     } else {
       historyListEl.innerHTML = '';
       history.slice(0, 10).forEach((entry) => {
+        const entrySummary = resolveSkiWaxSummary(entry);
         const entryVis = getWaxStateVisuals(entry.state);
         const relAge = formatRelativeWaxAge(entry.timestamp);
         const exactDate = formatWaxDateTime(entry.timestamp);
-        const waxDisplay =
-          entry.state === 'dry'
-            ? t('waxState.noWaxApplied')
-            : entry.waxLabel && entry.waxLabel !== '—'
-              ? entry.waxLabel
-              : t('waxState.noWaxRecorded');
+        const waxDisplay = entrySummary.waxLabel;
         const dotHtml =
-          entry.waxColor && entry.state !== 'dry'
-            ? `<span class="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(entry.waxColor)};"></span>`
-            : '';
-        const gripLine = entry.gripWaxLabel
-          ? `<div class="text-[10px] text-amber-300/85">+ ${escapeHtml(t('wax.gripShort'))}: ${escapeHtml(entry.gripWaxLabel)}</div>`
+          entry.state !== 'dry' && entrySummary.waxColors.length > 1
+            ? `<span class="flex items-center -space-x-1 shrink-0">${entrySummary.waxColors
+                .slice(0, 4)
+                .map(
+                  (c) =>
+                    `<span class="w-2.5 h-2.5 rounded-full border border-white/35" style="background-color: ${escapeHtml(c)};"></span>`
+                )
+                .join('')}</span>`
+            : entry.state !== 'dry' && entrySummary.waxColor
+              ? `<span class="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(entrySummary.waxColor)};"></span>`
+              : '';
+        const gripLine = entrySummary.gripWaxLabel
+          ? `<div class="text-[11px] text-amber-300/85 truncate">+ ${escapeHtml(t('wax.gripShort'))}: ${escapeHtml(entrySummary.gripWaxLabel)}</div>`
           : '';
         const noteLine = entry.note
-          ? `<div class="text-[11px] text-off-white/60 italic mt-0.5">"${escapeHtml(entry.note)}"</div>`
+          ? `<div class="text-xs text-off-white/65 italic pt-0.5">"${escapeHtml(entry.note)}"</div>`
           : '';
 
         const itemEl = document.createElement('div');
         itemEl.className =
-          'bg-card-dark border border-subtle rounded-2xl px-4 py-3 space-y-1 shadow-md';
+          'rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3 space-y-1.5';
         itemEl.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${entryVis.badgeClass}">
@@ -443,7 +543,7 @@ export function renderWaxDetail(skiId) {
               ${dotHtml}
               <span class="text-xs font-semibold text-off-white truncate">${escapeHtml(waxDisplay)}</span>
             </div>
-            <span class="text-[10px] text-off-white/45 shrink-0">${escapeHtml(exactDate)}</span>
+            <span class="text-[11px] text-off-white/45 shrink-0">${escapeHtml(exactDate)}</span>
           </div>
           ${gripLine}
           ${noteLine}
@@ -455,501 +555,12 @@ export function renderWaxDetail(skiId) {
 }
 
 /**
- * Updates the visual state of the target status buttons in the Wax Picker Modal.
- */
-function updatePickerStateButtons() {
-  const buttons = document.querySelectorAll('[data-target-state]');
-  buttons.forEach((btn) => {
-    const st = btn.getAttribute('data-target-state');
-    const isSelected = st === pickerTargetState;
-
-    btn.className =
-      'wax-state-option flex items-center gap-2 px-3 py-2.5 rounded-2xl border text-left transition-all text-xs font-semibold active:scale-[0.98] ';
-
-    if (!isSelected) {
-      btn.className +=
-        'bg-off-white/5 border-subtle text-off-white/70 hover:bg-off-white/10 hover:text-off-white';
-    } else if (st === 'fresh') {
-      btn.className +=
-        'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 shadow-sm';
-    } else if (st === 'waxed') {
-      btn.className +=
-        'bg-sky-500/20 border-sky-400/60 text-sky-200 shadow-sm';
-    } else if (st === 'scraped') {
-      btn.className +=
-        'bg-violet-500/20 border-violet-400/60 text-violet-200 shadow-sm';
-    } else {
-      btn.className +=
-        'bg-rose-500/20 border-rose-400/60 text-rose-200 shadow-sm';
-    }
-  });
-
-  const waxSection = document.getElementById('waxSelectionSection');
-  const classicGripSection = document.getElementById('classicGripSection');
-  const ski = pickerSkiId ? getSkiById(pickerSkiId) : null;
-
-  if (waxSection) {
-    waxSection.classList.toggle('hidden', pickerTargetState === 'dry');
-  }
-  if (classicGripSection) {
-    const showGrip =
-      pickerTargetState !== 'dry' && Boolean(ski && ski.type === 'classic');
-    classicGripSection.classList.toggle('hidden', !showGrip);
-  }
-}
-
-/**
- * Updates the Selected Wax Preview banner in the Wax Picker Modal.
- */
-function updateSelectedWaxBanner() {
-  const wax = getWaxById(pickerSelectedWaxId);
-  const swatchEl = document.getElementById('selectedWaxSwatch');
-  const nameEl = document.getElementById('selectedWaxName');
-  const metaEl = document.getElementById('selectedWaxMeta');
-
-  if (!wax) return;
-  if (swatchEl) {
-    swatchEl.style.backgroundColor = wax.color || '#94a3b8';
-  }
-  if (nameEl) {
-    nameEl.textContent = formatWaxLabel(wax);
-  }
-  if (metaEl) {
-    metaEl.textContent = `${wax.series} · ${wax.tempRange} · ${wax.ironTemp}`;
-  }
-}
-
-/**
- * Updates the Brand Tabs (Alle / Swix / Toko) in the Wax Picker Modal.
- */
-function updatePickerBrandTabs() {
-  const tabs = document.querySelectorAll('[data-wax-brand]');
-  tabs.forEach((tab) => {
-    const brand = tab.getAttribute('data-wax-brand');
-    const isActive = brand === pickerBrandFilter;
-    tab.className = isActive
-      ? 'wax-brand-tab py-1.5 rounded-xl text-xs font-bold transition-all bg-primary text-white shadow-sm'
-      : 'wax-brand-tab py-1.5 rounded-xl text-xs font-bold transition-all text-off-white/65 hover:text-off-white';
-  });
-}
-
-/**
- * Renders the horizontal series filter chips for the active brand in the Wax Picker Modal.
- */
-function renderPickerSeriesChips() {
-  const container = document.getElementById('waxSeriesChips');
-  if (!container) return;
-
-  let seriesList = [];
-  if (pickerBrandFilter === 'Swix' || pickerBrandFilter === 'Toko') {
-    seriesList = getSeriesForBrand(pickerBrandFilter);
-  } else {
-    seriesList = [
-      ...getSeriesForBrand('Swix').map((s) => `Swix: ${s}`),
-      ...getSeriesForBrand('Toko').map((s) => `Toko: ${s}`),
-    ];
-  }
-
-  if (pickerSeriesFilter !== 'all' && !seriesList.includes(pickerSeriesFilter)) {
-    pickerSeriesFilter = 'all';
-  }
-
-  container.innerHTML = '';
-
-  const allChips = ['all', ...seriesList];
-  allChips.forEach((seriesKey) => {
-    const isActive = seriesKey === pickerSeriesFilter;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = isActive
-      ? 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-light-blue-info/25 text-blue-200 border border-light-blue-info/50 transition-all'
-      : 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-off-white/5 text-off-white/65 border border-subtle hover:text-off-white transition-all';
-    btn.textContent =
-      seriesKey === 'all' ? t('waxPicker.allSeries') : seriesKey;
-    btn.addEventListener('click', () => {
-      pickerSeriesFilter = seriesKey;
-      renderPickerSeriesChips();
-      renderPickerCatalogList();
-    });
-    container.appendChild(btn);
-  });
-}
-
-/**
- * Renders the filtered Swix & Toko wax items inside the scrollable catalog list.
- */
-function renderPickerCatalogList() {
-  const listEl = document.getElementById('waxCatalogList');
-  const countEl = document.getElementById('waxCatalogMatchCount');
-  const searchInput = document.getElementById('waxCatalogSearch');
-  if (!listEl) return;
-
-  const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-
-  const matches = WAX_CATALOG.filter((wax) => {
-    if (pickerBrandFilter !== 'all' && wax.brand !== pickerBrandFilter) {
-      return false;
-    }
-
-    if (pickerSeriesFilter !== 'all') {
-      const qualified = `${wax.brand}: ${wax.series}`;
-      if (
-        wax.series !== pickerSeriesFilter &&
-        qualified !== pickerSeriesFilter
-      ) {
-        return false;
-      }
-    }
-
-    if (query) {
-      const haystack =
-        `${wax.brand} ${wax.series} ${wax.name} ${wax.tempRange} ${wax.ironTemp}`.toLowerCase();
-      if (!haystack.includes(query)) return false;
-    }
-
-    return true;
-  });
-
-  if (countEl) {
-    countEl.textContent = t('waxPicker.waxCount', { count: matches.length });
-  }
-
-  listEl.innerHTML = '';
-
-  if (matches.length === 0) {
-    listEl.innerHTML = `
-      <div class="py-6 text-center text-xs text-off-white/45">
-        ${escapeHtml(t('waxPicker.noWaxesFound'))}
-      </div>
-    `;
-    return;
-  }
-
-  matches.forEach((wax) => {
-    const isSelected = wax.id === pickerSelectedWaxId;
-    const brandBadgeClass =
-      wax.brand === 'Swix'
-        ? 'bg-red-500/20 text-red-300 border-red-500/30'
-        : 'bg-amber-500/20 text-amber-300 border-amber-500/30';
-
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.setAttribute('data-wax-id', wax.id);
-    row.className = isSelected
-      ? 'w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-primary/20 border border-primary/60 text-left transition-all'
-      : 'w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-card-dark/80 hover:bg-off-white/10 border border-white/5 text-left transition-all';
-
-    row.innerHTML = `
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-3 h-8 rounded-full border border-white/25 shrink-0" style="background-color: ${escapeHtml(wax.color)};"></span>
-        <div class="min-w-0 space-y-0.5">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${brandBadgeClass}">${escapeHtml(wax.brand)}</span>
-            <span class="text-xs font-bold text-off-white truncate">${escapeHtml(wax.name)}</span>
-          </div>
-          <div class="text-[10px] text-off-white/55 flex items-center gap-2 flex-wrap">
-            <span>${escapeHtml(wax.tempRange)}</span>
-            <span>·</span>
-            <span>${escapeHtml(wax.ironTemp)}</span>
-          </div>
-        </div>
-      </div>
-      <span class="material-symbols-outlined text-[18px] ${isSelected ? 'text-primary' : 'text-off-white/20'} shrink-0">
-        ${isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
-      </span>
-    `;
-
-    row.addEventListener('click', () => {
-      pickerSelectedWaxId = wax.id;
-      updateSelectedWaxBanner();
-      renderPickerCatalogList();
-    });
-
-    listEl.appendChild(row);
-  });
-}
-
-/**
- * Populates the optional Classic Grip Wax / Klister `<select>` dropdown.
- * @param {string|null|undefined} currentGripWaxId
- */
-function populateClassicGripSelect(currentGripWaxId) {
-  const select = document.getElementById('classicGripSelect');
-  if (!select) return;
-
-  select.innerHTML = '';
-
-  const keepOpt = document.createElement('option');
-  keepOpt.value = '__keep__';
-  keepOpt.className = 'bg-card-dark';
-  keepOpt.textContent = currentGripWaxId
-    ? t('waxPicker.gripKeepCurrent')
-    : t('waxPicker.gripNone');
-  select.appendChild(keepOpt);
-
-  if (currentGripWaxId) {
-    const clearOpt = document.createElement('option');
-    clearOpt.value = '__clear__';
-    clearOpt.className = 'bg-card-dark';
-    clearOpt.textContent = t('waxPicker.gripClear');
-    select.appendChild(clearOpt);
-  }
-
-  const groups = [
-    {
-      label: 'Swix – Steigwachs (V / VP)',
-      items: WAX_CATALOG.filter(
-        (w) => w.brand === 'Swix' && w.category === 'grip'
-      ),
-    },
-    {
-      label: 'Swix – Klister (KX / KN)',
-      items: WAX_CATALOG.filter(
-        (w) => w.brand === 'Swix' && w.category === 'klister'
-      ),
-    },
-    {
-      label: 'Toko – Nordic GripWax',
-      items: WAX_CATALOG.filter(
-        (w) => w.brand === 'Toko' && w.category === 'grip'
-      ),
-    },
-    {
-      label: 'Toko – Nordic Klister',
-      items: WAX_CATALOG.filter(
-        (w) => w.brand === 'Toko' && w.category === 'klister'
-      ),
-    },
-  ];
-
-  groups.forEach((grp) => {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = grp.label;
-    optgroup.className = 'bg-card-dark text-off-white';
-    grp.items.forEach((w) => {
-      const opt = document.createElement('option');
-      opt.value = w.id;
-      opt.className = 'bg-card-dark text-off-white';
-      opt.textContent = `${w.brand} ${w.name} (${w.tempRange})`;
-      if (currentGripWaxId && w.id === currentGripWaxId) {
-        opt.selected = true;
-      }
-      optgroup.appendChild(opt);
-    });
-    select.appendChild(optgroup);
-  });
-}
-
-/**
- * Opens the Swix & Toko Wax Picker Modal for a given ski ID.
- * @param {string} skiId
- * @param {'fresh'|'waxed'|'scraped'|'dry'} [initialState='fresh']
- */
-export function openWaxPickerModal(skiId, initialState = 'fresh') {
-  const ski = getSkiById(skiId);
-  if (!ski) return;
-
-  pickerSkiId = ski.id;
-  pickerTargetState = initialState || 'fresh';
-
-  if (ski.waxId && getWaxById(ski.waxId)) {
-    pickerSelectedWaxId = ski.waxId;
-  } else {
-    pickerSelectedWaxId = 'swix-ps6';
-  }
-
-  pickerBrandFilter = 'all';
-  pickerSeriesFilter = 'all';
-
-  const subtitleEl = document.getElementById('waxPickerSkiSubtitle');
-  const searchEl = document.getElementById('waxCatalogSearch');
-  const timestampEl = document.getElementById('waxTimestampInput');
-  const noteEl = document.getElementById('waxNoteInput');
-  const modal = document.getElementById('waxPickerModal');
-
-  if (subtitleEl) {
-    subtitleEl.textContent = ski.serial
-      ? `${ski.name} (#${ski.serial})`
-      : ski.name;
-  }
-  if (searchEl) searchEl.value = '';
-  if (timestampEl) timestampEl.value = toLocalDatetimeInputValue(new Date());
-  if (noteEl) noteEl.value = '';
-
-  populateClassicGripSelect(ski.gripWaxId);
-  updatePickerStateButtons();
-  updatePickerBrandTabs();
-  renderPickerSeriesChips();
-  updateSelectedWaxBanner();
-  renderPickerCatalogList();
-
-  if (modal) {
-    modal.classList.remove('hidden');
-  }
-}
-
-/**
- * Closes the Swix & Toko Wax Picker Modal.
- */
-export function closeWaxPickerModal() {
-  pickerSkiId = null;
-  const modal = document.getElementById('waxPickerModal');
-  if (modal) {
-    modal.classList.add('hidden');
-  }
-}
-
-/**
- * Initializes event listeners for the Wax Detail page and Wax Picker modal.
+ * Initializes event listeners for the Wax Detail page.
  */
 function initListeners() {
-  const openPickerBtn = document.getElementById('openWaxPickerBtn');
-  if (openPickerBtn) {
-    openPickerBtn.addEventListener('click', () => {
-      if (!activeDetailSkiId) return;
-      const ski = getSkiById(activeDetailSkiId);
-      const defaultState = ski && ski.waxState === 'waxed' ? 'waxed' : 'fresh';
-      openWaxPickerModal(activeDetailSkiId, defaultState);
-    });
-  }
-
-  const pickerModal = document.getElementById('waxPickerModal');
-  const closePickerBtn = document.getElementById('closeWaxPickerBtn');
-  const cancelPickerBtn = document.getElementById('cancelWaxPickerBtn');
-  const pickerForm = document.getElementById('waxPickerForm');
-  const catalogSearch = document.getElementById('waxCatalogSearch');
-  const setNowBtn = document.getElementById('setWaxNowBtn');
-
-  if (closePickerBtn) {
-    closePickerBtn.addEventListener('click', closeWaxPickerModal);
-  }
-  if (cancelPickerBtn) {
-    cancelPickerBtn.addEventListener('click', closeWaxPickerModal);
-  }
-  if (pickerModal) {
-    pickerModal.addEventListener('click', (e) => {
-      if (e.target === pickerModal) closeWaxPickerModal();
-    });
-  }
-
-  document.querySelectorAll('[data-target-state]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const st = btn.getAttribute('data-target-state');
-      if (st) {
-        pickerTargetState = st;
-        updatePickerStateButtons();
-      }
-    });
-  });
-
-  document.querySelectorAll('[data-wax-brand]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      pickerBrandFilter = tab.getAttribute('data-wax-brand') || 'all';
-      pickerSeriesFilter = 'all';
-      updatePickerBrandTabs();
-      renderPickerSeriesChips();
-      renderPickerCatalogList();
-    });
-  });
-
-  if (catalogSearch) {
-    catalogSearch.addEventListener('input', () => {
-      renderPickerCatalogList();
-    });
-  }
-
-  if (setNowBtn) {
-    setNowBtn.addEventListener('click', () => {
-      const tsInput = document.getElementById('waxTimestampInput');
-      if (tsInput) {
-        tsInput.value = toLocalDatetimeInputValue(new Date());
-      }
-    });
-  }
-
-  if (pickerForm) {
-    pickerForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!pickerSkiId) return;
-
-      const skiIdToUpdate = pickerSkiId;
-      const ski = getSkiById(skiIdToUpdate);
-      if (!ski) return;
-
-      const tsInput = document.getElementById('waxTimestampInput');
-      const noteInput = document.getElementById('waxNoteInput');
-      const gripSelect = document.getElementById('classicGripSelect');
-
-      const timestamp = parseDatetimeInputToIso(tsInput?.value);
-      const note = noteInput ? noteInput.value.trim() : '';
-
-      if (pickerTargetState === 'dry') {
-        updateSkiWaxStatus(skiIdToUpdate, {
-          state: 'dry',
-          note,
-          timestamp,
-        });
-      } else {
-        const chosenWax = getWaxById(pickerSelectedWaxId);
-        let gripWaxId = ski.gripWaxId || null;
-        let gripWaxLabel = ski.gripWaxLabel || '';
-        let gripWaxColor = ski.gripWaxColor || '';
-
-        if (ski.type === 'classic' && gripSelect) {
-          const gripVal = gripSelect.value;
-          if (gripVal === '__clear__') {
-            gripWaxId = null;
-            gripWaxLabel = '';
-            gripWaxColor = '';
-          } else if (gripVal && gripVal !== '__keep__') {
-            const gripObj = getWaxById(gripVal);
-            if (gripObj) {
-              gripWaxId = gripObj.id;
-              gripWaxLabel = formatWaxLabel(gripObj);
-              gripWaxColor = gripObj.color || '';
-            }
-          }
-        }
-
-        updateSkiWaxStatus(skiIdToUpdate, {
-          state: pickerTargetState,
-          waxId: chosenWax ? chosenWax.id : null,
-          waxLabel: chosenWax ? formatWaxLabel(chosenWax) : '—',
-          waxBrand: chosenWax ? chosenWax.brand : '',
-          waxSeries: chosenWax ? chosenWax.series : '',
-          waxColor: chosenWax ? chosenWax.color : '',
-          waxTempRange: chosenWax ? chosenWax.tempRange : '',
-          gripWaxId,
-          gripWaxLabel,
-          gripWaxColor,
-          note,
-          timestamp,
-        });
-      }
-
-      closeWaxPickerModal();
-      renderWaxDetail(skiIdToUpdate);
-    });
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && pickerSkiId) {
-      closeWaxPickerModal();
-    }
-  });
-
   window.addEventListener('skibase:languagechange', () => {
     if (activeDetailSkiId) {
       renderWaxDetail(activeDetailSkiId);
-    }
-    if (pickerSkiId) {
-      const ski = getSkiById(pickerSkiId);
-      if (ski) {
-        populateClassicGripSelect(ski.gripWaxId);
-        renderPickerSeriesChips();
-        updateSelectedWaxBanner();
-        renderPickerCatalogList();
-      }
     }
   });
 }
@@ -974,11 +585,14 @@ export function initWaxDetailPage() {
     // Ignore URL parsing errors
   }
 
-  const backHref = fromPage === 'overview' ? 'index.html' : 'wax-status.html';
+  activeFromPage = fromPage === 'overview' ? 'overview' : null;
+
+  const backHref =
+    activeFromPage === 'overview' ? 'index.html' : 'wax-status.html';
   const backLinkEl = document.getElementById('waxDetailBackLink');
-  const footerBackBtn = document.getElementById('closeWaxDetailFooterBtn');
+  const emptyBackBtn = document.getElementById('emptyStateBackLink');
   if (backLinkEl) backLinkEl.setAttribute('href', backHref);
-  if (footerBackBtn) footerBackBtn.setAttribute('href', backHref);
+  if (emptyBackBtn) emptyBackBtn.setAttribute('href', backHref);
 
   if (!targetSkiId) {
     const allSkis = getStoredSkis();
@@ -987,23 +601,15 @@ export function initWaxDetailPage() {
     }
   }
 
-  renderWaxDetail(targetSkiId);
-
-  if (openWax && activeDetailSkiId) {
-    openWaxPickerModal(activeDetailSkiId, 'fresh');
-
-    try {
-      const cleanParams = new URLSearchParams(window.location.search);
-      cleanParams.delete('openWax');
-      const queryStr = cleanParams.toString();
-      const nextUrl = queryStr
-        ? `${window.location.pathname}?${queryStr}`
-        : window.location.pathname;
-      if (window.history && typeof window.history.replaceState === 'function') {
-        window.history.replaceState({}, '', nextUrl);
-      }
-    } catch {
-      // Ignore history errors
+  if (openWax && targetSkiId) {
+    const redirectParams = new URLSearchParams();
+    redirectParams.set('skiId', String(targetSkiId));
+    if (activeFromPage === 'overview') {
+      redirectParams.set('from', 'overview');
     }
+    window.location.replace(`new-wax-entry.html?${redirectParams.toString()}`);
+    return;
   }
+
+  renderWaxDetail(targetSkiId);
 }

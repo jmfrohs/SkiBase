@@ -123,59 +123,156 @@ export function getWaxStateVisuals(state) {
 }
 
 /**
- * Resolves normalized wax display fields from a stored ski object.
+ * Resolves normalized wax display fields (supporting single or multiple glide & grip waxes)
+ * from a stored ski or history entry object.
  * @param {object} ski
  * @returns {{
  *   stateKey: string,
  *   waxLabel: string,
  *   waxColor: string,
+ *   waxColors: Array<string>,
  *   waxTempRange: string,
+ *   waxItems: Array<{ id: string|null, label: string, color: string, tempRange: string }>,
  *   gripWaxLabel: string,
  *   gripWaxColor: string,
+ *   gripWaxColors: Array<string>,
+ *   gripWaxItems: Array<{ id: string|null, label: string, color: string, tempRange: string }>,
  *   updatedAt: string|null
  * }}
  */
 export function resolveSkiWaxSummary(ski) {
-  const catalogWax = ski.waxId ? getWaxById(ski.waxId) : null;
-  const stateKey = ski.waxState || 'none';
+  const stateKey = ski.waxState || ski.state || 'none';
+
+  if (stateKey === 'dry') {
+    return {
+      stateKey,
+      waxLabel: t('waxState.noWaxApplied'),
+      waxColor: '',
+      waxColors: [],
+      waxTempRange: '',
+      waxItems: [],
+      gripWaxLabel: '',
+      gripWaxColor: '',
+      gripWaxColors: [],
+      gripWaxItems: [],
+      updatedAt: ski.waxUpdatedAt || ski.timestamp || null,
+    };
+  }
+
+  const rawWaxIds =
+    Array.isArray(ski.waxIds) && ski.waxIds.length > 0
+      ? ski.waxIds
+      : ski.waxId
+        ? [ski.waxId]
+        : [];
+  const catalogGlideWaxes = rawWaxIds
+    .map((id) => getWaxById(id))
+    .filter(Boolean);
 
   let waxLabel = '';
-  if (stateKey === 'dry') {
-    waxLabel = t('waxState.noWaxApplied');
-  } else if (catalogWax) {
-    waxLabel = formatWaxLabel(catalogWax);
+  let waxColors = [];
+  let waxTempRange = '';
+  let waxItems = [];
+
+  if (catalogGlideWaxes.length > 0) {
+    waxItems = catalogGlideWaxes.map((w) => ({
+      id: w.id,
+      label: formatWaxLabel(w),
+      color: w.color || '',
+      tempRange: w.tempRange || '',
+    }));
+    waxLabel = waxItems.map((w) => w.label).join(' + ');
+    waxColors = waxItems.map((w) => w.color).filter(Boolean);
+    const uniqueTemps = [
+      ...new Set(waxItems.map((w) => w.tempRange).filter(Boolean)),
+    ];
+    waxTempRange = uniqueTemps.length === 1 ? uniqueTemps[0] : '';
   } else if (ski.waxLabel && ski.waxLabel !== '—') {
     waxLabel = ski.waxLabel;
-  } else if (ski.wax && ski.wax !== '—' && ski.waxState) {
+    waxColors =
+      Array.isArray(ski.waxColors) && ski.waxColors.length > 0
+        ? ski.waxColors.filter(Boolean)
+        : ski.waxColor
+          ? [ski.waxColor]
+          : [];
+    waxTempRange = ski.waxTempRange || '';
+    waxItems = [
+      {
+        id: null,
+        label: waxLabel,
+        color: waxColors[0] || '',
+        tempRange: waxTempRange,
+      },
+    ];
+  } else if (ski.wax && ski.wax !== '—' && stateKey !== 'none') {
     waxLabel = ski.wax;
+    waxColors = ski.waxColor ? [ski.waxColor] : [];
+    waxTempRange = ski.waxTempRange || '';
+    waxItems = [
+      {
+        id: null,
+        label: waxLabel,
+        color: waxColors[0] || '',
+        tempRange: waxTempRange,
+      },
+    ];
   } else {
     waxLabel = t('waxState.noWaxRecorded');
   }
 
-  const waxColor =
-    stateKey === 'dry'
-      ? ''
-      : catalogWax?.color || ski.waxColor || '';
+  const rawGripIds =
+    Array.isArray(ski.gripWaxIds) && ski.gripWaxIds.length > 0
+      ? ski.gripWaxIds
+      : ski.gripWaxId
+        ? [ski.gripWaxId]
+        : [];
+  const catalogGripWaxes = rawGripIds
+    .map((id) => getWaxById(id))
+    .filter(Boolean);
 
-  const waxTempRange =
-    stateKey === 'dry'
-      ? ''
-      : catalogWax?.tempRange || ski.waxTempRange || '';
+  let gripWaxLabel = '';
+  let gripWaxColors = [];
+  let gripWaxItems = [];
 
-  const catalogGrip = ski.gripWaxId ? getWaxById(ski.gripWaxId) : null;
-  const gripWaxLabel = catalogGrip
-    ? formatWaxLabel(catalogGrip)
-    : ski.gripWaxLabel || '';
-  const gripWaxColor = catalogGrip?.color || ski.gripWaxColor || '';
+  if (catalogGripWaxes.length > 0) {
+    gripWaxItems = catalogGripWaxes.map((w) => ({
+      id: w.id,
+      label: formatWaxLabel(w),
+      color: w.color || '',
+      tempRange: w.tempRange || '',
+    }));
+    gripWaxLabel = gripWaxItems.map((w) => w.label).join(' + ');
+    gripWaxColors = gripWaxItems.map((w) => w.color).filter(Boolean);
+  } else if (ski.gripWaxLabel) {
+    gripWaxLabel = ski.gripWaxLabel;
+    gripWaxColors =
+      Array.isArray(ski.gripWaxColors) && ski.gripWaxColors.length > 0
+        ? ski.gripWaxColors.filter(Boolean)
+        : ski.gripWaxColor
+          ? [ski.gripWaxColor]
+          : [];
+    gripWaxItems = [
+      {
+        id: null,
+        label: gripWaxLabel,
+        color: gripWaxColors[0] || '',
+        tempRange: '',
+      },
+    ];
+  }
 
   return {
     stateKey,
     waxLabel,
-    waxColor,
+    waxColor: waxColors[0] || '',
+    waxColors,
     waxTempRange,
+    waxItems,
     gripWaxLabel,
-    gripWaxColor,
-    updatedAt: ski.waxUpdatedAt || null,
+    gripWaxColor: gripWaxColors[0] || '',
+    gripWaxColors,
+    gripWaxItems,
+    updatedAt: ski.waxUpdatedAt || ski.timestamp || null,
   };
 }
 
@@ -246,19 +343,42 @@ export function createWaxSkiCard(ski, onSelect) {
     ? formatWaxShortDate(summary.updatedAt)
     : '';
 
-  const waxSwatchHtml = summary.waxColor
-    ? `<span class="w-3 h-3 rounded-full shrink-0 border border-white/30 shadow-sm" style="background-color: ${escapeHtml(summary.waxColor)};"></span>`
-    : `<span class="material-symbols-outlined text-[15px] text-off-white/40 shrink-0">opacity</span>`;
+  const waxSwatchHtml =
+    summary.waxColors.length > 1
+      ? `<span class="flex items-center -space-x-1 shrink-0">${summary.waxColors
+          .slice(0, 4)
+          .map(
+            (c) =>
+              `<span class="w-3 h-3 rounded-full border border-white/35 shadow-sm" style="background-color: ${escapeHtml(c)};"></span>`
+          )
+          .join('')}</span>`
+      : summary.waxColor
+        ? `<span class="w-3 h-3 rounded-full shrink-0 border border-white/30 shadow-sm" style="background-color: ${escapeHtml(summary.waxColor)};"></span>`
+        : `<span class="material-symbols-outlined text-[15px] text-off-white/40 shrink-0">opacity</span>`;
 
   const tempRangeHtml = summary.waxTempRange
     ? `<span class="text-[11px] text-off-white/50 font-medium shrink-0">(${escapeHtml(summary.waxTempRange)})</span>`
     : '';
+
+  const gripSwatchHtml =
+    summary.gripWaxColors.length > 1
+      ? `<span class="flex items-center -space-x-1 shrink-0">${summary.gripWaxColors
+          .slice(0, 4)
+          .map(
+            (c) =>
+              `<span class="w-2.5 h-2.5 rounded-full border border-white/35 shadow-sm" style="background-color: ${escapeHtml(c)};"></span>`
+          )
+          .join('')}</span>`
+      : summary.gripWaxColor
+        ? `<span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/30 shadow-sm" style="background-color: ${escapeHtml(summary.gripWaxColor)};"></span>`
+        : '';
 
   const gripHtml =
     ski.type === 'classic' && summary.gripWaxLabel
       ? `
         <div class="flex items-center gap-1.5 text-[11px] text-amber-300/90 pt-0.5 truncate">
           <span class="font-semibold uppercase tracking-wider text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/25 shrink-0">${escapeHtml(t('wax.gripShort'))}</span>
+          ${gripSwatchHtml}
           <span class="truncate">${escapeHtml(summary.gripWaxLabel)}</span>
         </div>
       `

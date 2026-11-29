@@ -1,25 +1,1044 @@
-import { getStoredSkis, updateSkiWaxStatus } from '../data/ski-storage.js';
-import { WAX_CATALOG } from '../data/wax-catalog.js';
-import { addLogEntry, getLogEntries, getUniqueLocations, updateLogEntry, deleteLogEntry } from '../data/logbook-storage.js';
+/*
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+import { getStoredSkis } from '../data/ski-storage.js';
+import {
+  getLogEntries,
+  getUniqueLocations,
+} from '../data/logbook-storage.js';
 import { createLogbookCard } from '../components/logbook-card.js';
+import {
+  SNOW_TYPE_GROUPS,
+  SNOW_TYPES,
+  translatePrecipitation,
+  translateSnowType,
+  translateTrackCondition,
+} from '../data/conditions-catalog.js';
+import { openFeatureNotice } from '../utils/notices.js';
 import { escapeHtml } from '../utils/dom.js';
 import { t } from '../lang/lang.js';
-const snowTypes=['Kalter Pulver','Feinkörnig','Altschnee','Nasser Schnee','Grobkörnig','Kunstschnee','Eisig'];
-const snowKeys={'Kalter Pulver':'logbook.snowPowder','Feinkörnig':'logbook.snowFine','Altschnee':'logbook.snowOld','Nasser Schnee':'logbook.snowWet','Grobkörnig':'logbook.snowCoarse','Kunstschnee':'logbook.snowArtificial','Eisig':'logbook.snowIcy'};
-const $=(id)=>document.getElementById(id);
-function skiRgb(color){const hex=String(color||'').replace('#','');return /^[0-9a-f]{6}$/i.test(hex)?`${parseInt(hex.slice(0,2),16)}, ${parseInt(hex.slice(2,4),16)}, ${parseInt(hex.slice(4,6),16)}`:'34, 211, 238'}
-let selectedSnow=new Set(), editingId=null, selectedSkiId=null;
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-function skis(){return getStoredSkis();}
-function skiName(s){return s.model||s.name||'Ski';}
-function render(){const list=$('entryList'), q=$('searchInput').value.toLowerCase(), type=$('typeFilter').value, skiId=$('skiFilter').value, cat=$('categoryFilter').value, snow=$('snowFilter').value, temp=$('tempFilter').value, athlete=$('athleteFilter').value, location=$('locationFilter').value, sort=$('sortFilter').value; let rows=getLogEntries().filter(e=>{const hay=[e.location,e.skiName,e.skiSerial,e.athleteName,e.wax?.glideWaxLabel,e.wax?.gripWaxLabel,e.conditions?.conditionNote,e.notes,(e.conditions?.snowTypes||[]).join(' ')].join(' ').toLowerCase();return (!q||hay.includes(q))&&(type==='all'||e.sessionType===type)&&(skiId==='all'||String(e.skiId)===skiId)&&(cat==='all'||e.skiCategory===cat)&&(snow==='all'||e.conditions?.snowTypes?.includes(snow))&&(athlete==='all'||(e.athleteName||'')===athlete)&&(location==='all'||(e.location||'')===location)&&(!temp||Math.abs(Number(e.conditions?.snowTemp)-Number(temp))<=2)}); rows.sort((a,b)=>sort==='rating'?(Number(b.performance?.glideRating)||0)-(Number(a.performance?.glideRating)||0):`${b.date}${b.time||''}`.localeCompare(`${a.date}${a.time||''}`));list.innerHTML='';if(!rows.length){list.innerHTML=`<div class="text-center py-14 text-white/50"><span class="material-symbols-outlined text-5xl">menu_book</span><p class="font-semibold mt-2">${escapeHtml(t('logbook.noEntries'))}</p><p class="text-sm">${escapeHtml(t('logbook.emptyHint'))}</p></div>`;return}rows.forEach(e=>list.appendChild(createLogbookCard(e,openDetails)));}
-function refreshOptions(){const all=skis();$('skiSelect').innerHTML=all.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(skiName(s))} · ${escapeHtml(s.serial||s.number||'')} · ${escapeHtml(s.grind||'—')} · ${escapeHtml(s.athleteName||'')}</option>`).join('');$('skiFilter').innerHTML=`<option value="all">${escapeHtml(t('logbook.allSkis'))}</option>`+all.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(skiName(s))}</option>`).join('');$('locations').innerHTML=getUniqueLocations().map(x=>`<option value="${escapeHtml(x)}">`).join('');$('snowFilter').innerHTML=`<option value="all">${escapeHtml(t('logbook.allSnow'))}</option>`+snowTypes.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(t(snowKeys[x]))}</option>`).join('');const entries=getLogEntries();$('athleteFilter').innerHTML=`<option value="all">${escapeHtml(t('logbook.allAthletes'))}</option>`+[...new Set(entries.map(e=>e.athleteName).filter(Boolean))].map(x=>`<option>${escapeHtml(x)}</option>`).join('');$('locationFilter').innerHTML=`<option value="all">${escapeHtml(t('logbook.allLocations'))}</option>`+getUniqueLocations().map(x=>`<option>${escapeHtml(x)}</option>`).join('');$('glideWaxes').innerHTML=WAX_CATALOG.filter(w=>w.category==='glide').map(w=>`<option value="${escapeHtml(w.name)}">${escapeHtml(w.brand)} ${escapeHtml(w.series)}</option>`).join('');$('gripWaxes').innerHTML=WAX_CATALOG.filter(w=>w.category==='grip'||w.category==='klister').map(w=>`<option value="${escapeHtml(w.name)}">${escapeHtml(w.brand)} ${escapeHtml(w.series||'')}</option>`).join('');$('snowChips').innerHTML=snowTypes.map(x=>`<button type="button" data-snow="${escapeHtml(x)}" class="snow-chip rounded-full border border-white/15 px-3 py-1 text-xs">${escapeHtml(t(snowKeys[x]))}</button>`).join('');}
-function showEditor(skiId='',entry=null){editingId=entry?.id||null;selectedSnow=new Set(entry?.conditions?.snowTypes||[]);refreshOptions();const form=$('entryForm');form.reset();form.elements.date.value=entry?.date||today();form.elements.time.value=entry?.time||'';form.elements.sessionType.value=entry?.sessionType||'training';form.elements.location.value=entry?.location||'';form.elements.skiId.value=entry?.skiId||skiId||skis()[0]?.id||'';form.elements.glideWax.value=entry?.wax?.glideWaxLabel||'';form.elements.gripWax.value=entry?.wax?.gripWaxLabel||'';form.elements.snowTemp.value=entry?.conditions?.snowTemp??'';form.elements.airTemp.value=entry?.conditions?.airTemp??'';form.elements.conditionNote.value=entry?.conditions?.conditionNote||'';form.elements.glideRating.value=entry?.performance?.glideRating||3;form.elements.gripRating.value=entry?.performance?.gripRating||3;form.elements.distanceKm.value=entry?.performance?.distanceKm||'';form.elements.notes.value=entry?.notes||'';$('entryForm').elements.markUsed.checked=!entry && ['scraped','waxed'].includes(skis().find(s=>String(s.id)===String($('skiSelect').value))?.waxState);$('formTitle').textContent=entry?t('logbook.editEntry'):t('logbook.newEntry');document.querySelectorAll('.typeBtn').forEach(b=>{const active=b.dataset.type===form.elements.sessionType.value;b.classList.toggle('bg-primary',active);b.classList.toggle('border-primary',active);b.classList.toggle('text-white',active);b.classList.toggle('bg-white/5',!active);b.classList.toggle('border-subtle',!active)});$('editor').classList.remove('hidden'); updateSkiFields(true); renderSnow(); renderStars();}
-function renderSnow(){document.querySelectorAll('.snow-chip').forEach(b=>{const active=selectedSnow.has(b.dataset.snow);b.classList.toggle('bg-cyan-500',active);b.classList.toggle('border-cyan-300',active)});}
-function renderStars(){for(const [input,id] of [['glideRating','glideStars'],['gripRating','gripStars']])$(id).textContent='★'.repeat(Number($('entryForm').elements[input].value))+'☆'.repeat(5-Number($('entryForm').elements[input].value));}
-function updateSkiFields(autofill=false){const ski=skis().find(s=>String(s.id)===$('skiSelect').value);if(!ski)return;selectedSkiId=ski.id;const classic=ski.type==='classic'||ski.category==='classic';$('gripWrap').classList.toggle('hidden',!classic);$('gripRatingWrap').classList.toggle('hidden',!classic);if(autofill){$('entryForm').elements.glideWax.value=ski.waxLabel||ski.wax||'';$('entryForm').elements.gripWax.value=ski.gripWaxLabel||'';const color= ski.color||'';void color;}}
-function save(keepOpen=false){const form=$('entryForm'),fd=new FormData(form),ski=skis().find(s=>String(s.id)===String(fd.get('skiId')));if(!ski)return;const findWax=(label,category)=>WAX_CATALOG.find(w=>w.category===category&&(w.name===label||`${w.brand} ${w.series} ${w.name}`===label));const glide=String(fd.get('glideWax')||'').trim(),grip=String(fd.get('gripWax')||'').trim(),gw=findWax(glide,'glide'),gr=findWax(grip,'grip');const entry={date:fd.get('date'),time:fd.get('time'),sessionType:fd.get('sessionType'),location:String(fd.get('location')||'').trim(),skiId:ski.id,skiName:skiName(ski),skiModel:ski.model||ski.name||'',skiBrand:ski.brand||'',skiSerial:ski.serial||ski.number||'',skiCategory:ski.type||ski.category||'',skiGrind:ski.grind||'',skiColor:ski.color||'#22d3ee',athleteName:ski.athleteName||ski.athlete||'',wax:{glideWaxId:gw?.id||null,glideWaxLabel:glide,glideWaxColor:gw?.color||ski.waxColor||'',glideWaxTempRange:gw?.tempRange||ski.waxTempRange||'',gripWaxId:gr?.id||null,gripWaxLabel:grip,gripWaxColor:gr?.color||ski.gripWaxColor||''},conditions:{snowTypes:[...selectedSnow],snowTemp:fd.get('snowTemp')===''?null:Number(fd.get('snowTemp')),airTemp:fd.get('airTemp')===''?null:Number(fd.get('airTemp')),conditionNote:String(fd.get('conditionNote')||'').trim()},performance:{glideRating:Number(fd.get('glideRating')),gripRating:Number(fd.get('gripRating')),distanceKm:fd.get('distanceKm')===''?null:Number(fd.get('distanceKm'))},notes:String(fd.get('notes')||'').trim()};if(editingId)updateLogEntry(editingId,entry);else addLogEntry(entry);if(form.elements.markUsed.checked&&['scraped','waxed'].includes(ski.waxState))updateSkiWaxStatus(ski.id,{state:'used'});render();refreshOptions();if(keepOpen){const preserve={date:entry.date,location:entry.location,snowTemp:entry.conditions.snowTemp,airTemp:entry.conditions.airTemp,conditionNote:entry.conditions.conditionNote,snowTypes:[...selectedSnow]};showEditor('',null);form.elements.sessionType.value='test';document.querySelectorAll('.typeBtn').forEach(b=>{const active=b.dataset.type==='test';b.classList.toggle('bg-primary',active);b.classList.toggle('border-primary',active);b.classList.toggle('text-white',active);b.classList.toggle('bg-white/5',!active);b.classList.toggle('border-subtle',!active)});form.elements.date.value=preserve.date;form.elements.location.value=preserve.location;form.elements.snowTemp.value=preserve.snowTemp??'';form.elements.airTemp.value=preserve.airTemp??'';form.elements.conditionNote.value=preserve.conditionNote;selectedSnow=new Set(preserve.snowTypes);renderSnow();}else $('editor').classList.add('hidden');}
-function openDetails(entry){const panel=$('entryDetails'),category=entry.skiCategory||'skating',rgb=skiRgb(entry.skiColor);$('detailContent').innerHTML=`<div class="flex items-start justify-between gap-3 pb-3 border-b border-subtle"><div class="min-w-0"><span class="text-[10px] font-bold uppercase tracking-widest text-light-blue-info/80">${escapeHtml(t('logbook.detailsEyebrow'))}</span><h2 class="text-xl font-bold text-off-white mt-1 truncate">${escapeHtml(entry.location||t('logbook.noLocation'))}</h2><p class="text-xs text-off-white/50 mt-1">${escapeHtml(entry.date||'')}${entry.time?` · ${escapeHtml(entry.time)}`:''}</p></div><button type="button" id="closeDetails" title="${escapeHtml(t('common.close'))}" class="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-off-white/60 hover:text-white shrink-0"><span class="material-symbols-outlined text-[20px]">close</span></button></div><section class="ski-card--colored border rounded-[28px] p-5 space-y-3 shadow-xl mt-4" style="--ski-rgb:${rgb}"><div class="flex items-center justify-between gap-2"><span class="text-xs text-light-blue-info/75 font-semibold">${escapeHtml(t('logbook.skiDetails'))}</span><span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${category==='classic'?'bg-amber-500/20 text-amber-400 border border-amber-500/30':category==='double-poling'?'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30':'bg-blue-500/20 text-blue-400 border border-blue-500/30'}">${escapeHtml(t(`category.${category==='classic'?'classic':category==='double-poling'?'doublePoling':'skating'}`))}</span></div><div class="h-px bg-white/10"></div>${[[t('newSki.brandLabel'),entry.skiBrand],[t('newSki.modelLabel'),entry.skiModel||entry.skiName],[t('newSki.grindLabel'),entry.skiGrind],[t('card.skiNumberPrefix'),entry.skiSerial],[t('card.athleteName'),entry.athleteName]].map(([label,value])=>`<div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium shrink-0">${escapeHtml(label)}</span><span class="text-xs font-bold text-off-white text-right truncate">${escapeHtml(value||t('common.unknown'))}</span></div>`).join('')}</section><section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3 shadow-xl"><div class="flex items-center justify-between gap-2"><span class="text-xs text-light-blue-info/75 font-semibold">${escapeHtml(t('logbook.conditions'))}</span><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${entry.sessionType==='race'?'bg-rose-500/20 text-rose-300 border-rose-400/35':entry.sessionType==='test'?'bg-violet-500/20 text-violet-300 border-violet-400/35':'bg-sky-500/20 text-sky-300 border-sky-400/35'}">${escapeHtml(t(`logbook.${entry.sessionType==='race'?'race':entry.sessionType==='test'?'test':'training'}`))}</span></div><div class="h-px bg-white/10"></div><div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.location'))}</span><span class="text-xs font-bold text-off-white text-right">${escapeHtml(entry.location||'—')}</span></div><div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.snowType'))}</span><span class="text-xs font-bold text-off-white text-right">${escapeHtml((entry.conditions?.snowTypes||[]).map(x=>t(snowKeys[x]||x)).join(', ')||'—')}</span></div><div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.snowTemp'))}</span><span class="text-xs font-bold text-off-white text-right">${escapeHtml(entry.conditions?.snowTemp??'—')} °C</span></div><div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.airTemp'))}</span><span class="text-xs font-bold text-off-white text-right">${escapeHtml(entry.conditions?.airTemp??'—')} °C</span></div>${entry.conditions?.conditionNote?`<p class="pt-2 border-t border-white/10 text-xs text-off-white/75 leading-relaxed">${escapeHtml(entry.conditions.conditionNote)}</p>`:''}</section><section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3 shadow-xl"><div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.glideWax'))}</span><span class="inline-flex items-center gap-2 min-w-0"><i class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background:${escapeHtml(entry.wax?.glideWaxColor||'#94a3b8')}"></i><span class="text-xs font-bold text-off-white text-right truncate">${escapeHtml(entry.wax?.glideWaxLabel||'—')}</span></span></div>${entry.wax?.gripWaxLabel?`<div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.gripWax'))}</span><span class="text-xs font-bold text-off-white text-right">${escapeHtml(entry.wax.gripWaxLabel)}</span></div>`:''}<div class="h-px bg-white/10"></div><div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.glideRating'))}</span><span class="text-sm text-amber-300">${'★'.repeat(Number(entry.performance?.glideRating)||0)}${'☆'.repeat(5-(Number(entry.performance?.glideRating)||0))} <span class="text-xs font-bold">${escapeHtml(entry.performance?.glideRating||'—')} / 5</span></span></div>${category==='classic'?`<div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.gripRating'))}</span><span class="text-sm text-amber-300">${'★'.repeat(Number(entry.performance?.gripRating)||0)}${'☆'.repeat(5-(Number(entry.performance?.gripRating)||0))}</span></div>`:''}<div class="flex items-center justify-between gap-3"><span class="text-xs text-light-blue-info/75 font-medium">${escapeHtml(t('logbook.distance'))}</span><span class="text-xs font-bold text-off-white">${escapeHtml(entry.performance?.distanceKm??0)} km</span></div>${entry.notes?`<div class="pt-2 border-t border-white/10"><span class="block text-[10px] font-bold uppercase tracking-wider text-light-blue-info/70 mb-1">${escapeHtml(t('logbook.notesLabel'))}</span><p class="text-xs text-off-white/80 leading-relaxed whitespace-pre-wrap">${escapeHtml(entry.notes)}</p></div>`:''}</section>`;panel.classList.remove('hidden');$('closeDetails').onclick=()=>$('entryDetails').classList.add('hidden');$('closeDetailsFooter').onclick=()=>$('entryDetails').classList.add('hidden');$('editEntryBtn').onclick=()=>{panel.classList.add('hidden');showEditor(entry.skiId,entry)};$('deleteEntryBtn').onclick=()=>{if(confirm(t('logbook.confirmDelete'))){deleteLogEntry(entry.id);panel.classList.add('hidden');render()}};}
 
-function exportData(format='csv'){const choice=format;const entries=getLogEntries();let content,mime,name;if(choice.toLowerCase()==='json'){content=JSON.stringify(entries,null,2);mime='application/json';name='skibase-logbuch.json';}else{const cols=['date','time','sessionType','location','skiName','skiSerial','skiGrind','athleteName','glideWaxLabel','gripWaxLabel','snowTemp','airTemp','snowTypes','glideRating','gripRating','distanceKm','conditionNote','notes'];const val=(e,k)=>k==='glideWaxLabel'?e.wax?.glideWaxLabel:k==='gripWaxLabel'?e.wax?.gripWaxLabel:k==='snowTemp'?e.conditions?.snowTemp:k==='airTemp'?e.conditions?.airTemp:k==='snowTypes'?(e.conditions?.snowTypes||[]).join('|'):k==='glideRating'?e.performance?.glideRating:k==='gripRating'?e.performance?.gripRating:k==='distanceKm'?e.performance?.distanceKm:k==='conditionNote'?e.conditions?.conditionNote:e[k];content=[cols.join(','),...entries.map(e=>cols.map(k=>`"${String(val(e,k)??'').replaceAll('"','""')}"`).join(','))].join('\n');mime='text/csv';name='skibase-logbuch.csv';}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
-export function initLogbookPage(){refreshOptions();$('entryForm').elements.date.value=today();$('newEntryBtn').onclick=()=>showEditor(new URLSearchParams(location.search).get('skiId')||'');$('closeEditor').onclick=()=>$('editor').classList.add('hidden');$('cancelEditor').onclick=()=>$('editor').classList.add('hidden');$('filtersToggle').onclick=()=>$('filters').classList.toggle('is-open');$('exportBtn').onclick=()=>$('exportMenu').classList.toggle('hidden');$('exportCsvBtn').onclick=()=>{exportData('csv');$('exportMenu').classList.add('hidden')};$('exportJsonBtn').onclick=()=>{exportData('json');$('exportMenu').classList.add('hidden')};$('entryForm').onsubmit=e=>{e.preventDefault();save(false)};$('saveNext').onclick=()=>save(true);$('skiSelect').onchange=()=>{updateSkiFields(true);const ski=skis().find(s=>String(s.id)===String($('skiSelect').value));$('entryForm').elements.markUsed.checked=['scraped','waxed'].includes(ski?.waxState)};document.querySelectorAll('.typeBtn').forEach(b=>b.onclick=()=>{$('entryForm').elements.sessionType.value=b.dataset.type;document.querySelectorAll('.typeBtn').forEach(x=>{const active=x===b;x.classList.toggle('bg-primary',active);x.classList.toggle('border-primary',active);x.classList.toggle('text-white',active);x.classList.toggle('bg-white/5',!active);x.classList.toggle('border-subtle',!active)})});$('snowChips').onclick=e=>{const b=e.target.closest('[data-snow]');if(!b)return;selectedSnow.has(b.dataset.snow)?selectedSnow.delete(b.dataset.snow):selectedSnow.add(b.dataset.snow);renderSnow()};for(const n of ['glideRating','gripRating'])$('entryForm').elements[n].oninput=renderStars;['searchInput','typeFilter','skiFilter','categoryFilter','snowFilter','athleteFilter','locationFilter','tempFilter','sortFilter'].forEach(id=>$(id).addEventListener('input',render));$('navSettingsBtn').onclick=()=>{};window.addEventListener('skibase:languagechange',()=>{refreshOptions();render()});render();const params=new URLSearchParams(location.search);if(params.get('new')==='1')showEditor(params.get('skiId')||'');}
+const $ = (id) => document.getElementById(id);
+
+let isMenuOpen = false;
+let isExportSubmenuOpen = false;
+let isFilterPanelOpen = false;
+
+const logbookFilterState = {
+  sessionType: 'all',
+  skiId: 'all',
+  category: 'all',
+  snow: 'all',
+  athlete: 'all',
+  location: 'all',
+  temp: '',
+  sort: 'date',
+};
+
+function buildNewEntryHref() {
+  const skiIdParam =
+    logbookFilterState.skiId !== 'all'
+      ? logbookFilterState.skiId
+      : new URLSearchParams(window.location.search).get('skiId') || '';
+  return skiIdParam
+    ? `new-log-entry.html?skiId=${encodeURIComponent(String(skiIdParam))}`
+    : 'new-log-entry.html';
+}
+
+function skis() {
+  return getStoredSkis();
+}
+
+function skiName(s) {
+  return s.model || s.name || 'Ski';
+}
+
+function getSessionTypeItems() {
+  return [
+    {
+      value: 'all',
+      label: t('logbook.allTypes'),
+      pillClass: '',
+      chipClass: '',
+    },
+    {
+      value: 'training',
+      label: t('logbook.training'),
+      pillClass: 'bg-sky-500/10 border-sky-400/55 hover:border-sky-400/75',
+      chipClass: 'bg-sky-500/20 text-sky-300 border-sky-400/50',
+    },
+    {
+      value: 'race',
+      label: t('logbook.race'),
+      pillClass: 'bg-rose-500/10 border-rose-400/55 hover:border-rose-400/75',
+      chipClass: 'bg-rose-500/20 text-rose-300 border-rose-400/50',
+    },
+    {
+      value: 'test',
+      label: t('logbook.test'),
+      pillClass:
+        'bg-violet-500/10 border-violet-400/55 hover:border-violet-400/75',
+      chipClass: 'bg-violet-500/20 text-violet-300 border-violet-400/50',
+    },
+  ];
+}
+
+function getCategoryItems() {
+  return [
+    {
+      value: 'all',
+      label: t('logbook.allCategories'),
+      pillClass: '',
+      chipClass: '',
+    },
+    {
+      value: 'skating',
+      label: t('category.skating'),
+      pillClass: 'bg-blue-500/10 border-blue-400/55 hover:border-blue-400/75',
+      chipClass: 'bg-blue-500/20 text-blue-300 border-blue-400/50',
+    },
+    {
+      value: 'classic',
+      label: t('category.classic'),
+      pillClass:
+        'bg-amber-500/10 border-amber-400/55 hover:border-amber-400/75',
+      chipClass: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
+    },
+    {
+      value: 'double-poling',
+      label: t('category.doublePoling'),
+      pillClass:
+        'bg-emerald-500/10 border-emerald-400/55 hover:border-emerald-400/75',
+      chipClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50',
+    },
+  ];
+}
+
+function getSortItems() {
+  return [
+    { value: 'date', label: t('logbook.newestFirst') },
+    { value: 'rating', label: t('logbook.bestRating') },
+  ];
+}
+
+function getSelectableSkiItems(entries) {
+  const map = new Map();
+  skis().forEach((s) => {
+    const id = String(s.id);
+    const label = [s.brand, skiName(s)].filter(Boolean).join(' ') || skiName(s);
+    map.set(id, {
+      id,
+      label,
+      color: s.color || '',
+    });
+  });
+  entries.forEach((e) => {
+    if (e.skiId == null) return;
+    const id = String(e.skiId);
+    if (!map.has(id)) {
+      const label =
+        [e.skiBrand, e.skiModel || e.skiName].filter(Boolean).join(' ') ||
+        t('logbook.deletedSki');
+      map.set(id, {
+        id,
+        label,
+        color: e.skiColor || '',
+      });
+    }
+  });
+  return [...map.values()];
+}
+
+function getAvailableAthletes(entries) {
+  const seen = new Set();
+  const list = [];
+  entries.forEach((e) => {
+    const name = String(e.athleteName || '').trim();
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      list.push(name);
+    }
+  });
+  skis().forEach((s) => {
+    const name = String(s.athleteName || s.athlete || '').trim();
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      list.push(name);
+    }
+  });
+  return list.sort((a, b) => a.localeCompare(b));
+}
+
+function getActiveFilterCount() {
+  return (
+    (logbookFilterState.sessionType !== 'all' ? 1 : 0) +
+    (logbookFilterState.skiId !== 'all' ? 1 : 0) +
+    (logbookFilterState.category !== 'all' ? 1 : 0) +
+    (logbookFilterState.snow !== 'all' ? 1 : 0) +
+    (logbookFilterState.athlete !== 'all' ? 1 : 0) +
+    (logbookFilterState.location !== 'all' ? 1 : 0) +
+    (logbookFilterState.temp.trim() !== '' ? 1 : 0) +
+    (logbookFilterState.sort !== 'date' ? 1 : 0)
+  );
+}
+
+export function resetAllLogbookFilters() {
+  logbookFilterState.sessionType = 'all';
+  logbookFilterState.skiId = 'all';
+  logbookFilterState.category = 'all';
+  logbookFilterState.snow = 'all';
+  logbookFilterState.athlete = 'all';
+  logbookFilterState.location = 'all';
+  logbookFilterState.temp = '';
+  logbookFilterState.sort = 'date';
+
+  [
+    'typeFilter',
+    'skiFilter',
+    'categoryFilter',
+    'snowFilter',
+    'athleteFilter',
+    'locationFilter',
+  ].forEach((id) => {
+    const el = $(id);
+    if (el) el.value = 'all';
+  });
+  const tempInput = $('tempFilter');
+  if (tempInput) tempInput.value = '';
+  const sortSelect = $('sortFilter');
+  if (sortSelect) sortSelect.value = 'date';
+}
+
+function setExportSubmenuOpen(open) {
+  isExportSubmenuOpen = Boolean(open);
+  const optionsEl = $('menuExportOptions');
+  const exportBtn = $('menuExportSkiBtn');
+  const chevronEl = $('menuExportChevron');
+
+  if (optionsEl) {
+    optionsEl.classList.toggle('hidden', !isExportSubmenuOpen);
+  }
+  if (exportBtn) {
+    exportBtn.setAttribute('aria-expanded', String(isExportSubmenuOpen));
+    exportBtn.classList.toggle('bg-white/5', isExportSubmenuOpen);
+  }
+  if (chevronEl) {
+    chevronEl.classList.toggle('rotate-180', isExportSubmenuOpen);
+  }
+}
+
+function setMenuOpen(open) {
+  isMenuOpen = Boolean(open);
+  const menuEl = $('headerDropdownMenu');
+  const openMenuBtn = $('openMenuBtn');
+
+  if (!isMenuOpen) {
+    setExportSubmenuOpen(false);
+  }
+  if (menuEl) {
+    menuEl.classList.toggle('hidden', !isMenuOpen);
+  }
+  if (openMenuBtn) {
+    openMenuBtn.setAttribute('aria-expanded', String(isMenuOpen));
+    openMenuBtn.classList.toggle('border-white/50', isMenuOpen);
+    openMenuBtn.classList.toggle('border-white/20', !isMenuOpen);
+  }
+}
+
+function syncHeaderActionButtons() {
+  const newEntryBtn = $('newEntryBtn');
+  const resetFiltersBtn = $('resetFiltersBtn');
+  const openMenuBtn = $('openMenuBtn');
+  const finishFilterModeBtn = $('finishFilterModeBtn');
+
+  if (newEntryBtn) {
+    newEntryBtn.classList.toggle('hidden', isFilterPanelOpen);
+  }
+  if (resetFiltersBtn) {
+    resetFiltersBtn.classList.toggle('hidden', !isFilterPanelOpen);
+  }
+  if (openMenuBtn) {
+    openMenuBtn.classList.toggle('hidden', isFilterPanelOpen);
+  }
+  if (finishFilterModeBtn) {
+    finishFilterModeBtn.classList.toggle('hidden', !isFilterPanelOpen);
+  }
+}
+
+export function setLogbookFilterPanelOpen(open) {
+  isFilterPanelOpen = Boolean(open);
+  const drawerEl = $('skiFilterDrawer');
+  const menuFilterSkiBtn = $('menuFilterSkiBtn');
+
+  if (menuFilterSkiBtn) {
+    menuFilterSkiBtn.classList.toggle('bg-emerald-500/10', isFilterPanelOpen);
+  }
+
+  syncHeaderActionButtons();
+
+  if (drawerEl) {
+    drawerEl.classList.toggle('is-open', isFilterPanelOpen);
+  }
+
+  render();
+}
+
+function syncFilterDrawerUI(entries) {
+  const activeCount = getActiveFilterCount();
+  const menuDot = $('activeFilterMenuDot');
+  const menuCountBadge = $('menuFilterCountBadge');
+  const resetFiltersBtn = $('resetFiltersBtn');
+
+  if (menuDot) {
+    menuDot.textContent = String(activeCount);
+    menuDot.classList.toggle('hidden', activeCount === 0);
+  }
+  if (menuCountBadge) {
+    menuCountBadge.textContent = String(activeCount);
+    menuCountBadge.classList.toggle('hidden', activeCount === 0);
+  }
+  if (resetFiltersBtn) {
+    resetFiltersBtn.disabled = activeCount === 0;
+  }
+
+  const optClass = 'bg-[#1a2026] text-off-white';
+
+  // 1. Einsatzart
+  const typeSelect = $('typeFilter');
+  if (typeSelect) {
+    typeSelect.innerHTML = getSessionTypeItems()
+      .map(
+        (item) =>
+          `<option value="${escapeHtml(item.value)}" class="${optClass}">${escapeHtml(item.label)}</option>`
+      )
+      .join('');
+    typeSelect.value = logbookFilterState.sessionType || 'all';
+  }
+
+  // 2. Ski
+  const skiSelect = $('skiFilter');
+  if (skiSelect) {
+    const skiItems = getSelectableSkiItems(entries);
+    const activeSkiId = String(logbookFilterState.skiId || 'all');
+    if (
+      activeSkiId !== 'all' &&
+      !skiItems.some((s) => String(s.id) === activeSkiId)
+    ) {
+      skiItems.push({
+        id: activeSkiId,
+        label: t('logbook.deletedSki'),
+        color: '',
+      });
+    }
+    skiSelect.innerHTML =
+      `<option value="all" class="${optClass}">${escapeHtml(t('logbook.allSkis'))}</option>` +
+      skiItems
+        .map(
+          (s) =>
+            `<option value="${escapeHtml(s.id)}" class="${optClass}">${escapeHtml(s.label)}</option>`
+        )
+        .join('');
+    skiSelect.value = activeSkiId;
+  }
+
+  // 3. Kategorie
+  const categorySelect = $('categoryFilter');
+  if (categorySelect) {
+    categorySelect.innerHTML = getCategoryItems()
+      .map(
+        (item) =>
+          `<option value="${escapeHtml(item.value)}" class="${optClass}">${escapeHtml(item.label)}</option>`
+      )
+      .join('');
+    categorySelect.value = logbookFilterState.category || 'all';
+  }
+
+  // 4. Schneeart
+  const snowSelect = $('snowFilter');
+  if (snowSelect) {
+    let snowHtml = `<option value="all" class="${optClass}">${escapeHtml(t('logbook.allSnow'))}</option>`;
+    SNOW_TYPE_GROUPS.forEach((group) => {
+      snowHtml += `<optgroup label="── ${escapeHtml(t(group.groupKey))} ──" class="${optClass} font-semibold text-light-blue-info">`;
+      group.items.forEach((item) => {
+        snowHtml += `<option value="${escapeHtml(item.value)}" class="${optClass} font-normal">${escapeHtml(t(item.i18nKey))}</option>`;
+      });
+      snowHtml += `</optgroup>`;
+    });
+    const knownSnowValues = new Set(SNOW_TYPES.map((item) => item.value));
+    const extraSnowValues = new Set();
+    entries.forEach((e) => {
+      (e.conditions?.snowTypes || []).forEach((st) => {
+        if (st && !knownSnowValues.has(st)) extraSnowValues.add(st);
+      });
+    });
+    if (
+      logbookFilterState.snow !== 'all' &&
+      !knownSnowValues.has(logbookFilterState.snow)
+    ) {
+      extraSnowValues.add(logbookFilterState.snow);
+    }
+    extraSnowValues.forEach((st) => {
+      snowHtml += `<option value="${escapeHtml(st)}" class="${optClass}">${escapeHtml(st)}</option>`;
+    });
+    snowSelect.innerHTML = snowHtml;
+    snowSelect.value = logbookFilterState.snow || 'all';
+  }
+
+  // 5. Athlet
+  const athleteSelect = $('athleteFilter');
+  if (athleteSelect) {
+    const athletes = getAvailableAthletes(entries);
+    if (
+      logbookFilterState.athlete !== 'all' &&
+      !athletes.includes(logbookFilterState.athlete)
+    ) {
+      athletes.push(logbookFilterState.athlete);
+    }
+    athleteSelect.innerHTML =
+      `<option value="all" class="${optClass}">${escapeHtml(t('logbook.allAthletes'))}</option>` +
+      athletes
+        .map(
+          (athlete) =>
+            `<option value="${escapeHtml(athlete)}" class="${optClass}">${escapeHtml(athlete)}</option>`
+        )
+        .join('');
+    athleteSelect.value = logbookFilterState.athlete || 'all';
+  }
+
+  // 6. Ort
+  const locationSelect = $('locationFilter');
+  if (locationSelect) {
+    const locations = getUniqueLocations();
+    if (
+      logbookFilterState.location !== 'all' &&
+      !locations.includes(logbookFilterState.location)
+    ) {
+      locations.push(logbookFilterState.location);
+    }
+    locationSelect.innerHTML =
+      `<option value="all" class="${optClass}">${escapeHtml(t('logbook.allLocations'))}</option>` +
+      locations
+        .map(
+          (loc) =>
+            `<option value="${escapeHtml(loc)}" class="${optClass}">${escapeHtml(loc)}</option>`
+        )
+        .join('');
+    locationSelect.value = logbookFilterState.location || 'all';
+  }
+
+  // 7. Zieltemperatur (±2 °C)
+  const tempInput = $('tempFilter');
+  if (tempInput && document.activeElement !== tempInput) {
+    tempInput.value = logbookFilterState.temp;
+  }
+
+  // 8. Sortierung
+  const sortSelect = $('sortFilter');
+  if (sortSelect) {
+    sortSelect.innerHTML = getSortItems()
+      .map(
+        (item) =>
+          `<option value="${escapeHtml(item.value)}" class="${optClass}">${escapeHtml(item.label)}</option>`
+      )
+      .join('');
+    sortSelect.value = logbookFilterState.sort || 'date';
+  }
+}
+
+function renderActiveFiltersBar(entries) {
+  const bar = $('activeFiltersBar');
+  if (!bar) return;
+
+  const activeCount = getActiveFilterCount();
+  if (isFilterPanelOpen || activeCount === 0) {
+    bar.innerHTML = '';
+    bar.classList.add('hidden');
+    return;
+  }
+
+  bar.classList.remove('hidden');
+
+  const pills = [];
+  const defaultColorClass = 'bg-primary/20 text-blue-200 border-primary/45';
+
+  if (logbookFilterState.sessionType !== 'all') {
+    const item = getSessionTypeItems().find(
+      (s) => s.value === logbookFilterState.sessionType
+    );
+    if (item) {
+      pills.push({
+        kind: 'sessionType',
+        label: item.label,
+        colorClass: item.chipClass || defaultColorClass,
+      });
+    }
+  }
+
+  if (logbookFilterState.skiId !== 'all') {
+    const skiItem = getSelectableSkiItems(entries).find(
+      (s) => String(s.id) === String(logbookFilterState.skiId)
+    );
+    pills.push({
+      kind: 'skiId',
+      label: t('logbook.chipSki', {
+        value: skiItem ? skiItem.label : logbookFilterState.skiId,
+      }),
+      colorClass: defaultColorClass,
+    });
+  }
+
+  if (logbookFilterState.category !== 'all') {
+    const catItem = getCategoryItems().find(
+      (c) => c.value === logbookFilterState.category
+    );
+    if (catItem) {
+      pills.push({
+        kind: 'category',
+        label: catItem.label,
+        colorClass: catItem.chipClass || defaultColorClass,
+      });
+    }
+  }
+
+  if (logbookFilterState.snow !== 'all') {
+    pills.push({
+      kind: 'snow',
+      label: t('logbook.chipSnow', {
+        value: translateSnowType(logbookFilterState.snow),
+      }),
+      colorClass: defaultColorClass,
+    });
+  }
+
+  if (logbookFilterState.athlete !== 'all') {
+    pills.push({
+      kind: 'athlete',
+      label: t('logbook.chipAthlete', { value: logbookFilterState.athlete }),
+      colorClass: defaultColorClass,
+    });
+  }
+
+  if (logbookFilterState.location !== 'all') {
+    pills.push({
+      kind: 'location',
+      label: t('logbook.chipLocation', { value: logbookFilterState.location }),
+      colorClass: defaultColorClass,
+    });
+  }
+
+  if (logbookFilterState.temp.trim() !== '') {
+    pills.push({
+      kind: 'temp',
+      label: t('logbook.chipTemp', { value: logbookFilterState.temp.trim() }),
+      colorClass: defaultColorClass,
+    });
+  }
+
+  if (logbookFilterState.sort !== 'date') {
+    const sortItem = getSortItems().find(
+      (s) => s.value === logbookFilterState.sort
+    );
+    if (sortItem) {
+      pills.push({
+        kind: 'sort',
+        label: t('logbook.chipSort', { value: sortItem.label }),
+        colorClass: defaultColorClass,
+      });
+    }
+  }
+
+  let html = pills
+    .map(
+      (pill) => `
+      <button
+        type="button"
+        data-remove-filter="${escapeHtml(pill.kind)}"
+        aria-label="${escapeHtml(t('filter.removeFilter', { label: pill.label }))}"
+        class="shrink-0 inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-xs font-semibold border transition-all active:scale-95 ${pill.colorClass}"
+      >
+        <span>${escapeHtml(pill.label)}</span>
+        <span class="material-symbols-outlined text-[14px] opacity-80">close</span>
+      </button>
+    `
+    )
+    .join('');
+
+  if (pills.length > 1) {
+    html += `
+      <button
+        type="button"
+        data-clear-all-filters
+        class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold text-off-white/60 hover:text-off-white bg-off-white/5 border border-subtle transition-all active:scale-95"
+      >
+        ${escapeHtml(t('filter.reset'))}
+      </button>
+    `;
+  }
+
+  bar.innerHTML = html;
+}
+
+function getEntryCreatedTimestamp(entry) {
+  if (entry?.createdAt) {
+    const parsed = Date.parse(entry.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  const idMatch = /^log-(\d+)-/.exec(String(entry?.id || ''));
+  if (idMatch) {
+    return Number(idMatch[1]);
+  }
+  return 0;
+}
+
+function compareLogEntriesByNewest(a, b, indexMap) {
+  const dateA = String(a?.date || '');
+  const dateB = String(b?.date || '');
+  if (dateA !== dateB) {
+    return dateB.localeCompare(dateA);
+  }
+
+  const timeA = String(a?.time || '').trim();
+  const timeB = String(b?.time || '').trim();
+  if (timeA && timeB && timeA !== timeB) {
+    return timeB.localeCompare(timeA);
+  }
+
+  const createdDiff = getEntryCreatedTimestamp(b) - getEntryCreatedTimestamp(a);
+  if (createdDiff !== 0) {
+    return createdDiff;
+  }
+
+  if (indexMap) {
+    return (indexMap.get(b) ?? 0) - (indexMap.get(a) ?? 0);
+  }
+  return 0;
+}
+
+function render() {
+  const list = $('entryList');
+  if (!list) return;
+
+  const allEntries = getLogEntries();
+  const entryIndexMap = new Map(allEntries.map((entry, idx) => [entry, idx]));
+  const q = ($('searchInput')?.value || '').trim().toLowerCase();
+  const {
+    sessionType,
+    skiId,
+    category,
+    snow,
+    athlete,
+    location,
+    temp,
+    sort,
+  } = logbookFilterState;
+  const trimmedTemp = temp.trim();
+  const hasTargetTemp = trimmedTemp !== '' && !Number.isNaN(Number(trimmedTemp));
+  const targetTempNum = Number(trimmedTemp);
+
+  const rows = allEntries.filter((e) => {
+    const snowList = e.conditions?.snowTypes || [];
+    const hay = [
+      e.location,
+      e.skiBrand,
+      e.skiModel,
+      e.skiName,
+      e.skiSerial,
+      e.athleteName,
+      e.wax?.glideWaxLabel,
+      e.wax?.gripWaxLabel,
+      e.conditions?.precipitation,
+      translatePrecipitation(e.conditions?.precipitation),
+      e.conditions?.trackCondition,
+      translateTrackCondition(e.conditions?.trackCondition),
+      e.conditions?.conditionNote,
+      e.notes,
+      snowList.join(' '),
+      snowList.map((st) => translateSnowType(st)).join(' '),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    const matchesTemp =
+      !hasTargetTemp ||
+      (e.conditions?.snowTemp !== null &&
+        e.conditions?.snowTemp !== undefined &&
+        e.conditions?.snowTemp !== '' &&
+        Math.abs(Number(e.conditions.snowTemp) - targetTempNum) <= 2);
+
+    return (
+      (!q || hay.includes(q)) &&
+      (sessionType === 'all' || e.sessionType === sessionType) &&
+      (skiId === 'all' || String(e.skiId) === String(skiId)) &&
+      (category === 'all' || e.skiCategory === category) &&
+      (snow === 'all' || e.conditions?.snowTypes?.includes(snow)) &&
+      (athlete === 'all' || (e.athleteName || '') === athlete) &&
+      (location === 'all' || (e.location || '') === location) &&
+      matchesTemp
+    );
+  });
+
+  rows.sort((a, b) => {
+    if (sort === 'rating') {
+      const ratingDiff =
+        (Number(b.performance?.glideRating) || 0) -
+        (Number(a.performance?.glideRating) || 0);
+      if (ratingDiff !== 0) return ratingDiff;
+    }
+    return compareLogEntriesByNewest(a, b, entryIndexMap);
+  });
+
+  syncFilterDrawerUI(allEntries, rows.length);
+  renderActiveFiltersBar(allEntries);
+
+  const newEntryHref = buildNewEntryHref();
+  const newEntryBtn = $('newEntryBtn');
+  if (newEntryBtn) {
+    newEntryBtn.setAttribute('href', newEntryHref);
+  }
+
+  list.innerHTML = '';
+
+  if (allEntries.length === 0) {
+    list.innerHTML = `
+      <div class="flex flex-col items-center justify-center text-center py-14 px-4 space-y-3 text-white/50">
+        <span class="material-symbols-outlined text-5xl">menu_book</span>
+        <div class="space-y-1">
+          <p class="font-semibold text-off-white/80">${escapeHtml(t('logbook.noEntries'))}</p>
+          <p class="text-sm">${escapeHtml(t('logbook.emptyHint'))}</p>
+        </div>
+        <a
+          href="${escapeHtml(newEntryHref)}"
+          class="mt-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-primary text-white text-xs font-bold shadow-lg shadow-primary/25 active:scale-95 transition-all"
+        >
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          <span>${escapeHtml(t('logbook.addFirstEntry'))}</span>
+        </a>
+      </div>
+    `;
+    return;
+  }
+
+  if (!rows.length) {
+    list.innerHTML = `
+      <div class="flex flex-col items-center justify-center py-14 px-4 text-center space-y-2">
+        <span class="material-symbols-outlined text-[32px] text-off-white/30">filter_alt_off</span>
+        <p class="text-xs text-off-white/50">${escapeHtml(t('logbook.noEntries'))}</p>
+      </div>
+    `;
+    return;
+  }
+
+  rows.forEach((e) => list.appendChild(createLogbookCard(e, openDetails)));
+}
+
+function openDetails(entry) {
+  if (!entry || entry.id == null) return;
+  window.location.href = `log-detail.html?id=${encodeURIComponent(String(entry.id))}`;
+}
+
+function exportData(format = 'csv') {
+  const rawEntries = getLogEntries();
+  const entryIndexMap = new Map(rawEntries.map((entry, idx) => [entry, idx]));
+  const entries = [...rawEntries].sort((a, b) =>
+    compareLogEntriesByNewest(a, b, entryIndexMap)
+  );
+  let content;
+  let mime;
+  let name;
+  if (format.toLowerCase() === 'json') {
+    content = JSON.stringify(entries, null, 2);
+    mime = 'application/json';
+    name = 'skibase-logbuch.json';
+  } else {
+    const cols = [
+      'date',
+      'time',
+      'sessionType',
+      'location',
+      'skiName',
+      'skiSerial',
+      'skiGrind',
+      'athleteName',
+      'glideWaxLabel',
+      'gripWaxLabel',
+      'snowTemp',
+      'airTemp',
+      'precipitation',
+      'snowTypes',
+      'trackCondition',
+      'glideRating',
+      'gripRating',
+      'distanceKm',
+      'conditionNote',
+      'notes',
+    ];
+    const val = (e, k) =>
+      k === 'glideWaxLabel'
+        ? e.wax?.glideWaxLabel
+        : k === 'gripWaxLabel'
+          ? e.wax?.gripWaxLabel
+          : k === 'snowTemp'
+            ? e.conditions?.snowTemp
+            : k === 'airTemp'
+              ? e.conditions?.airTemp
+              : k === 'precipitation'
+                ? e.conditions?.precipitation
+                : k === 'snowTypes'
+                  ? (e.conditions?.snowTypes || []).join('|')
+                  : k === 'trackCondition'
+                    ? e.conditions?.trackCondition
+                    : k === 'glideRating'
+                      ? e.performance?.glideRating
+                      : k === 'gripRating'
+                        ? e.performance?.gripRating
+                        : k === 'distanceKm'
+                          ? e.performance?.distanceKm
+                          : k === 'conditionNote'
+                            ? e.conditions?.conditionNote
+                            : e[k];
+    content = [
+      cols.join(','),
+      ...entries.map((e) =>
+        cols
+          .map((k) => `"${String(val(e, k) ?? '').replaceAll('"', '""')}"`)
+          .join(',')
+      ),
+    ].join('\n');
+    mime = 'text/csv';
+    name = 'skibase-logbuch.csv';
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function initFilterAndMenuListeners() {
+  const headerMenuContainer = $('headerMenuContainer');
+  const openMenuBtn = $('openMenuBtn');
+  const menuFilterSkiBtn = $('menuFilterSkiBtn');
+  const menuExportSkiBtn = $('menuExportSkiBtn');
+  const finishFilterModeBtn = $('finishFilterModeBtn');
+  const resetFiltersBtn = $('resetFiltersBtn');
+  const exportCsvBtn = $('exportCsvBtn');
+  const exportJsonBtn = $('exportJsonBtn');
+
+  const typeSelect = $('typeFilter');
+  const skiSelect = $('skiFilter');
+  const categorySelect = $('categoryFilter');
+  const snowSelect = $('snowFilter');
+  const athleteSelect = $('athleteFilter');
+  const locationSelect = $('locationFilter');
+  const tempInput = $('tempFilter');
+  const sortSelect = $('sortFilter');
+  const activeFiltersBar = $('activeFiltersBar');
+
+  if (openMenuBtn) {
+    openMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(!isMenuOpen);
+    });
+  }
+
+  if (menuFilterSkiBtn) {
+    menuFilterSkiBtn.addEventListener('click', () => {
+      setMenuOpen(false);
+      setLogbookFilterPanelOpen(!isFilterPanelOpen);
+    });
+  }
+
+  if (menuExportSkiBtn) {
+    menuExportSkiBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setExportSubmenuOpen(!isExportSubmenuOpen);
+    });
+  }
+
+  if (exportCsvBtn) {
+    exportCsvBtn.addEventListener('click', () => {
+      exportData('csv');
+      setMenuOpen(false);
+    });
+  }
+
+  if (exportJsonBtn) {
+    exportJsonBtn.addEventListener('click', () => {
+      exportData('json');
+      setMenuOpen(false);
+    });
+  }
+
+  if (finishFilterModeBtn) {
+    finishFilterModeBtn.addEventListener('click', () => {
+      setLogbookFilterPanelOpen(false);
+    });
+  }
+
+  if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener('click', () => {
+      resetAllLogbookFilters();
+      render();
+    });
+  }
+
+  if (typeSelect) {
+    typeSelect.addEventListener('change', () => {
+      logbookFilterState.sessionType = typeSelect.value || 'all';
+      render();
+    });
+  }
+
+  if (skiSelect) {
+    skiSelect.addEventListener('change', () => {
+      logbookFilterState.skiId = skiSelect.value || 'all';
+      render();
+    });
+  }
+
+  if (categorySelect) {
+    categorySelect.addEventListener('change', () => {
+      logbookFilterState.category = categorySelect.value || 'all';
+      render();
+    });
+  }
+
+  if (snowSelect) {
+    snowSelect.addEventListener('change', () => {
+      logbookFilterState.snow = snowSelect.value || 'all';
+      render();
+    });
+  }
+
+  if (athleteSelect) {
+    athleteSelect.addEventListener('change', () => {
+      logbookFilterState.athlete = athleteSelect.value || 'all';
+      render();
+    });
+  }
+
+  if (locationSelect) {
+    locationSelect.addEventListener('change', () => {
+      logbookFilterState.location = locationSelect.value || 'all';
+      render();
+    });
+  }
+
+  if (tempInput) {
+    tempInput.addEventListener('input', () => {
+      logbookFilterState.temp = tempInput.value;
+      render();
+    });
+  }
+
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      logbookFilterState.sort = sortSelect.value || 'date';
+      render();
+    });
+  }
+
+  if (activeFiltersBar) {
+    activeFiltersBar.addEventListener('click', (e) => {
+      if (e.target.closest('[data-clear-all-filters]')) {
+        resetAllLogbookFilters();
+        render();
+        return;
+      }
+      const removeBtn = e.target.closest('[data-remove-filter]');
+      if (!removeBtn) return;
+      const kind = removeBtn.getAttribute('data-remove-filter');
+      if (kind === 'sessionType') logbookFilterState.sessionType = 'all';
+      else if (kind === 'skiId') logbookFilterState.skiId = 'all';
+      else if (kind === 'category') logbookFilterState.category = 'all';
+      else if (kind === 'snow') logbookFilterState.snow = 'all';
+      else if (kind === 'athlete') logbookFilterState.athlete = 'all';
+      else if (kind === 'location') logbookFilterState.location = 'all';
+      else if (kind === 'temp') {
+        logbookFilterState.temp = '';
+        if (tempInput) tempInput.value = '';
+      } else if (kind === 'sort') {
+        logbookFilterState.sort = 'date';
+      }
+      render();
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (
+      isMenuOpen &&
+      headerMenuContainer &&
+      !headerMenuContainer.contains(e.target)
+    ) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (isMenuOpen) {
+        setMenuOpen(false);
+      } else if (isFilterPanelOpen) {
+        setLogbookFilterPanelOpen(false);
+      }
+    }
+  });
+}
+
+export function initLogbookPage() {
+  const params = new URLSearchParams(location.search);
+  const directEntryId = params.get('entryId') || params.get('id') || '';
+  if (directEntryId) {
+    window.location.replace(
+      `log-detail.html?id=${encodeURIComponent(directEntryId)}`
+    );
+    return;
+  }
+  if (params.get('new') === '1') {
+    const skiId = params.get('skiId') || '';
+    window.location.replace(
+      skiId
+        ? `new-log-entry.html?skiId=${encodeURIComponent(skiId)}`
+        : 'new-log-entry.html'
+    );
+    return;
+  }
+
+  initFilterAndMenuListeners();
+
+  $('searchInput').addEventListener('input', render);
+
+  const navSettingsBtn = $('navSettingsBtn');
+  if (navSettingsBtn) {
+    navSettingsBtn.addEventListener('click', () =>
+      openFeatureNotice(t('overview.menuAndSettings'))
+    );
+  }
+
+  window.addEventListener('skibase:languagechange', () => {
+    render();
+  });
+
+  render();
+}

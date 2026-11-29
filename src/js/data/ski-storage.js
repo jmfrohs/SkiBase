@@ -137,20 +137,25 @@ export function getSkiById(id) {
 
 /**
  * Updates the wax status of a ski and appends a new entry to its waxHistory.
- * Keeps `ski.wax` synchronized for display across all views.
+ * Keeps `ski.wax` synchronized for display across all views and supports multiple
+ * glide and grip waxes (`waxIds`, `gripWaxIds`) while preserving single-field compatibility.
  *
  * @param {string} id
  * @param {{
  *   state: 'fresh'|'waxed'|'scraped'|'used'|'dry',
  *   waxId?: string|null,
+ *   waxIds?: Array<string>,
  *   waxLabel?: string,
  *   waxBrand?: string,
  *   waxSeries?: string,
  *   waxColor?: string,
+ *   waxColors?: Array<string>,
  *   waxTempRange?: string,
  *   gripWaxId?: string|null,
+ *   gripWaxIds?: Array<string>,
  *   gripWaxLabel?: string,
  *   gripWaxColor?: string,
+ *   gripWaxColors?: Array<string>,
  *   note?: string,
  *   timestamp?: string
  * }} payload
@@ -167,11 +172,24 @@ export function updateSkiWaxStatus(id, payload) {
   const timestamp = payload.timestamp || new Date().toISOString();
   const isDryState = payload.state === 'dry';
 
+  let resolvedWaxIds = [];
+  if (!isDryState) {
+    if (Array.isArray(payload.waxIds)) {
+      resolvedWaxIds = payload.waxIds.filter(Boolean);
+    } else if (payload.waxId !== undefined) {
+      resolvedWaxIds = payload.waxId ? [payload.waxId] : [];
+    } else if (Array.isArray(target.waxIds)) {
+      resolvedWaxIds = target.waxIds.filter(Boolean);
+    } else if (target.waxId) {
+      resolvedWaxIds = [target.waxId];
+    }
+  }
+
   const resolvedWaxId = isDryState
     ? null
     : payload.waxId !== undefined
       ? payload.waxId
-      : target.waxId || null;
+      : resolvedWaxIds[0] || null;
 
   const resolvedWaxLabel = isDryState
     ? '—'
@@ -197,17 +215,44 @@ export function updateSkiWaxStatus(id, payload) {
       ? payload.waxColor
       : target.waxColor || '';
 
+  const resolvedWaxColors = isDryState
+    ? []
+    : Array.isArray(payload.waxColors)
+      ? payload.waxColors.filter(Boolean)
+      : payload.waxColor !== undefined
+        ? payload.waxColor
+          ? [payload.waxColor]
+          : []
+        : Array.isArray(target.waxColors)
+          ? target.waxColors.filter(Boolean)
+          : target.waxColor
+            ? [target.waxColor]
+            : [];
+
   const resolvedWaxTempRange = isDryState
     ? ''
     : payload.waxTempRange !== undefined
       ? payload.waxTempRange
       : target.waxTempRange || '';
 
+  let resolvedGripWaxIds = [];
+  if (!isDryState) {
+    if (Array.isArray(payload.gripWaxIds)) {
+      resolvedGripWaxIds = payload.gripWaxIds.filter(Boolean);
+    } else if (payload.gripWaxId !== undefined) {
+      resolvedGripWaxIds = payload.gripWaxId ? [payload.gripWaxId] : [];
+    } else if (Array.isArray(target.gripWaxIds)) {
+      resolvedGripWaxIds = target.gripWaxIds.filter(Boolean);
+    } else if (target.gripWaxId) {
+      resolvedGripWaxIds = [target.gripWaxId];
+    }
+  }
+
   const resolvedGripWaxId = isDryState
     ? null
     : payload.gripWaxId !== undefined
       ? payload.gripWaxId
-      : target.gripWaxId || null;
+      : resolvedGripWaxIds[0] || null;
 
   const resolvedGripWaxLabel = isDryState
     ? ''
@@ -221,6 +266,20 @@ export function updateSkiWaxStatus(id, payload) {
       ? payload.gripWaxColor
       : target.gripWaxColor || '';
 
+  const resolvedGripWaxColors = isDryState
+    ? []
+    : Array.isArray(payload.gripWaxColors)
+      ? payload.gripWaxColors.filter(Boolean)
+      : payload.gripWaxColor !== undefined
+        ? payload.gripWaxColor
+          ? [payload.gripWaxColor]
+          : []
+        : Array.isArray(target.gripWaxColors)
+          ? target.gripWaxColors.filter(Boolean)
+          : target.gripWaxColor
+            ? [target.gripWaxColor]
+            : [];
+
   const resolvedNote =
     payload.note !== undefined ? String(payload.note).trim() : '';
 
@@ -228,13 +287,17 @@ export function updateSkiWaxStatus(id, payload) {
     id: `wax-log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     state: payload.state,
     waxId: resolvedWaxId,
+    waxIds: resolvedWaxIds,
     waxLabel: resolvedWaxLabel,
     waxBrand: resolvedWaxBrand,
     waxColor: resolvedWaxColor,
+    waxColors: resolvedWaxColors,
     waxTempRange: resolvedWaxTempRange,
     gripWaxId: resolvedGripWaxId,
+    gripWaxIds: resolvedGripWaxIds,
     gripWaxLabel: resolvedGripWaxLabel,
     gripWaxColor: resolvedGripWaxColor,
+    gripWaxColors: resolvedGripWaxColors,
     note: resolvedNote,
     timestamp,
   };
@@ -250,14 +313,18 @@ export function updateSkiWaxStatus(id, payload) {
     waxKey: resolvedWaxId || (isDryState ? 'none' : target.waxKey || 'custom'),
     waxState: payload.state,
     waxId: resolvedWaxId,
+    waxIds: resolvedWaxIds,
     waxLabel: resolvedWaxLabel,
     waxBrand: resolvedWaxBrand,
     waxSeries: resolvedWaxSeries,
     waxColor: resolvedWaxColor,
+    waxColors: resolvedWaxColors,
     waxTempRange: resolvedWaxTempRange,
     gripWaxId: resolvedGripWaxId,
+    gripWaxIds: resolvedGripWaxIds,
     gripWaxLabel: resolvedGripWaxLabel,
     gripWaxColor: resolvedGripWaxColor,
+    gripWaxColors: resolvedGripWaxColors,
     waxNote: resolvedNote,
     waxUpdatedAt: timestamp,
     waxHistory: nextHistory,

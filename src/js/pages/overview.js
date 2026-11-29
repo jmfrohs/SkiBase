@@ -45,38 +45,9 @@ const STANDARD_GRINDS = [
   { value: 'AM6', i18nKey: 'grind.am6' },
 ];
 
-const FILTER_DROPDOWN_IDS = [
-  {
-    name: 'brand',
-    triggerId: 'filterBrandTrigger',
-    menuId: 'filterBrandMenu',
-    chevronId: 'filterBrandChevron',
-  },
-  {
-    name: 'type',
-    triggerId: 'filterTypeTrigger',
-    menuId: 'filterTypeMenu',
-    chevronId: 'filterTypeChevron',
-  },
-  {
-    name: 'name',
-    triggerId: 'filterNameTrigger',
-    menuId: 'filterNameMenu',
-    chevronId: 'filterNameChevron',
-  },
-  {
-    name: 'grind',
-    triggerId: 'filterGrindTrigger',
-    menuId: 'filterGrindMenu',
-    chevronId: 'filterGrindChevron',
-  },
-];
-
 let isEditMode = false;
 let isMenuOpen = false;
 let isFilterPanelOpen = false;
-let activeFilterDropdown = null;
-let filterOverflowTimer = null;
 let finishPendingDropImmediately = null;
 
 const filterState = {
@@ -237,10 +208,10 @@ export function resetAllFilters() {
   filterState.type = 'all';
   filterState.name = '';
   filterState.grinds.clear();
-  const filterNameInput = document.getElementById('filterNameInput');
-  if (filterNameInput) {
-    filterNameInput.value = '';
-  }
+  ['brandFilter', 'typeFilter', 'nameFilter', 'grindFilter'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = 'all';
+  });
 }
 
 /**
@@ -323,38 +294,6 @@ export function filterSkis(skis, filters = {}, searchQuery = '') {
 }
 
 /**
- * Opens or closes one of the four pill dropdown menus inside the top filter drawer.
- * @param {'brand'|'type'|'name'|'grind'|null} dropdownName
- */
-function setActiveFilterDropdown(dropdownName) {
-  activeFilterDropdown = dropdownName || null;
-
-  FILTER_DROPDOWN_IDS.forEach(({ name, triggerId, menuId, chevronId }) => {
-    const isOpen = activeFilterDropdown === name;
-    const triggerEl = document.getElementById(triggerId);
-    const menuEl = document.getElementById(menuId);
-    const chevronEl = document.getElementById(chevronId);
-
-    if (menuEl) {
-      menuEl.classList.toggle('hidden', !isOpen);
-    }
-    if (triggerEl) {
-      triggerEl.setAttribute('aria-expanded', String(isOpen));
-    }
-    if (chevronEl) {
-      chevronEl.classList.toggle('rotate-180', isOpen);
-    }
-  });
-
-  if (activeFilterDropdown === 'name') {
-    const filterNameInput = document.getElementById('filterNameInput');
-    if (filterNameInput) {
-      requestAnimationFrame(() => filterNameInput.focus());
-    }
-  }
-}
-
-/**
  * Opens or closes the header three-dots dropdown menu.
  * @param {boolean} open
  */
@@ -399,7 +338,7 @@ function syncHeaderActionButtons() {
 }
 
 /**
- * Expands or collapses the top filter drawer right below the header.
+ * Expands or collapses the filter drawer below the search input.
  * @param {boolean} open
  */
 export function setFilterPanelOpen(open) {
@@ -407,37 +346,17 @@ export function setFilterPanelOpen(open) {
   const drawerEl = document.getElementById('skiFilterDrawer');
   const menuFilterSkiBtn = document.getElementById('menuFilterSkiBtn');
 
-  if (filterOverflowTimer) {
-    clearTimeout(filterOverflowTimer);
-    filterOverflowTimer = null;
-  }
-
   if (menuFilterSkiBtn) {
     menuFilterSkiBtn.classList.toggle('bg-emerald-500/10', isFilterPanelOpen);
   }
 
   syncHeaderActionButtons();
 
-  if (!drawerEl) {
-    renderSkis();
-    return;
-  }
-
-  if (!isFilterPanelOpen) {
-    setActiveFilterDropdown(null);
-    drawerEl.classList.remove('is-overflow-visible');
-    drawerEl.classList.remove('is-open');
-    renderSkis();
-    return;
+  if (drawerEl) {
+    drawerEl.classList.toggle('is-open', isFilterPanelOpen);
   }
 
   renderSkis();
-  drawerEl.classList.add('is-open');
-  filterOverflowTimer = setTimeout(() => {
-    if (isFilterPanelOpen) {
-      drawerEl.classList.add('is-overflow-visible');
-    }
-  }, 280);
 }
 
 /**
@@ -489,50 +408,15 @@ function getAvailableSkiNames(skis) {
 }
 
 /**
- * Updates pill trigger styles based on whether that filter has a non-default selection.
- * @param {HTMLElement|null} triggerEl
- * @param {boolean} isFiltered
- * @param {string} [activeClasses]
- */
-function applyPillTriggerStyle(
-  triggerEl,
-  isFiltered,
-  activeClasses = 'bg-primary/10 border-primary/55 hover:border-primary/75'
-) {
-  if (!triggerEl) return;
-  const baseClasses =
-    'w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full border transition-all text-left ';
-  const defaultClasses =
-    'bg-off-white/[0.03] border-white/25 hover:border-white/45';
-  triggerEl.className =
-    baseClasses + (isFiltered ? activeClasses : defaultClasses);
-}
-
-/**
- * Renders the selectable options and active visual states inside the top Filter drawer.
+ * Renders the selectable options and active counts inside the Filter drawer.
  * @param {Array<object>} skis
- * @param {number} matchedCount
  */
-function syncFilterDrawerUI(skis, matchedCount) {
-  const brandTrigger = document.getElementById('filterBrandTrigger');
-  const brandValueEl = document.getElementById('filterBrandValue');
-  const brandMenu = document.getElementById('filterBrandMenu');
+function syncFilterDrawerUI(skis) {
+  const brandSelect = document.getElementById('brandFilter');
+  const typeSelect = document.getElementById('typeFilter');
+  const nameSelect = document.getElementById('nameFilter');
+  const grindSelect = document.getElementById('grindFilter');
 
-  const typeTrigger = document.getElementById('filterTypeTrigger');
-  const typeValueEl = document.getElementById('filterTypeValue');
-  const typeMenu = document.getElementById('filterTypeMenu');
-
-  const nameTrigger = document.getElementById('filterNameTrigger');
-  const nameValueEl = document.getElementById('filterNameValue');
-  const nameOptionsContainer = document.getElementById('filterNameOptions');
-  const filterNameInput = document.getElementById('filterNameInput');
-  const clearFilterNameBtn = document.getElementById('clearFilterNameBtn');
-
-  const grindTrigger = document.getElementById('filterGrindTrigger');
-  const grindValueEl = document.getElementById('filterGrindValue');
-  const grindMenu = document.getElementById('filterGrindMenu');
-
-  const matchSummaryEl = document.getElementById('filterMatchSummary');
   const resetFiltersBtn = document.getElementById('resetFiltersBtn');
   const menuDot = document.getElementById('activeFilterMenuDot');
   const menuCountBadge = document.getElementById('menuFilterCountBadge');
@@ -547,229 +431,98 @@ function syncFilterDrawerUI(skis, matchedCount) {
     menuCountBadge.textContent = String(activeCount);
     menuCountBadge.classList.toggle('hidden', activeCount === 0);
   }
-  if (matchSummaryEl) {
-    matchSummaryEl.textContent = t('filter.matchCount', {
-      matched: matchedCount,
-      total: skis.length,
-    });
-  }
   if (resetFiltersBtn) {
     resetFiltersBtn.disabled = activeCount === 0;
   }
 
-  const itemBase =
-    'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left ';
-  const itemInactive = 'text-off-white/80 hover:bg-white/5 hover:text-white';
-  const itemActive = 'bg-primary/20 text-blue-200';
+  const optClass = 'bg-[#1a2026] text-off-white';
 
   // 1. Skimarke
-  const brands = getAvailableBrands(skis);
-  const brandLookup = new Map(brands.map((b) => [b.key, b.label]));
-  const selectedBrandLabels = [...filterState.brands].map(
-    (k) => brandLookup.get(k) || k
-  );
-  if (brandValueEl) {
-    brandValueEl.textContent =
-      selectedBrandLabels.length > 0
-        ? selectedBrandLabels.join(', ')
-        : t('filter.allBrands');
-  }
-  applyPillTriggerStyle(brandTrigger, filterState.brands.size > 0);
-
-  if (brandMenu) {
-    const allBrandsActive = filterState.brands.size === 0;
-    let html = `
-      <button
-        type="button"
-        role="option"
-        aria-selected="${allBrandsActive}"
-        data-filter-brand="__all__"
-        class="${itemBase}${allBrandsActive ? itemActive : itemInactive}"
-      >
-        <span>${escapeHtml(t('filter.allBrands'))}</span>
-        ${allBrandsActive ? '<span class="material-symbols-outlined text-[16px] text-primary">check</span>' : ''}
-      </button>
-    `;
-    brands.forEach((b) => {
-      const isSelected = filterState.brands.has(b.key);
-      html += `
-        <button
-          type="button"
-          role="option"
-          aria-selected="${isSelected}"
-          data-filter-brand="${escapeHtml(b.key)}"
-          class="${itemBase}${isSelected ? itemActive : itemInactive}"
-        >
-          <span>${escapeHtml(b.label)}</span>
-          ${isSelected ? '<span class="material-symbols-outlined text-[16px] text-primary">check</span>' : ''}
-        </button>
-      `;
-    });
-    brandMenu.innerHTML = html;
+  if (brandSelect) {
+    const brands = getAvailableBrands(skis);
+    const activeBrand = [...filterState.brands][0] || 'all';
+    if (
+      activeBrand !== 'all' &&
+      !brands.some((b) => b.key === activeBrand)
+    ) {
+      brands.push({ key: activeBrand, label: activeBrand });
+    }
+    brandSelect.innerHTML =
+      `<option value="all" class="${optClass}">${escapeHtml(t('filter.allBrands'))}</option>` +
+      brands
+        .map(
+          (b) =>
+            `<option value="${escapeHtml(b.key)}" class="${optClass}">${escapeHtml(b.label)}</option>`
+        )
+        .join('');
+    brandSelect.value = activeBrand;
   }
 
-  // 2. Kategorie (Skating / Klassisch / Double Poling)
-  const categoryItems = [
-    {
-      value: 'all',
-      label: t('filter.all'),
-      dotClass: '',
-      pillClass: '',
-    },
-    {
-      value: 'skating',
-      label: t('category.skating'),
-      dotClass: 'bg-blue-400',
-      pillClass: 'bg-blue-500/10 border-blue-400/55 hover:border-blue-400/75',
-    },
-    {
-      value: 'classic',
-      label: t('category.classic'),
-      dotClass: 'bg-amber-400',
-      pillClass:
-        'bg-amber-500/10 border-amber-400/55 hover:border-amber-400/75',
-    },
-    {
-      value: 'double-poling',
-      label: t('category.doublePoling'),
-      dotClass: 'bg-emerald-400',
-      pillClass:
-        'bg-emerald-500/10 border-emerald-400/55 hover:border-emerald-400/75',
-    },
-  ];
-
-  const activeCategory =
-    categoryItems.find((c) => c.value === filterState.type) || categoryItems[0];
-  if (typeValueEl) {
-    typeValueEl.textContent = activeCategory.label;
-  }
-  applyPillTriggerStyle(
-    typeTrigger,
-    filterState.type !== 'all',
-    activeCategory.pillClass
-  );
-
-  if (typeMenu) {
-    typeMenu.innerHTML = categoryItems
-      .map((item) => {
-        const isSelected = filterState.type === item.value;
-        const dotHtml = item.dotClass
-          ? `<span class="w-2 h-2 rounded-full ${item.dotClass} shrink-0"></span>`
-          : '';
-        return `
-          <button
-            type="button"
-            role="option"
-            aria-selected="${isSelected}"
-            data-filter-type="${escapeHtml(item.value)}"
-            class="${itemBase}${isSelected ? itemActive : itemInactive}"
-          >
-            <span class="flex items-center gap-2">
-              ${dotHtml}
-              <span>${escapeHtml(item.label)}</span>
-            </span>
-            ${isSelected ? '<span class="material-symbols-outlined text-[16px] text-primary">check</span>' : ''}
-          </button>
-        `;
-      })
+  // 2. Kategorie
+  if (typeSelect) {
+    const categoryItems = [
+      { value: 'all', label: t('logbook.allCategories') },
+      { value: 'skating', label: t('category.skating') },
+      { value: 'classic', label: t('category.classic') },
+      { value: 'double-poling', label: t('category.doublePoling') },
+    ];
+    typeSelect.innerHTML = categoryItems
+      .map(
+        (item) =>
+          `<option value="${escapeHtml(item.value)}" class="${optClass}">${escapeHtml(item.label)}</option>`
+      )
       .join('');
+    typeSelect.value = filterState.type || 'all';
   }
 
   // 3. Name
-  const trimmedName = filterState.name.trim();
-  if (nameValueEl) {
-    nameValueEl.textContent = trimmedName || t('filter.allNames');
-  }
-  applyPillTriggerStyle(nameTrigger, Boolean(trimmedName));
-
-  if (filterNameInput && document.activeElement !== filterNameInput) {
-    filterNameInput.value = filterState.name;
-  }
-  if (clearFilterNameBtn) {
-    clearFilterNameBtn.classList.toggle('hidden', !filterState.name);
-  }
-
-  if (nameOptionsContainer) {
-    const allNamesActive = !trimmedName;
-    const nameLower = trimmedName.toLowerCase();
-    const availableNames = getAvailableSkiNames(skis).filter(
-      (n) => !nameLower || n.toLowerCase().includes(nameLower)
-    );
-
-    let html = `
-      <button
-        type="button"
-        role="option"
-        aria-selected="${allNamesActive}"
-        data-filter-name-option="__all__"
-        class="${itemBase}${allNamesActive ? itemActive : itemInactive}"
-      >
-        <span>${escapeHtml(t('filter.allNames'))}</span>
-        ${allNamesActive ? '<span class="material-symbols-outlined text-[16px] text-primary">check</span>' : ''}
-      </button>
-    `;
-    availableNames.forEach((skiName) => {
-      const isExact = nameLower && skiName.toLowerCase() === nameLower;
-      html += `
-        <button
-          type="button"
-          role="option"
-          aria-selected="${isExact}"
-          data-filter-name-option="${escapeHtml(skiName)}"
-          class="${itemBase}${isExact ? itemActive : itemInactive}"
-        >
-          <span class="truncate">${escapeHtml(skiName)}</span>
-          ${isExact ? '<span class="material-symbols-outlined text-[16px] text-primary shrink-0">check</span>' : ''}
-        </button>
-      `;
-    });
-    nameOptionsContainer.innerHTML = html;
+  if (nameSelect) {
+    const availableNames = getAvailableSkiNames(skis);
+    const activeName = filterState.name.trim();
+    if (
+      activeName &&
+      !availableNames.some((n) => n.toLowerCase() === activeName.toLowerCase())
+    ) {
+      availableNames.push(activeName);
+    }
+    const matchedOption =
+      availableNames.find(
+        (n) => activeName && n.toLowerCase() === activeName.toLowerCase()
+      ) || 'all';
+    nameSelect.innerHTML =
+      `<option value="all" class="${optClass}">${escapeHtml(t('filter.allNames'))}</option>` +
+      availableNames
+        .map(
+          (n) =>
+            `<option value="${escapeHtml(n)}" class="${optClass}">${escapeHtml(n)}</option>`
+        )
+        .join('');
+    nameSelect.value = matchedOption;
   }
 
   // 4. Schliff
-  const grinds = getAvailableGrinds(skis);
-  const grindLookup = new Map(grinds.map((g) => [g.key, g.label]));
-  const selectedGrindLabels = [...filterState.grinds].map(
-    (k) => grindLookup.get(k) || k.toUpperCase()
-  );
-  if (grindValueEl) {
-    grindValueEl.textContent =
-      selectedGrindLabels.length > 0
-        ? selectedGrindLabels.join(', ')
-        : t('filter.allGrinds');
-  }
-  applyPillTriggerStyle(grindTrigger, filterState.grinds.size > 0);
-
-  if (grindMenu) {
-    const allGrindsActive = filterState.grinds.size === 0;
-    let html = `
-      <button
-        type="button"
-        role="option"
-        aria-selected="${allGrindsActive}"
-        data-filter-grind="__all__"
-        class="${itemBase}${allGrindsActive ? itemActive : itemInactive}"
-      >
-        <span>${escapeHtml(t('filter.allGrinds'))}</span>
-        ${allGrindsActive ? '<span class="material-symbols-outlined text-[16px] text-primary">check</span>' : ''}
-      </button>
-    `;
-    grinds.forEach((g) => {
-      const isSelected = filterState.grinds.has(g.key);
-      html += `
-        <button
-          type="button"
-          role="option"
-          aria-selected="${isSelected}"
-          data-filter-grind="${escapeHtml(g.key)}"
-          class="${itemBase}${isSelected ? itemActive : itemInactive}"
-        >
-          <span>${escapeHtml(g.label)}</span>
-          ${isSelected ? '<span class="material-symbols-outlined text-[16px] text-primary">check</span>' : ''}
-        </button>
-      `;
-    });
-    grindMenu.innerHTML = html;
+  if (grindSelect) {
+    const grinds = getAvailableGrinds(skis);
+    const activeGrind = [...filterState.grinds][0] || 'all';
+    if (
+      activeGrind !== 'all' &&
+      !grinds.some((g) => g.key === activeGrind)
+    ) {
+      grinds.push({
+        key: activeGrind,
+        code: activeGrind.toUpperCase(),
+        label: activeGrind.toUpperCase(),
+      });
+    }
+    grindSelect.innerHTML =
+      `<option value="all" class="${optClass}">${escapeHtml(t('filter.allGrinds'))}</option>` +
+      grinds
+        .map(
+          (g) =>
+            `<option value="${escapeHtml(g.key)}" class="${optClass}">${escapeHtml(g.label)}</option>`
+        )
+        .join('');
+    grindSelect.value = activeGrind;
   }
 }
 
@@ -945,17 +698,15 @@ export function renderSkis() {
 }
 
 /**
- * Initializes the live search input, top filter drawer dropdowns, and active filter chip listeners.
+ * Initializes the live search input, filter drawer selects, and active filter chip listeners.
  */
 function initSearchAndFilters() {
   const searchInputEl = document.getElementById('searchInput');
   const resetFiltersBtn = document.getElementById('resetFiltersBtn');
-  const brandMenu = document.getElementById('filterBrandMenu');
-  const typeMenu = document.getElementById('filterTypeMenu');
-  const nameOptions = document.getElementById('filterNameOptions');
-  const grindMenu = document.getElementById('filterGrindMenu');
-  const filterNameInput = document.getElementById('filterNameInput');
-  const clearFilterNameBtn = document.getElementById('clearFilterNameBtn');
+  const brandSelect = document.getElementById('brandFilter');
+  const typeSelect = document.getElementById('typeFilter');
+  const nameSelect = document.getElementById('nameFilter');
+  const grindSelect = document.getElementById('grindFilter');
   const activeFiltersBar = document.getElementById('activeFiltersBar');
 
   if (searchInputEl) {
@@ -964,102 +715,39 @@ function initSearchAndFilters() {
     });
   }
 
-  // Toggle individual pill dropdowns
-  FILTER_DROPDOWN_IDS.forEach(({ name, triggerId }) => {
-    const triggerEl = document.getElementById(triggerId);
-    if (triggerEl) {
-      triggerEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setActiveFilterDropdown(activeFilterDropdown === name ? null : name);
-      });
-    }
-  });
-
-  if (brandMenu) {
-    brandMenu.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-filter-brand]');
-      if (!btn) return;
-      const val = btn.getAttribute('data-filter-brand');
-      if (!val || val === '__all__' || filterState.brands.has(val)) {
-        filterState.brands.clear();
-      } else {
-        filterState.brands.clear();
+  if (brandSelect) {
+    brandSelect.addEventListener('change', () => {
+      const val = brandSelect.value || 'all';
+      filterState.brands.clear();
+      if (val !== 'all') {
         filterState.brands.add(val);
       }
-      setActiveFilterDropdown(null);
       renderSkis();
     });
   }
 
-  if (typeMenu) {
-    typeMenu.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-filter-type]');
-      if (!btn) return;
-      const clickedType = btn.getAttribute('data-filter-type') || 'all';
-      filterState.type =
-        clickedType === 'all' || filterState.type === clickedType
-          ? 'all'
-          : clickedType;
-      setActiveFilterDropdown(null);
+  if (typeSelect) {
+    typeSelect.addEventListener('change', () => {
+      filterState.type = typeSelect.value || 'all';
       renderSkis();
     });
   }
 
-  if (filterNameInput) {
-    filterNameInput.addEventListener('input', () => {
-      filterState.name = filterNameInput.value;
-      renderSkis();
-    });
-    filterNameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        setActiveFilterDropdown(null);
-      }
-    });
-  }
-
-  if (clearFilterNameBtn) {
-    clearFilterNameBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      filterState.name = '';
-      if (filterNameInput) {
-        filterNameInput.value = '';
-        filterNameInput.focus();
-      }
+  if (nameSelect) {
+    nameSelect.addEventListener('change', () => {
+      const val = nameSelect.value || 'all';
+      filterState.name = val === 'all' ? '' : val;
       renderSkis();
     });
   }
 
-  if (nameOptions) {
-    nameOptions.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-filter-name-option]');
-      if (!btn) return;
-      const val = btn.getAttribute('data-filter-name-option');
-      if (!val || val === '__all__') {
-        filterState.name = '';
-      } else {
-        filterState.name = val;
-      }
-      if (filterNameInput) {
-        filterNameInput.value = filterState.name;
-      }
-      setActiveFilterDropdown(null);
-      renderSkis();
-    });
-  }
-
-  if (grindMenu) {
-    grindMenu.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-filter-grind]');
-      if (!btn) return;
-      const val = btn.getAttribute('data-filter-grind');
-      if (!val || val === '__all__' || filterState.grinds.has(val)) {
-        filterState.grinds.clear();
-      } else {
-        filterState.grinds.clear();
+  if (grindSelect) {
+    grindSelect.addEventListener('change', () => {
+      const val = grindSelect.value || 'all';
+      filterState.grinds.clear();
+      if (val !== 'all') {
         filterState.grinds.add(val);
       }
-      setActiveFilterDropdown(null);
       renderSkis();
     });
   }
@@ -1081,7 +769,6 @@ function initSearchAndFilters() {
         filterState.type = 'all';
       } else if (kind === 'name') {
         filterState.name = '';
-        if (filterNameInput) filterNameInput.value = '';
       } else if (kind === 'grind') {
         filterState.grinds.delete(val);
       }
@@ -1092,7 +779,6 @@ function initSearchAndFilters() {
   if (resetFiltersBtn) {
     resetFiltersBtn.addEventListener('click', () => {
       resetAllFilters();
-      setActiveFilterDropdown(null);
       renderSkis();
     });
   }
@@ -1113,7 +799,6 @@ function initMenuButtons() {
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      setActiveFilterDropdown(null);
       setMenuOpen(!isMenuOpen);
     });
   }
@@ -1167,17 +852,11 @@ function initMenuButtons() {
     ) {
       setMenuOpen(false);
     }
-
-    if (activeFilterDropdown && !e.target.closest('[data-filter-group]')) {
-      setActiveFilterDropdown(null);
-    }
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (activeFilterDropdown) {
-        setActiveFilterDropdown(null);
-      } else if (isMenuOpen) {
+      if (isMenuOpen) {
         setMenuOpen(false);
       } else if (isFilterPanelOpen) {
         setFilterPanelOpen(false);

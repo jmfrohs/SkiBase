@@ -1,15 +1,35 @@
+/*
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
 import { escapeHtml } from '../utils/dom.js';
 import { t } from '../lang/lang.js';
+import {
+  translatePrecipitation,
+  translateSnowType,
+  translateTrackCondition,
+} from '../data/conditions-catalog.js';
 
-const snowKeys = {
-  'Kalter Pulver': 'logbook.snowPowder',
-  Feinkörnig: 'logbook.snowFine',
-  Altschnee: 'logbook.snowOld',
-  'Nasser Schnee': 'logbook.snowWet',
-  Grobkörnig: 'logbook.snowCoarse',
-  Kunstschnee: 'logbook.snowArtificial',
-  Eisig: 'logbook.snowIcy',
-};
 const categoryBadges = {
   skating: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
   classic: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
@@ -51,12 +71,25 @@ export function createLogbookCard(entry, onOpen) {
   const sessionLabel = t(`logbook.${sessionKey === 'race' ? 'race' : sessionKey === 'test' ? 'test' : 'training'}`);
   const skiBrand = entry.skiBrand || t('common.unknown');
   const skiModel = entry.skiModel || entry.skiName || t('logbook.deletedSki');
-  const snow = (entry.conditions?.snowTypes || []).map((value) => snowKeys[value] ? t(snowKeys[value]) : value);
+  const snow = (entry.conditions?.snowTypes || []).map((value) =>
+    translateSnowType(value)
+  );
+  const precip = entry.conditions?.precipitation
+    ? translatePrecipitation(entry.conditions.precipitation)
+    : '';
+  const track = entry.conditions?.trackCondition
+    ? translateTrackCondition(entry.conditions.trackCondition)
+    : '';
   const conditions = [
     entry.conditions?.snowTemp != null ? `${entry.conditions.snowTemp} °C` : '',
     ...snow,
-  ].filter(Boolean).join(' · ');
-  const rating = Number(entry.performance?.glideRating) || 0;
+    precip,
+    track,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const rawRating = Number(entry.performance?.glideRating) || 0;
+  const rating = rawRating > 0 ? Math.max(1, Math.min(10, Math.round(rawRating))) : 0;
   const glideLabel = entry.wax?.glideWaxLabel || '—';
   const tempRange = entry.wax?.glideWaxTempRange
     ? `<span class="text-[11px] text-off-white/50 font-medium shrink-0">(${escapeHtml(entry.wax.glideWaxTempRange)})</span>`
@@ -95,7 +128,7 @@ export function createLogbookCard(entry, onOpen) {
 
     <div class="flex items-center justify-between gap-3 px-1">
       <span class="text-xs text-off-white/55 truncate">${escapeHtml(entry.location || t('logbook.noLocation'))}${conditions ? ` · ${escapeHtml(conditions)}` : ''}</span>
-      <span class="text-xs text-amber-300 font-semibold shrink-0">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}${entry.performance?.distanceKm ? ` <span class="text-off-white/55">${escapeHtml(entry.performance.distanceKm)} km</span>` : ''}</span>
+      <span class="text-xs text-amber-300 font-semibold shrink-0">${rating > 0 ? `★ ${rating}/10` : '—'}${entry.performance?.distanceKm ? ` <span class="text-off-white/55">· ${escapeHtml(entry.performance.distanceKm)} km</span>` : ''}</span>
     </div>`;
 
   card.addEventListener('click', () => onOpen(entry));

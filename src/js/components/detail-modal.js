@@ -80,7 +80,11 @@ export function openDetailModal(ski) {
   if (grindEl) grindEl.textContent = ski.grind ? `${ski.grind}` : '—';
   const stats = getLogStatsForSki(ski.id);
   if (mileageEl) mileageEl.textContent = stats.sessionCount ? `${stats.totalKm.toFixed(1)} km (${stats.sessionCount} Einsätze)` : 'Noch keine Einträge';
-  if (ratingEl) ratingEl.textContent = stats.averageGlideRating ? `${'★'.repeat(Math.round(stats.averageGlideRating))}${'☆'.repeat(5-Math.round(stats.averageGlideRating))} (${stats.averageGlideRating.toFixed(1)} / 5)` : 'Noch keine Einträge';
+  if (ratingEl) {
+    ratingEl.textContent = stats.averageGlideRating
+      ? `★ ${Math.min(10, stats.averageGlideRating).toFixed(1)} / 10`
+      : t('waxTime.never');
+  }
 
   if (tagsContainer) {
     tagsContainer.innerHTML = '';
@@ -125,7 +129,7 @@ export function initDetailModal({ onDeleteSki } = {}) {
   const rewaxDetailSkiBtn = document.getElementById("rewaxDetailSkiBtn");
   const deleteDetailSkiBtn = document.getElementById("deleteDetailSkiBtn");
   const logDetailSkiBtn = document.getElementById('logDetailSkiBtn');
-  if (logDetailSkiBtn) logDetailSkiBtn.addEventListener('click', () => { if (activeDetailSkiId) window.location.href = `logbook.html?skiId=${encodeURIComponent(String(activeDetailSkiId))}&new=1`; });
+  if (logDetailSkiBtn) logDetailSkiBtn.addEventListener('click', () => { if (activeDetailSkiId) window.location.href = `new-log-entry.html?skiId=${encodeURIComponent(String(activeDetailSkiId))}&from=overview`; });
 
   if (closeDetailBtn) {
     closeDetailBtn.addEventListener("click", closeDetailModal);
@@ -139,7 +143,7 @@ export function initDetailModal({ onDeleteSki } = {}) {
     rewaxDetailSkiBtn.addEventListener("click", () => {
       if (!activeDetailSkiId) return;
       const targetId = encodeURIComponent(String(activeDetailSkiId));
-      window.location.href = `wax-detail.html?skiId=${targetId}&openWax=1&from=overview`;
+      window.location.href = `new-wax-entry.html?skiId=${targetId}&from=overview`;
     });
   }
 

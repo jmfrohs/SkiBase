@@ -1,0 +1,845 @@
+/*
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+import {
+  getStoredSkis,
+  getSkiById,
+  updateSkiWaxStatus,
+} from '../data/ski-storage.js';
+import {
+  WAX_CATALOG,
+  getWaxById,
+  formatWaxLabel,
+  getSeriesForBrand,
+} from '../data/wax-catalog.js';
+import {
+  toLocalDatetimeInputValue,
+  parseDatetimeInputToIso,
+} from '../utils/wax-time.js';
+import { escapeHtml } from '../utils/dom.js';
+import { normalizeHexColor } from '../utils/colors.js';
+import { t } from '../lang/lang.js';
+
+const GRIND_I18N_KEYS = {
+  'C1-1': 'grind.c1_1',
+  UN1: 'grind.un1',
+  K2: 'grind.k2',
+  AM6: 'grind.am6',
+};
+
+const VALID_TARGET_STATES = new Set(['fresh', 'waxed', 'scraped', 'dry']);
+const GLIDE_CATEGORIES = ['glide', 'liquid'];
+const GRIP_CATEGORIES = ['grip', 'klister'];
+
+let activeSkiId = null;
+let targetState = 'fresh';
+let saveDestinationHref = 'wax-detail.html';
+
+/**
+ * Checks whether a ski is a classic ski.
+ * @param {object|null|undefined} ski
+ * @returns {boolean}
+ */
+function isClassicSki(ski) {
+  return Boolean(ski && (ski.type === 'classic' || ski.category === 'classic'));
+}
+
+/**
+ * Parses a valid hex color into normalized hex and RGB string.
+ * @param {string|null|undefined} rawColor
+ * @returns {{ hex: string, rgb: string } | null}
+ */
+function parseSkiColor(rawColor) {
+  const hex = normalizeHexColor(rawColor);
+  if (!hex) return null;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return {
+    hex,
+    rgb: `${r}, ${g}, ${b}`,
+  };
+}
+
+/**
+ * Builds the `wax-detail.html` URL for a given ski ID and optional origin context.
+ * @param {string|null} skiId
+ * @param {string|null} detailFrom
+ * @returns {string}
+ */
+function buildWaxDetailHref(skiId, detailFrom) {
+  if (!skiId) {
+    return detailFrom === 'overview' ? 'index.html' : 'wax-status.html';
+  }
+  const params = new URLSearchParams();
+  params.set('skiId', String(skiId));
+  if (detailFrom === 'overview') {
+    params.set('from', 'overview');
+  }
+  return `wax-detail.html?${params.toString()}`;
+}
+
+/**
+ * Extracts valid catalog wax IDs from a stored ski object for a given category group.
+ * @param {object|null|undefined} ski
+ * @param {'glide'|'grip'} kind
+ * @param {Array<string>} categories
+ * @returns {Array<string>}
+ */
+function extractStoredWaxIds(ski, kind, categories) {
+  if (!ski) return [];
+  const rawList =
+    kind === 'grip'
+      ? Array.isArray(ski.gripWaxIds) && ski.gripWaxIds.length > 0
+        ? ski.gripWaxIds
+        : ski.gripWaxId
+          ? [ski.gripWaxId]
+          : []
+      : Array.isArray(ski.waxIds) && ski.waxIds.length > 0
+        ? ski.waxIds
+        : ski.waxId
+          ? [ski.waxId]
+          : [];
+
+  const seen = new Set();
+  const validIds = [];
+  rawList.forEach((rawId) => {
+    const wax = getWaxById(rawId);
+    if (wax && categories.includes(wax.category) && !seen.has(wax.id)) {
+      seen.add(wax.id);
+      validIds.push(wax.id);
+    }
+  });
+  return validIds;
+}
+
+/**
+ * Creates a multi-select catalog picker controller (shared identically by Glide Wax & Grip Wax).
+ * @param {{
+ *   categories: Array<string>,
+ *   brandAttr: string,
+ *   bannerId: string,
+ *   brandTabsId: string,
+ *   searchInputId: string,
+ *   seriesChipsId: string,
+ *   catalogListId: string,
+ *   matchCountId: string,
+ *   emptyTitleKey: string
+ * }} config
+ */
+function createWaxCatalogPicker(config) {
+  const {
+    categories,
+    brandAttr,
+    bannerId,
+    brandTabsId,
+    searchInputId,
+    seriesChipsId,
+    catalogListId,
+    matchCountId,
+    emptyTitleKey,
+  } = config;
+
+  let selectedIds = [];
+  let brandFilter = 'all';
+  let seriesFilter = 'all';
+
+  function getSelectedWaxes() {
+    return selectedIds.map((id) => getWaxById(id)).filter(Boolean);
+  }
+
+  function updateBrandTabs() {
+    const container = document.getElementById(brandTabsId);
+    if (!container) return;
+    container.querySelectorAll(`[${brandAttr}]`).forEach((tab) => {
+      const brand = tab.getAttribute(brandAttr);
+      const isActive = brand === brandFilter;
+      tab.className = isActive
+        ? 'wax-brand-tab py-2 rounded-xl text-xs font-bold transition-all bg-primary text-white shadow-sm'
+        : 'wax-brand-tab py-2 rounded-xl text-xs font-bold transition-all text-off-white/65 hover:text-off-white';
+    });
+  }
+
+  function renderSeriesChips() {
+    const container = document.getElementById(seriesChipsId);
+    if (!container) return;
+
+    let seriesList = [];
+    if (brandFilter === 'Swix' || brandFilter === 'Toko') {
+      seriesList = getSeriesForBrand(brandFilter, categories);
+    } else {
+      seriesList = [
+        ...getSeriesForBrand('Swix', categories).map((s) => `Swix: ${s}`),
+        ...getSeriesForBrand('Toko', categories).map((s) => `Toko: ${s}`),
+      ];
+    }
+
+    if (seriesFilter !== 'all' && !seriesList.includes(seriesFilter)) {
+      seriesFilter = 'all';
+    }
+
+    container.innerHTML = '';
+
+    const allChips = ['all', ...seriesList];
+    allChips.forEach((seriesKey) => {
+      const isActive = seriesKey === seriesFilter;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = isActive
+        ? 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-light-blue-info/25 text-blue-200 border border-light-blue-info/50 transition-all'
+        : 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-off-white/5 text-off-white/65 border border-subtle hover:text-off-white transition-all';
+      btn.textContent =
+        seriesKey === 'all' ? t('waxPicker.allSeries') : seriesKey;
+      btn.addEventListener('click', () => {
+        seriesFilter = seriesKey;
+        renderSeriesChips();
+        renderCatalogList();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function updateSelectedBanner() {
+    const bannerEl = document.getElementById(bannerId);
+    if (!bannerEl) return;
+
+    const selectedWaxes = getSelectedWaxes();
+
+    if (selectedWaxes.length === 0) {
+      bannerEl.className =
+        'bg-off-white/[0.04] border border-subtle rounded-2xl px-4 py-3 flex items-center justify-between gap-2.5';
+      bannerEl.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-4 h-4 rounded-full border border-white/20 shrink-0 bg-off-white/10"></span>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-off-white/60 truncate">
+              ${escapeHtml(t(emptyTitleKey))}
+            </div>
+            <div class="text-[11px] text-off-white/40 truncate">
+              ${escapeHtml(t('waxPicker.multiSelectHint'))}
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    bannerEl.className =
+      'bg-primary/15 border border-primary/40 rounded-2xl p-3 space-y-2';
+
+    const showOrder = selectedWaxes.length > 1;
+    const rowsHtml = selectedWaxes
+      .map((wax, idx) => {
+        const label = formatWaxLabel(wax);
+        const orderBadge = showOrder
+          ? `<span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary/80 text-white text-[10px] font-extrabold shrink-0">${idx + 1}</span>`
+          : '';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-deep-charcoal/55 border border-white/10 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${orderBadge}
+              <span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(wax.color || '#94a3b8')};"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-off-white truncate">${escapeHtml(label)}</div>
+                <div class="text-[10px] text-light-blue-info/85 truncate">${escapeHtml(`${wax.series} · ${wax.tempRange} · ${wax.ironTemp}`)}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-remove-wax-id="${escapeHtml(wax.id)}"
+              title="${escapeHtml(t('waxPicker.removeWax', { name: label }))}"
+              aria-label="${escapeHtml(t('waxPicker.removeWax', { name: label }))}"
+              class="p-1 -mr-1 rounded-lg text-off-white/50 hover:text-rose-300 hover:bg-white/10 active:scale-90 transition-all shrink-0 flex items-center justify-center"
+            >
+              <span class="material-symbols-outlined text-[17px]">close</span>
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    bannerEl.innerHTML = `
+      <div class="flex items-center justify-between gap-2 px-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-light-blue-info/90">
+          ${escapeHtml(t('waxPicker.selectedCount', { count: selectedWaxes.length }))}
+        </span>
+        <button
+          type="button"
+          data-clear-waxes="true"
+          class="text-[11px] font-semibold text-off-white/65 hover:text-rose-300 transition-colors"
+        >
+          ${escapeHtml(t('waxPicker.clearSelection'))}
+        </button>
+      </div>
+      <div class="space-y-1.5">
+        ${rowsHtml}
+      </div>
+    `;
+
+    bannerEl.querySelectorAll('[data-remove-wax-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idToRemove = btn.getAttribute('data-remove-wax-id');
+        if (idToRemove) {
+          selectedIds = selectedIds.filter((id) => id !== idToRemove);
+          updateSelectedBanner();
+          renderCatalogList();
+        }
+      });
+    });
+
+    const clearBtn = bannerEl.querySelector('[data-clear-waxes]');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        selectedIds = [];
+        updateSelectedBanner();
+        renderCatalogList();
+      });
+    }
+  }
+
+  function renderCatalogList() {
+    const listEl = document.getElementById(catalogListId);
+    const countEl = document.getElementById(matchCountId);
+    const searchInput = document.getElementById(searchInputId);
+    if (!listEl) return;
+
+    const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+    const matches = WAX_CATALOG.filter((wax) => {
+      if (!categories.includes(wax.category)) {
+        return false;
+      }
+
+      if (brandFilter !== 'all' && wax.brand !== brandFilter) {
+        return false;
+      }
+
+      if (seriesFilter !== 'all') {
+        const qualified = `${wax.brand}: ${wax.series}`;
+        if (wax.series !== seriesFilter && qualified !== seriesFilter) {
+          return false;
+        }
+      }
+
+      if (query) {
+        const haystack =
+          `${wax.brand} ${wax.series} ${wax.name} ${wax.tempRange} ${wax.ironTemp}`.toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+
+      return true;
+    });
+
+    if (countEl) {
+      countEl.textContent = t('waxPicker.waxCount', { count: matches.length });
+    }
+
+    listEl.innerHTML = '';
+
+    if (matches.length === 0) {
+      listEl.innerHTML = `
+        <div class="py-6 text-center text-xs text-off-white/45">
+          ${escapeHtml(t('waxPicker.noWaxesFound'))}
+        </div>
+      `;
+      return;
+    }
+
+    const showOrderBadge = selectedIds.length > 1;
+
+    matches.forEach((wax) => {
+      const selectedIdx = selectedIds.indexOf(wax.id);
+      const isSelected = selectedIdx !== -1;
+      const brandBadgeClass =
+        wax.brand === 'Swix'
+          ? 'bg-red-500/20 text-red-300 border-red-500/30'
+          : 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('data-wax-id', wax.id);
+      row.setAttribute('aria-pressed', String(isSelected));
+      row.className = isSelected
+        ? 'w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-primary/20 border border-primary/60 text-left transition-all'
+        : 'w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-card-dark/80 hover:bg-off-white/10 border border-white/5 text-left transition-all';
+
+      const orderBadgeHtml =
+        isSelected && showOrderBadge
+          ? `<span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-extrabold">${selectedIdx + 1}</span>`
+          : '';
+
+      row.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-3 h-8 rounded-full border border-white/25 shrink-0" style="background-color: ${escapeHtml(wax.color)};"></span>
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${brandBadgeClass}">${escapeHtml(wax.brand)}</span>
+              <span class="text-xs font-bold text-off-white truncate">${escapeHtml(wax.name)}</span>
+            </div>
+            <div class="text-[10px] text-off-white/55 flex items-center gap-2 flex-wrap">
+              <span>${escapeHtml(wax.tempRange)}</span>
+              <span>·</span>
+              <span>${escapeHtml(wax.ironTemp)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${orderBadgeHtml}
+          <span class="material-symbols-outlined text-[19px] ${isSelected ? 'text-primary' : 'text-off-white/25'}">
+            ${isSelected ? 'check_box' : 'check_box_outline_blank'}
+          </span>
+        </div>
+      `;
+
+      row.addEventListener('click', () => {
+        if (selectedIds.includes(wax.id)) {
+          selectedIds = selectedIds.filter((id) => id !== wax.id);
+        } else {
+          selectedIds = [...selectedIds, wax.id];
+        }
+        updateSelectedBanner();
+        renderCatalogList();
+      });
+
+      listEl.appendChild(row);
+    });
+  }
+
+  function initListeners() {
+    const brandTabsEl = document.getElementById(brandTabsId);
+    const searchInputEl = document.getElementById(searchInputId);
+
+    if (brandTabsEl) {
+      brandTabsEl.querySelectorAll(`[${brandAttr}]`).forEach((tab) => {
+        tab.addEventListener('click', () => {
+          brandFilter = tab.getAttribute(brandAttr) || 'all';
+          seriesFilter = 'all';
+          updateBrandTabs();
+          renderSeriesChips();
+          renderCatalogList();
+        });
+      });
+    }
+
+    if (searchInputEl) {
+      searchInputEl.addEventListener('input', () => {
+        renderCatalogList();
+      });
+    }
+  }
+
+  function resetFilters() {
+    brandFilter = 'all';
+    seriesFilter = 'all';
+    const searchInputEl = document.getElementById(searchInputId);
+    if (searchInputEl) {
+      searchInputEl.value = '';
+    }
+  }
+
+  function setSelectedIds(ids) {
+    const seen = new Set();
+    selectedIds = [];
+    (ids || []).forEach((id) => {
+      const wax = getWaxById(id);
+      if (wax && categories.includes(wax.category) && !seen.has(wax.id)) {
+        seen.add(wax.id);
+        selectedIds.push(wax.id);
+      }
+    });
+  }
+
+  function renderAll() {
+    updateBrandTabs();
+    renderSeriesChips();
+    updateSelectedBanner();
+    renderCatalogList();
+  }
+
+  return {
+    initListeners,
+    resetFilters,
+    setSelectedIds,
+    getSelectedWaxes,
+    renderAll,
+  };
+}
+
+const glideWaxPicker = createWaxCatalogPicker({
+  categories: GLIDE_CATEGORIES,
+  brandAttr: 'data-wax-brand',
+  bannerId: 'selectedWaxBanner',
+  brandTabsId: 'waxBrandTabs',
+  searchInputId: 'waxCatalogSearch',
+  seriesChipsId: 'waxSeriesChips',
+  catalogListId: 'waxCatalogList',
+  matchCountId: 'waxCatalogMatchCount',
+  emptyTitleKey: 'waxPicker.noGlideSelected',
+});
+
+const gripWaxPicker = createWaxCatalogPicker({
+  categories: GRIP_CATEGORIES,
+  brandAttr: 'data-grip-wax-brand',
+  bannerId: 'selectedGripWaxBanner',
+  brandTabsId: 'gripWaxBrandTabs',
+  searchInputId: 'gripWaxCatalogSearch',
+  seriesChipsId: 'gripWaxSeriesChips',
+  catalogListId: 'gripWaxCatalogList',
+  matchCountId: 'gripWaxCatalogMatchCount',
+  emptyTitleKey: 'waxPicker.noGripSelected',
+});
+
+/**
+ * Renders the selected ski summary banner at the top of the form.
+ * @param {object} ski
+ */
+function renderSelectedSkiCard(ski) {
+  const cardEl = document.getElementById('newWaxSkiCard');
+  const subtitleEl = document.getElementById('waxPickerSkiSubtitle');
+  const metaEl = document.getElementById('newWaxSkiMeta');
+  const categoryBadgeEl = document.getElementById('newWaxSkiCategoryBadge');
+
+  if (cardEl) {
+    const parsedColor = parseSkiColor(ski.color);
+    if (parsedColor) {
+      cardEl.className =
+        'ski-card--colored rounded-2xl border p-4 space-y-1 transition-all';
+      cardEl.style.setProperty('--ski-rgb', parsedColor.rgb);
+      cardEl.style.setProperty('--ski-hex', parsedColor.hex);
+    } else {
+      cardEl.className =
+        'rounded-2xl bg-off-white/10 border border-subtle p-4 space-y-1 transition-all';
+      cardEl.style.removeProperty('--ski-rgb');
+      cardEl.style.removeProperty('--ski-hex');
+    }
+  }
+
+  let categoryLabel = t('category.skating');
+  let categoryBadgeClass =
+    'bg-blue-500/20 text-blue-400 border border-blue-500/30';
+  if (isClassicSki(ski)) {
+    categoryLabel = t('category.classic');
+    categoryBadgeClass =
+      'bg-amber-500/20 text-amber-400 border border-amber-500/30';
+  } else if (ski.type === 'double-poling') {
+    categoryLabel = t('category.doublePoling');
+    categoryBadgeClass =
+      'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+  }
+
+  if (categoryBadgeEl) {
+    categoryBadgeEl.innerHTML = `
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${categoryBadgeClass}">
+        ${escapeHtml(categoryLabel)}
+      </span>
+    `;
+  }
+
+  if (subtitleEl) {
+    subtitleEl.textContent = ski.name || t('common.unknown');
+  }
+
+  if (metaEl) {
+    const metaParts = [];
+    const serial = String(ski.serial || ski.number || '').trim();
+    if (serial) {
+      metaParts.push(`#${serial}`);
+    }
+    const rawGrind = String(ski.grind || '').trim();
+    if (rawGrind) {
+      const grindLabel = GRIND_I18N_KEYS[rawGrind]
+        ? t(GRIND_I18N_KEYS[rawGrind])
+        : rawGrind;
+      metaParts.push(`${t('card.grindPrefix')}: ${grindLabel}`);
+    }
+    const athlete = String(ski.athleteName || ski.athlete || '').trim();
+    if (athlete) {
+      metaParts.push(athlete);
+    }
+    metaEl.textContent =
+      metaParts.length > 0 ? metaParts.join(' · ') : categoryLabel;
+  }
+}
+
+/**
+ * Updates the visual state of the target status buttons and picker sections.
+ */
+function updateStateButtons() {
+  const buttons = document.querySelectorAll('[data-target-state]');
+  buttons.forEach((btn) => {
+    const st = btn.getAttribute('data-target-state');
+    const isSelected = st === targetState;
+
+    btn.className =
+      'wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold active:scale-[0.98] ';
+
+    if (!isSelected) {
+      btn.className +=
+        'bg-off-white/5 border-subtle text-off-white/70 hover:bg-off-white/10 hover:text-off-white';
+    } else if (st === 'fresh') {
+      btn.className +=
+        'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 shadow-sm';
+    } else if (st === 'waxed') {
+      btn.className +=
+        'bg-sky-500/20 border-sky-400/60 text-sky-200 shadow-sm';
+    } else if (st === 'scraped') {
+      btn.className +=
+        'bg-violet-500/20 border-violet-400/60 text-violet-200 shadow-sm';
+    } else {
+      btn.className +=
+        'bg-rose-500/20 border-rose-400/60 text-rose-200 shadow-sm';
+    }
+  });
+
+  const waxSection = document.getElementById('waxSelectionSection');
+  const classicGripSection = document.getElementById('classicGripSection');
+  const ski = activeSkiId ? getSkiById(activeSkiId) : null;
+
+  if (waxSection) {
+    waxSection.classList.toggle('hidden', targetState === 'dry');
+  }
+  if (classicGripSection) {
+    const showGrip = targetState !== 'dry' && isClassicSki(ski);
+    classicGripSection.classList.toggle('hidden', !showGrip);
+  }
+}
+
+/**
+ * Summarizes an array of selected catalog wax objects into storage fields.
+ * @param {Array<object>} waxes
+ * @param {string} emptyLabel
+ */
+function buildWaxSelectionPayload(waxes, emptyLabel = '') {
+  const ids = waxes.map((w) => w.id);
+  const labels = waxes.map((w) => formatWaxLabel(w)).filter(Boolean);
+  const colors = waxes.map((w) => w.color).filter(Boolean);
+  const brands = [...new Set(waxes.map((w) => w.brand).filter(Boolean))];
+  const series = [...new Set(waxes.map((w) => w.series).filter(Boolean))];
+  const uniqueTemps = [
+    ...new Set(waxes.map((w) => w.tempRange).filter(Boolean)),
+  ];
+
+  return {
+    ids,
+    primaryId: ids[0] || null,
+    label: labels.length > 0 ? labels.join(' + ') : emptyLabel,
+    brand: brands.join(' / '),
+    series: series.join(' + '),
+    primaryColor: colors[0] || '',
+    colors,
+    tempRange: uniqueTemps.length === 1 ? uniqueTemps[0] : '',
+  };
+}
+
+/**
+ * Initializes event listeners on the standalone New Wax Entry page.
+ */
+function initListeners() {
+  const form = document.getElementById('waxEntryForm');
+  const setNowBtn = document.getElementById('setWaxNowBtn');
+
+  document.querySelectorAll('[data-target-state]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const st = btn.getAttribute('data-target-state');
+      if (st && VALID_TARGET_STATES.has(st)) {
+        targetState = st;
+        updateStateButtons();
+      }
+    });
+  });
+
+  glideWaxPicker.initListeners();
+  gripWaxPicker.initListeners();
+
+  if (setNowBtn) {
+    setNowBtn.addEventListener('click', () => {
+      const tsInput = document.getElementById('waxTimestampInput');
+      if (tsInput) {
+        tsInput.value = toLocalDatetimeInputValue(new Date());
+      }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeSkiId) return;
+
+      const ski = getSkiById(activeSkiId);
+      if (!ski) return;
+
+      const tsInput = document.getElementById('waxTimestampInput');
+      const noteInput = document.getElementById('waxNoteInput');
+
+      const timestamp = parseDatetimeInputToIso(tsInput?.value);
+      const note = noteInput ? noteInput.value.trim() : '';
+
+      if (targetState === 'dry') {
+        updateSkiWaxStatus(ski.id, {
+          state: 'dry',
+          note,
+          timestamp,
+        });
+      } else {
+        const glideSummary = buildWaxSelectionPayload(
+          glideWaxPicker.getSelectedWaxes(),
+          '—'
+        );
+
+        let gripPayload = {};
+        if (isClassicSki(ski)) {
+          const gripSummary = buildWaxSelectionPayload(
+            gripWaxPicker.getSelectedWaxes(),
+            ''
+          );
+          gripPayload = {
+            gripWaxId: gripSummary.primaryId,
+            gripWaxIds: gripSummary.ids,
+            gripWaxLabel: gripSummary.label,
+            gripWaxColor: gripSummary.primaryColor,
+            gripWaxColors: gripSummary.colors,
+          };
+        }
+
+        updateSkiWaxStatus(ski.id, {
+          state: targetState,
+          waxId: glideSummary.primaryId,
+          waxIds: glideSummary.ids,
+          waxLabel: glideSummary.label,
+          waxBrand: glideSummary.brand,
+          waxSeries: glideSummary.series,
+          waxColor: glideSummary.primaryColor,
+          waxColors: glideSummary.colors,
+          waxTempRange: glideSummary.tempRange,
+          ...gripPayload,
+          note,
+          timestamp,
+        });
+      }
+
+      window.location.href = saveDestinationHref;
+    });
+  }
+
+  window.addEventListener('skibase:languagechange', () => {
+    if (!activeSkiId) return;
+    const ski = getSkiById(activeSkiId);
+    if (!ski) return;
+    renderSelectedSkiCard(ski);
+    glideWaxPicker.renderAll();
+    gripWaxPicker.renderAll();
+  });
+}
+
+/**
+ * Initializes the standalone New Wax Entry page from URL query parameters.
+ */
+export function initNewWaxEntryPage() {
+  initListeners();
+
+  let requestedSkiId = null;
+  let requestedState = null;
+  let fromPage = null;
+  let detailFrom = null;
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    requestedSkiId = params.get('skiId');
+    requestedState = params.get('state');
+    fromPage = params.get('from');
+    detailFrom = params.get('detailFrom');
+  } catch {
+    // Ignore URL parsing errors
+  }
+
+  if (!requestedSkiId) {
+    const allSkis = getStoredSkis();
+    if (allSkis.length > 0) {
+      requestedSkiId = allSkis[0].id;
+    }
+  }
+
+  const ski = requestedSkiId ? getSkiById(requestedSkiId) : null;
+  const formEl = document.getElementById('waxEntryForm');
+  const emptyEl = document.getElementById('newWaxEmptyState');
+  const backLinkEl = document.getElementById('newWaxBackLink');
+  const cancelBtnEl = document.getElementById('cancelWaxEntryBtn');
+  const emptyBackBtnEl = document.getElementById('emptyStateBackLink');
+
+  const effectiveDetailFrom =
+    fromPage === 'overview' || detailFrom === 'overview' ? 'overview' : null;
+  const detailHref = buildWaxDetailHref(
+    ski ? ski.id : null,
+    effectiveDetailFrom
+  );
+  const backHref = fromPage === 'overview' ? 'index.html' : detailHref;
+  saveDestinationHref = detailHref;
+
+  if (backLinkEl) backLinkEl.setAttribute('href', backHref);
+  if (cancelBtnEl) cancelBtnEl.setAttribute('href', backHref);
+  if (emptyBackBtnEl) {
+    emptyBackBtnEl.setAttribute(
+      'href',
+      fromPage === 'overview' ? 'index.html' : 'wax-status.html'
+    );
+  }
+
+  if (!ski) {
+    activeSkiId = null;
+    if (formEl) formEl.classList.add('hidden');
+    if (emptyEl) emptyEl.classList.remove('hidden');
+    return;
+  }
+
+  activeSkiId = ski.id;
+  if (formEl) formEl.classList.remove('hidden');
+  if (emptyEl) emptyEl.classList.add('hidden');
+
+  if (requestedState && VALID_TARGET_STATES.has(requestedState)) {
+    targetState = requestedState;
+  } else {
+    targetState = ski.waxState === 'waxed' ? 'waxed' : 'fresh';
+  }
+
+  glideWaxPicker.resetFilters();
+  gripWaxPicker.resetFilters();
+
+  glideWaxPicker.setSelectedIds(
+    extractStoredWaxIds(ski, 'glide', GLIDE_CATEGORIES)
+  );
+  gripWaxPicker.setSelectedIds(
+    extractStoredWaxIds(ski, 'grip', GRIP_CATEGORIES)
+  );
+
+  const timestampEl = document.getElementById('waxTimestampInput');
+  const noteEl = document.getElementById('waxNoteInput');
+
+  if (timestampEl) timestampEl.value = toLocalDatetimeInputValue(new Date());
+  if (noteEl) noteEl.value = '';
+
+  renderSelectedSkiCard(ski);
+  updateStateButtons();
+  glideWaxPicker.renderAll();
+  gripWaxPicker.renderAll();
+}

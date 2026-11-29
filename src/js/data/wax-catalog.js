@@ -1316,15 +1316,21 @@ export function formatWaxLabel(wax) {
 }
 
 /**
- * Returns distinct series names for a given brand ("Swix" or "Toko") in catalog order.
+ * Returns distinct series names for a given brand ("Swix" or "Toko") in catalog order,
+ * optionally filtered by wax category keys (e.g. ['glide', 'liquid'] or ['grip', 'klister']).
  * @param {string} brand
+ * @param {Array<string>|null} [categories=null]
  * @returns {Array<string>}
  */
-export function getSeriesForBrand(brand) {
+export function getSeriesForBrand(brand, categories = null) {
   const seen = new Set();
   const result = [];
   WAX_CATALOG.forEach((item) => {
-    if (item.brand === brand && !seen.has(item.series)) {
+    if (brand !== 'all' && item.brand !== brand) return;
+    if (Array.isArray(categories) && !categories.includes(item.category)) {
+      return;
+    }
+    if (!seen.has(item.series)) {
       seen.add(item.series);
       result.push(item.series);
     }
