@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport" />
+  <title data-i18n="logbook.pageTitle">SkiBase - Logbuch</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#12161a" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
+  <script src="js/config/tailwind.config.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .material-symbols-outlined.fill-1 { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .ski-card--colored { background: linear-gradient(135deg, rgba(var(--ski-rgb), .2), rgba(var(--ski-rgb), .05) 60%, #1a2026), #1a2026; border-color: rgba(var(--ski-rgb), .5); box-shadow: 0 10px 25px -6px rgba(var(--ski-rgb), .22); }
+    .ski-card--colored:hover { border-color: rgba(var(--ski-rgb), .78); box-shadow: 0 12px 28px -5px rgba(var(--ski-rgb), .32); }
+    .filter-drawer { display:grid; grid-template-rows:0fr; opacity:0; transform:translateY(-8px); pointer-events:none; transition:grid-template-rows .25s,opacity .2s,transform .25s; }
+    .filter-drawer.is-open { grid-template-rows:1fr; opacity:1; transform:translateY(0); pointer-events:auto; }
+    .filter-drawer-inner { min-height:0; overflow:hidden; }
+  </style>
+</head>
+
+<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+  <div id="app-container" class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+      <header class="px-6 pt-2 pb-3 shrink-0 space-y-2.5">
+        <div class="flex justify-between items-end">
+          <div class="space-y-0.5">
+            <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="logbook.title">Logbuch</h1>
+            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">SkiBase</p>
+          </div>
+          <div class="flex gap-3">
+            <button id="newEntryBtn" type="button" class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-subtle text-neon-cyan active:scale-90 transition-all shadow-sm btn-pop-in" title="Neuer Eintrag" data-i18n-title="logbook.newEntry" data-i18n-aria-label="logbook.newEntry"><span class="material-symbols-outlined text-[26px]">add</span></button>
+            <button id="filtersToggle" type="button" class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white active:scale-90 transition-all btn-pop-in" title="Filter" data-i18n-title="overview.filter" data-i18n-aria-label="overview.filter"><span class="material-symbols-outlined text-[24px]">filter_list</span></button>
+            <div class="relative" id="headerMenuContainer">
+              <button id="exportBtn" type="button" class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white active:scale-90 transition-all btn-pop-in" title="Export" data-i18n-title="logbook.export" data-i18n-aria-label="logbook.export"><span class="material-symbols-outlined text-[24px]">more_vert</span></button>
+              <div id="exportMenu" class="hidden absolute right-0 top-full mt-2.5 min-w-[190px] bg-[#16191d] border border-white/25 rounded-[22px] p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40">
+                <button id="exportCsvBtn" type="button" class="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-white/5 text-sm font-semibold" data-i18n="logbook.exportCsv">CSV exportieren</button>
+                <button id="exportJsonBtn" type="button" class="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-white/5 text-sm font-semibold" data-i18n="logbook.exportJson">JSON sichern</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="px-6 py-2 space-y-2.5 shrink-0">
+        <div class="relative group">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span class="material-symbols-outlined text-light-blue-info/40 group-focus-within:text-primary transition-colors">search</span></div>
+          <input id="searchInput" class="block w-full pl-10 pr-4 py-2.5 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" type="text" placeholder="Ort, Ski, Wachs oder Bedingungen suchen..." data-i18n-placeholder="logbook.searchPlaceholder" />
+        </div>
+        <div id="filters" class="filter-drawer">
+          <div class="filter-drawer-inner">
+            <div class="grid grid-cols-2 gap-2 pt-1 pb-2">
+              <select id="typeFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="all" data-i18n="logbook.allTypes">Alle Einsatzarten</option><option value="training" data-i18n="logbook.training">Training</option><option value="race" data-i18n="logbook.race">Wettkampf</option><option value="test" data-i18n="logbook.test">Skitest</option></select>
+              <select id="skiFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="all" data-i18n="logbook.allSkis">Alle Ski</option></select>
+              <select id="categoryFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="all" data-i18n="logbook.allCategories">Alle Kategorien</option><option value="skating" data-i18n="category.skating">Skating</option><option value="classic" data-i18n="category.classic">Klassisch</option><option value="double-poling" data-i18n="category.doublePoling">Double Poling</option></select>
+              <select id="snowFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="all" data-i18n="logbook.allSnow">Alle Schneearten</option></select>
+              <select id="athleteFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="all" data-i18n="logbook.allAthletes">Alle Athleten</option></select>
+              <select id="locationFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="all" data-i18n="logbook.allLocations">Alle Orte</option></select>
+              <input id="tempFilter" type="number" class="rounded-xl bg-white/5 border-white/10 text-sm" placeholder="Zieltemp. ±2 °C" data-i18n-placeholder="logbook.targetTemp" />
+              <select id="sortFilter" class="rounded-xl bg-[#1a2026] border-white/10 text-sm"><option value="date" data-i18n="logbook.newestFirst">Neueste zuerst</option><option value="rating" data-i18n="logbook.bestRating">Beste Gleitbewertung</option></select>
+            </div>
+          </div>
+        </div>
+        <div id="activeFiltersBar" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <main id="entryList" class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-3.5"></main>
+
+      <nav class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
+        <a href="index.html" class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"><span class="material-symbols-outlined text-[22px]">downhill_skiing</span><span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span></a>
+        <a href="logbook.html" class="flex flex-col items-center gap-1 text-primary"><span class="material-symbols-outlined text-[22px] fill-1">menu_book</span><span class="text-[10px] font-semibold" data-i18n="nav.logbook">Logbuch</span></a>
+        <a href="wax-status.html" class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"><span class="material-symbols-outlined text-[22px]">iron</span><span class="text-[10px] font-semibold" data-i18n="nav.waxStatus">Wachs-Status</span></a>
+        <button id="navSettingsBtn" class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"><span class="material-symbols-outlined text-[22px]">settings</span><span class="text-[10px] font-semibold" data-i18n="nav.settings">Einstellungen</span></button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="editor" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-end justify-center z-50 transition-all">
+    <form id="entryForm" class="bg-card-dark rounded-t-[40px] w-full max-w-[430px] border-t border-subtle shadow-2xl flex flex-col max-h-[93vh] p-6 space-y-4">
+      <div class="flex justify-between items-start gap-3 pb-2.5 border-b border-subtle shrink-0">
+        <div class="space-y-0.5 min-w-0"><span class="text-[10px] font-bold text-light-blue-info/80 uppercase tracking-widest" data-i18n="logbook.formEyebrow">Logbuch-Eintrag</span><h2 id="formTitle" class="text-base font-bold text-off-white leading-tight truncate" data-i18n="logbook.newEntry">Neuer Eintrag</h2></div>
+        <button type="button" id="closeEditor" title="Schließen" aria-label="Schließen" data-i18n-title="common.close" data-i18n-aria-label="common.close" class="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-off-white/60 hover:text-white shrink-0"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <div class="space-y-4 overflow-y-auto no-scrollbar flex-1 min-h-0 pr-0.5">
+        <div class="grid grid-cols-3 gap-2"><button type="button" data-type="training" class="typeBtn rounded-2xl border border-subtle bg-white/5 py-2.5 text-xs font-semibold transition-all" data-i18n="logbook.training">Training</button><button type="button" data-type="race" class="typeBtn rounded-2xl border border-subtle bg-white/5 py-2.5 text-xs font-semibold transition-all" data-i18n="logbook.race">Wettkampf</button><button type="button" data-type="test" class="typeBtn rounded-2xl border border-subtle bg-white/5 py-2.5 text-xs font-semibold transition-all" data-i18n="logbook.test">Skitest</button></div>
+        <input type="hidden" name="sessionType" value="training">
+        <div class="grid grid-cols-2 gap-2"><label class="text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"><span data-i18n="logbook.date">Datum</span><input required name="date" type="date" class="mt-1.5 w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white"></label><label class="text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"><span data-i18n="logbook.time">Uhrzeit (optional)</span><input name="time" type="time" class="mt-1.5 w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white"></label></div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"><span data-i18n="logbook.location">Ort / Strecke</span><input name="location" list="locations" class="mt-1.5 w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="z. B. Oberhof" data-i18n-placeholder="logbook.locationPlaceholder"></label><datalist id="locations"></datalist>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"><span data-i18n="logbook.ski">Ski auswählen</span><select name="skiId" id="skiSelect" required class="mt-1.5 w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white"></select></label>
+        <div id="gripWrap" class="hidden"><input name="gripWax" list="gripWaxes" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Steigwachs (optional)" data-i18n-placeholder="logbook.gripWax"></div><datalist id="gripWaxes"></datalist>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"><span data-i18n="logbook.glideWax">Gleitwachs</span><input name="glideWax" list="glideWaxes" class="mt-1.5 w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Wachsname oder Katalogwert" data-i18n-placeholder="logbook.glideWaxPlaceholder"></label><datalist id="glideWaxes"></datalist>
+        <div class="space-y-2"><p class="text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="logbook.snowType">Schneeart</p><div id="snowChips" class="flex flex-wrap gap-1.5"></div></div>
+        <div class="grid grid-cols-2 gap-2"><input name="snowTemp" type="number" step="0.1" class="rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Schneetemp. °C" data-i18n-placeholder="logbook.snowTemp"><input name="airTemp" type="number" step="0.1" class="rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Lufttemp. °C" data-i18n-placeholder="logbook.airTemp"></div>
+        <textarea name="conditionNote" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Wetter / Bedingungen" data-i18n-placeholder="logbook.conditionNote"></textarea>
+        <div class="grid grid-cols-2 gap-3"><label class="text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"><span data-i18n="logbook.glideRating">Gleiten</span> <span id="glideStars" class="text-amber-300"></span><input name="glideRating" type="range" min="1" max="5" value="3" class="w-full accent-primary mt-1"></label><label id="gripRatingWrap" class="hidden text-[11px] font-bold uppercase tracking-wider text-amber-300/85"><span data-i18n="logbook.gripRating">Grip</span> <span id="gripStars"></span><input name="gripRating" type="range" min="1" max="5" value="3" class="w-full accent-primary mt-1"></label></div>
+        <input name="distanceKm" type="number" step="0.1" min="0" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Distanz (km)" data-i18n-placeholder="logbook.distance">
+        <textarea name="notes" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-3.5 py-2.5 text-xs text-off-white placeholder:text-off-white/35" placeholder="Notiz zum Laufverhalten" data-i18n-placeholder="logbook.notes"></textarea>
+        <label class="flex items-center gap-2 text-xs text-off-white/70"><input name="markUsed" type="checkbox" checked class="rounded bg-deep-charcoal border-subtle text-primary"><span data-i18n="logbook.markUsed">Wachs-Status auf „Gefahren“ setzen</span></label>
+      </div>
+      <div class="pt-2 flex gap-3 shrink-0 border-t border-subtle">
+        <button type="button" id="cancelEditor" class="py-3.5 px-5 bg-off-white/10 text-off-white font-semibold rounded-2xl active:scale-95 transition-all text-sm" data-i18n="common.cancel">Abbrechen</button>
+        <button type="submit" class="flex-1 py-3.5 px-3 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all text-xs shadow-lg shadow-primary/25" data-i18n="logbook.save">Speichern</button>
+        <button type="button" id="saveNext" class="flex-1 py-3.5 px-3 bg-off-white/10 text-off-white font-semibold rounded-2xl active:scale-95 transition-all text-xs" data-i18n="logbook.saveNext">Speichern & weiteren Ski testen</button>
+      </div>
+    </form>
+  </div>
+  <div id="entryDetails" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-end justify-center z-50 transition-all">
+    <section class="bg-card-dark rounded-t-[40px] w-full max-w-[430px] border-t border-subtle shadow-2xl flex flex-col max-h-[93vh] p-6 space-y-4">
+      <div id="detailContent" class="space-y-0 overflow-y-auto no-scrollbar flex-1 min-h-0 pr-0.5"></div>
+      <div class="pt-2 flex gap-3 shrink-0 border-t border-subtle">
+        <button id="closeDetailsFooter" type="button" class="py-3.5 px-5 bg-off-white/10 text-off-white font-semibold rounded-2xl active:scale-95 transition-all text-sm" data-i18n="common.close">Schließen</button>
+        <button id="editEntryBtn" type="button" class="flex-1 py-3.5 px-4 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all text-sm" data-i18n="overview.edit">Bearbeiten</button>
+        <button id="deleteEntryBtn" type="button" class="w-12 py-3.5 bg-rose-500/15 text-rose-300 border border-rose-400/25 font-bold rounded-2xl active:scale-95 transition-all" title="Löschen" data-i18n-title="logbook.delete"><span class="material-symbols-outlined text-[20px]">delete</span></button>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="js/lang/lang.js"></script>
+  <script type="module" src="js/logbook.js"></script>
+</body>
+
+</html>
