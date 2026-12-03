@@ -28,7 +28,12 @@ import {
   formatRelativeWaxAge,
   formatWaxShortDate,
 } from '../utils/wax-time.js';
-import { getWaxById, formatWaxLabel } from '../data/wax-catalog.js';
+import {
+  getWaxById,
+  formatWaxLabel,
+  getHandStructureById,
+  getBaseCleaningById,
+} from '../data/wax-catalog.js';
 import { t } from '../lang/lang.js';
 
 /**
@@ -137,11 +142,31 @@ export function getWaxStateVisuals(state) {
  *   gripWaxColor: string,
  *   gripWaxColors: Array<string>,
  *   gripWaxItems: Array<{ id: string|null, label: string, color: string, tempRange: string }>,
+ *   handStructureId: string|null,
+ *   handStructureLabel: string,
+ *   baseCleaningId: string|null,
+ *   baseCleaningLabel: string,
  *   updatedAt: string|null
  * }}
  */
 export function resolveSkiWaxSummary(ski) {
   const stateKey = ski.waxState || ski.state || 'none';
+
+  const handStructureId = ski.handStructureId || null;
+  const catalogHandStructure = handStructureId
+    ? getHandStructureById(handStructureId)
+    : null;
+  const handStructureLabel = catalogHandStructure
+    ? t(catalogHandStructure.i18nKey)
+    : String(ski.handStructure || '').trim();
+
+  const baseCleaningId = ski.baseCleaningId || null;
+  const catalogBaseCleaning = baseCleaningId
+    ? getBaseCleaningById(baseCleaningId)
+    : null;
+  const baseCleaningLabel = catalogBaseCleaning
+    ? t(catalogBaseCleaning.i18nKey)
+    : String(ski.baseCleaning || '').trim();
 
   if (stateKey === 'dry') {
     return {
@@ -155,6 +180,10 @@ export function resolveSkiWaxSummary(ski) {
       gripWaxColor: '',
       gripWaxColors: [],
       gripWaxItems: [],
+      handStructureId,
+      handStructureLabel,
+      baseCleaningId,
+      baseCleaningLabel,
       updatedAt: ski.waxUpdatedAt || ski.timestamp || null,
     };
   }
@@ -272,6 +301,10 @@ export function resolveSkiWaxSummary(ski) {
     gripWaxColor: gripWaxColors[0] || '',
     gripWaxColors,
     gripWaxItems,
+    handStructureId,
+    handStructureLabel,
+    baseCleaningId,
+    baseCleaningLabel,
     updatedAt: ski.waxUpdatedAt || ski.timestamp || null,
   };
 }
@@ -287,8 +320,8 @@ export function createWaxSkiCard(ski, onSelect) {
   const article = document.createElement('article');
 
   article.className = parsedColor
-    ? 'ski-card ski-card--colored border rounded-[24px] p-4 space-y-3 transition-all active:scale-[0.99] cursor-pointer'
-    : 'ski-card bg-card-dark border border-subtle rounded-[24px] p-4 shadow-lg space-y-3 transition-all active:scale-[0.99] cursor-pointer hover:border-subtle/80 hover:shadow-primary/5';
+    ? 'ski-card ski-card--colored border rounded-[22px] px-4 py-3.5 transition-all duration-300 cursor-pointer select-none active:scale-[0.99]'
+    : 'ski-card bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 shadow-lg transition-all duration-300 cursor-pointer select-none active:scale-[0.99] hover:border-subtle/80 hover:shadow-primary/5';
 
   if (parsedColor) {
     article.style.setProperty('--ski-rgb', parsedColor.rgb);
@@ -296,6 +329,9 @@ export function createWaxSkiCard(ski, onSelect) {
   }
 
   article.setAttribute('data-ski-id', ski.id);
+  article.setAttribute('role', 'button');
+  article.setAttribute('tabindex', '0');
+  article.setAttribute('aria-expanded', 'false');
 
   let typeLabel = t('category.skating');
   let typeBadgeClass = 'bg-blue-500/20 text-blue-400 border border-blue-500/30';
@@ -384,15 +420,32 @@ export function createWaxSkiCard(ski, onSelect) {
       `
       : '';
 
-  const numberPillHtml = skiNumber
-    ? `<span class="text-[11px] font-medium text-off-white/50">Skinummer${escapeHtml(skiNumber)}</span>`
+  const prepChips = [];
+  if (summary.baseCleaningLabel) {
+    prepChips.push(
+      `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-400/25 max-w-full"><span class="material-symbols-outlined text-[12px] shrink-0">cleaning_services</span><span class="truncate">${escapeHtml(summary.baseCleaningLabel)}</span></span>`
+    );
+  }
+  if (summary.handStructureLabel) {
+    prepChips.push(
+      `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-400/25 max-w-full"><span class="material-symbols-outlined text-[12px] shrink-0">texture</span><span class="truncate">${escapeHtml(summary.handStructureLabel)}</span></span>`
+    );
+  }
+  const prepChipsHtml =
+    prepChips.length > 0
+      ? `<div class="flex items-center gap-1.5 flex-wrap pt-0.5">${prepChips.join('')}</div>`
+      : '';
+
+  const chevronStyle = parsedColor
+    ? `style="color: rgba(${parsedColor.rgb}, 0.75);"`
     : '';
+  const chevronColorClass = parsedColor ? '' : 'text-light-blue-info/40';
 
   article.innerHTML = `
-    <div class="flex items-start justify-between gap-2.5">
-      <div class="space-y-1 min-w-0">
+    <div class="flex items-center justify-between gap-2.5">
+      <div class="space-y-0.5 min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-[20px] font-bold text-off-white leading-tight">
+          <h2 class="text-[18px] sm:text-[20px] font-bold text-off-white leading-tight">
             ${escapeHtml(brandName)}
           </h2>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeBadgeClass}">
@@ -400,30 +453,28 @@ export function createWaxSkiCard(ski, onSelect) {
           </span>
         </div>
 
-        <p class="text-[15px] font-semibold text-off-white/80 leading-snug">
-          ${escapeHtml(skiModelName)}
-        </p>
-
-        <p class="text-sm font-medium text-off-white/50">
-          ${escapeHtml(t('card.grindPrefix'))}: ${escapeHtml(ski.grind || t('color.default'))}
-        </p>
-
-        <p class="text-sm font-medium text-off-white/50">
-          ${escapeHtml(t('card.skiNumberPrefix'))}: ${escapeHtml(skiNumber || t('common.unknown'))}
-        </p>
-
-        <p class="text-sm font-medium text-off-white/50">
-          ${escapeHtml(t('card.athleteName'))}: ${escapeHtml(athleteName || t('common.unknown'))}
+        <p class="text-[14px] sm:text-[15px] font-semibold text-off-white/80 leading-snug truncate">
+          ${escapeHtml(skiModelName || t('common.unknown'))}
         </p>
       </div>
 
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${visuals.badgeClass}">
-        <span class="material-symbols-outlined text-[14px]">${escapeHtml(visuals.icon)}</span>
-        <span>${escapeHtml(visuals.label)}</span>
-      </span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${visuals.badgeClass}">
+          <span class="material-symbols-outlined text-[14px]">${escapeHtml(visuals.icon)}</span>
+          <span>${escapeHtml(visuals.label)}</span>
+        </span>
+        <button
+          type="button"
+          data-action="toggle-expand"
+          aria-label="Auf- oder zuklappen"
+          class="ski-card-expand-btn p-1 -m-1 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors shrink-0"
+        >
+          <span class="material-symbols-outlined ski-card-expand-icon text-[30px] ${chevronColorClass} transition-transform duration-300" ${chevronStyle}>expand_more</span>
+        </button>
+      </div>
     </div>
 
-    <div class="bg-deep-charcoal/65 border border-white/10 rounded-2xl px-3.5 py-2.5 space-y-1">
+    <div class="mt-2.5 bg-deep-charcoal/65 border border-white/10 rounded-2xl px-3.5 py-2.5 space-y-1">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           ${waxSwatchHtml}
@@ -432,10 +483,10 @@ export function createWaxSkiCard(ski, onSelect) {
           </span>
           ${tempRangeHtml}
         </div>
-        <span class="material-symbols-outlined text-[18px] text-off-white/35 shrink-0">chevron_right</span>
       </div>
 
       ${gripHtml}
+      ${prepChipsHtml}
 
       <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-off-white/55">
         <span class="inline-flex items-center gap-1 font-medium text-light-blue-info/85">
@@ -445,11 +496,110 @@ export function createWaxSkiCard(ski, onSelect) {
         <span>${escapeHtml(shortDate)}</span>
       </div>
     </div>
+
+    <!-- Expandable Details Drawer (Schliff, Nummer, Athletenname) -->
+    <div class="ski-card-details-drawer">
+      <div class="ski-card-details-inner">
+        <div class="space-y-2 pt-2.5 mt-2.5 border-t border-white/10">
+          <div class="grid grid-cols-1 gap-1.5 text-sm text-off-white/60">
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.grindPrefix'))}</span>
+              <span class="text-xs font-semibold text-off-white">${escapeHtml(ski.grind || t('color.default'))}</span>
+            </div>
+
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.skiNumberPrefix'))}</span>
+              <span class="text-xs font-semibold text-off-white">${escapeHtml(skiNumber || t('common.unknown'))}</span>
+            </div>
+
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.athleteName'))}</span>
+              <span class="text-xs font-semibold text-off-white">${escapeHtml(athleteName || t('common.unknown'))}</span>
+            </div>
+          </div>
+
+          ${
+            typeof onSelect === 'function'
+              ? `
+            <div class="pt-1.5 flex justify-end">
+              <button
+                type="button"
+                data-action="open-detail"
+                class="ski-card-detail-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-off-white border border-white/10 hover:border-white/20 active:scale-95 transition-all shadow-sm"
+              >
+                <span>${escapeHtml(t('card.viewDetails') || 'Details')}</span>
+                <span class="material-symbols-outlined text-[15px] text-light-blue-info">open_in_new</span>
+              </button>
+            </div>
+          `
+              : ''
+          }
+        </div>
+      </div>
+    </div>
   `;
 
-  if (typeof onSelect === 'function') {
-    article.addEventListener('click', () => onSelect(ski));
-  }
+  const triggerSelect = () => {
+    if (typeof onSelect === 'function') {
+      onSelect(ski);
+    } else {
+      window.location.href = `ski-detail.html?skiId=${encodeURIComponent(ski.id)}&from=wax-status`;
+    }
+  };
+
+  article.addEventListener('click', (e) => {
+    // 1. Toggle button explicitly expands/collapses
+    const toggleBtn = e.target.closest('[data-action="toggle-expand"]');
+    if (toggleBtn) {
+      e.stopPropagation();
+      const isExpanded = article.classList.toggle('is-expanded');
+      article.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+      return;
+    }
+
+    // 2. Detail button always opens details
+    const detailBtn = e.target.closest('[data-action="open-detail"]');
+    if (detailBtn) {
+      e.stopPropagation();
+      triggerSelect();
+      return;
+    }
+
+    // 3. Check if already expanded (via class or via hover on desktop)
+    const isCurrentlyExpanded =
+      article.classList.contains('is-expanded') ||
+      (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+        article.matches(':hover'));
+
+    if (isCurrentlyExpanded) {
+      triggerSelect();
+      return;
+    }
+
+    // Otherwise expand the card first
+    article.classList.add('is-expanded');
+    article.setAttribute('aria-expanded', 'true');
+  });
+
+  article.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const toggleBtn = e.target.closest('[data-action="toggle-expand"]');
+      if (toggleBtn) return;
+
+      e.preventDefault();
+      const isCurrentlyExpanded =
+        article.classList.contains('is-expanded') ||
+        (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+          article.matches(':hover'));
+
+      if (isCurrentlyExpanded) {
+        triggerSelect();
+      } else {
+        article.classList.add('is-expanded');
+        article.setAttribute('aria-expanded', 'true');
+      }
+    }
+  });
 
   return article;
 }

@@ -749,18 +749,27 @@ export function initNewLogEntryPage() {
   let initialSkiId = '';
   let editId = '';
   let fromPage = '';
+  let detailFrom = '';
 
   try {
     const params = new URLSearchParams(window.location.search);
     initialSkiId = params.get('skiId') || '';
     editId = params.get('editId') || '';
     fromPage = params.get('from') || '';
+    detailFrom = params.get('detailFrom') || '';
   } catch {
     // Ignore URL parsing errors
   }
 
   if (fromPage === 'overview') {
     backHref = 'index.html';
+  } else if (fromPage === 'ski-detail' && initialSkiId) {
+    const detailParams = new URLSearchParams();
+    detailParams.set('skiId', initialSkiId);
+    if (detailFrom === 'wax-status') {
+      detailParams.set('from', 'wax-status');
+    }
+    backHref = `ski-detail.html?${detailParams.toString()}`;
   } else if (fromPage === 'log-detail' && editId) {
     backHref = `log-detail.html?id=${encodeURIComponent(editId)}`;
   } else {

@@ -68,12 +68,12 @@ export function createSkiCard(ski, onSelect, options = {}) {
   const parsedColor = parseSkiColor(ski.color);
   const article = document.createElement('article');
   const interactionClasses = isEditMode
-    ? 'select-none cursor-grab active:cursor-grabbing'
-    : 'active:scale-[0.99] cursor-pointer';
+    ? 'select-none cursor-grab active:cursor-grabbing ski-card--is-edit-mode'
+    : 'cursor-pointer select-none active:scale-[0.99]';
 
   article.className = parsedColor
-    ? `ski-card ski-card--colored border rounded-[24px] p-5 space-y-3.5 transition-all ${interactionClasses}`
-    : `ski-card bg-card-dark border border-subtle rounded-[24px] p-5 shadow-lg space-y-3.5 transition-all ${interactionClasses} hover:border-subtle/80 hover:shadow-primary/5`;
+    ? `ski-card ski-card--colored border rounded-[22px] px-4 py-3.5 transition-all duration-300 ${interactionClasses}`
+    : `ski-card bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 shadow-lg transition-all duration-300 ${interactionClasses} hover:border-subtle/80 hover:shadow-primary/5`;
 
   if (parsedColor) {
     article.style.setProperty('--ski-rgb', parsedColor.rgb);
@@ -81,6 +81,11 @@ export function createSkiCard(ski, onSelect, options = {}) {
   }
 
   article.setAttribute('data-ski-id', ski.id);
+  article.setAttribute('role', isEditMode ? 'listitem' : 'button');
+  if (!isEditMode) {
+    article.setAttribute('tabindex', '0');
+    article.setAttribute('aria-expanded', 'false');
+  }
 
   // Category type badges
   let typeLabel = t('category.skating');
@@ -122,30 +127,36 @@ export function createSkiCard(ski, onSelect, options = {}) {
   const chevronStyle = parsedColor
     ? `style="color: rgba(${parsedColor.rgb}, 0.75);"`
     : '';
-  const chevronColorClass = parsedColor ? '' : 'text-light-blue-info/30';
-
-  const isFirst = index <= 0;
-  const isLast = index >= total - 1;
+  const chevronColorClass = parsedColor ? '' : 'text-light-blue-info/40';
 
   const rightControlHtml = isEditMode
     ? `
       <div class="flex items-center gap-1.5 shrink-0">
         <div
           data-drag-handle
-          class="ski-drag-handle w-9 h-16 rounded-xl bg-off-white/5 border border-subtle flex items-center justify-center text-off-white/70 hover:text-white hover:bg-off-white/10 cursor-grab active:cursor-grabbing touch-none transition-colors"
+          class="ski-drag-handle w-9 h-11 rounded-xl bg-off-white/5 border border-subtle flex items-center justify-center text-off-white/70 hover:text-white hover:bg-off-white/10 cursor-grab active:cursor-grabbing touch-none transition-colors"
           title="${escapeHtml(t('card.dragToMove'))}"
         >
           <span class="material-symbols-outlined text-[24px]">drag_indicator</span>
         </div>
       </div>
     `
-    : `<span class="material-symbols-outlined text-[40px] ${chevronColorClass} shrink-0" ${chevronStyle}>chevron_right</span>`;
+    : `
+      <button
+        type="button"
+        data-action="toggle-expand"
+        aria-label="Auf- oder zuklappen"
+        class="ski-card-expand-btn p-1 -m-1 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors shrink-0"
+      >
+        <span class="material-symbols-outlined ski-card-expand-icon text-[32px] ${chevronColorClass} transition-transform duration-300" ${chevronStyle}>expand_more</span>
+      </button>
+    `;
 
   article.innerHTML = `
     <div class="flex items-center justify-between gap-3">
-      <div class="space-y-1 min-w-0">
+      <div class="space-y-0.5 min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-[20px] font-bold text-off-white leading-tight">
+          <h2 class="text-[18px] sm:text-[20px] font-bold text-off-white leading-tight">
             ${escapeHtml(brandName)}
           </h2>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeBadgeClass}">
@@ -153,24 +164,53 @@ export function createSkiCard(ski, onSelect, options = {}) {
           </span>
         </div>
 
-        <p class="text-[15px] font-semibold text-off-white/80 leading-snug">
-          ${escapeHtml(skiModelName)}
-        </p>
-
-        <p class="text-sm font-medium text-off-white/50">
-          ${escapeHtml(t('card.grindPrefix'))}: ${escapeHtml(ski.grind || t('color.default'))}
-        </p>
-
-        <p class="text-sm font-medium text-off-white/50">
-          ${escapeHtml(t('card.skiNumberPrefix'))}: ${escapeHtml(skiNumber || t('common.unknown'))}
-        </p>
-
-        <p class="text-sm font-medium text-off-white/50">
-          ${escapeHtml(t('card.athleteName'))}: ${escapeHtml(athleteName || t('common.unknown'))}
+        <p class="text-[14px] sm:text-[15px] font-semibold text-off-white/80 leading-snug truncate">
+          ${escapeHtml(skiModelName || t('common.unknown'))}
         </p>
       </div>
 
       ${rightControlHtml}
+    </div>
+
+    <!-- Expandable Details Drawer (Schliff, Nummer, Athletenname) -->
+    <div class="ski-card-details-drawer">
+      <div class="ski-card-details-inner">
+        <div class="space-y-2 pt-2.5 mt-2.5 border-t border-white/10">
+          <div class="grid grid-cols-1 gap-1.5 text-sm text-off-white/60">
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.grindPrefix'))}</span>
+              <span class="text-xs font-semibold text-off-white">${escapeHtml(ski.grind || t('color.default'))}</span>
+            </div>
+
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.skiNumberPrefix'))}</span>
+              <span class="text-xs font-semibold text-off-white">${escapeHtml(skiNumber || t('common.unknown'))}</span>
+            </div>
+
+            <div class="flex items-center justify-between py-0.5">
+              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.athleteName'))}</span>
+              <span class="text-xs font-semibold text-off-white">${escapeHtml(athleteName || t('common.unknown'))}</span>
+            </div>
+          </div>
+
+          ${
+            !isEditMode && typeof onSelect === 'function'
+              ? `
+            <div class="pt-1.5 flex justify-end">
+              <button
+                type="button"
+                data-action="open-detail"
+                class="ski-card-detail-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-off-white border border-white/10 hover:border-white/20 active:scale-95 transition-all shadow-sm"
+              >
+                <span>${escapeHtml(t('card.viewDetails') || 'Details')}</span>
+                <span class="material-symbols-outlined text-[15px] text-light-blue-info">open_in_new</span>
+              </button>
+            </div>
+          `
+              : ''
+          }
+        </div>
+      </div>
     </div>
   `;
 
@@ -190,8 +230,71 @@ export function createSkiCard(ski, onSelect, options = {}) {
         onMoveDown();
       });
     }
-  } else if (typeof onSelect === 'function') {
-    article.addEventListener('click', () => onSelect(ski));
+  } else {
+    article.addEventListener('click', (e) => {
+      // 1. If clicking the toggle button explicitly, toggle collapse/expand
+      const toggleBtn = e.target.closest('[data-action="toggle-expand"]');
+      if (toggleBtn) {
+        e.stopPropagation();
+        const isExpanded = article.classList.toggle('is-expanded');
+        article.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+        return;
+      }
+
+      // 2. If clicking the detail button, always open details
+      const detailBtn = e.target.closest('[data-action="open-detail"]');
+      if (detailBtn) {
+        e.stopPropagation();
+        if (typeof onSelect === 'function') {
+          onSelect(ski);
+        } else {
+          window.location.href = `ski-detail.html?skiId=${encodeURIComponent(ski.id)}`;
+        }
+        return;
+      }
+
+      // 3. Check if the card is currently expanded (via class or via hover on desktop)
+      const isCurrentlyExpanded =
+        article.classList.contains('is-expanded') ||
+        (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+          article.matches(':hover'));
+
+      // If already expanded, clicking anywhere on the card opens details!
+      if (isCurrentlyExpanded) {
+        if (typeof onSelect === 'function') {
+          onSelect(ski);
+        } else {
+          window.location.href = `ski-detail.html?skiId=${encodeURIComponent(ski.id)}`;
+        }
+        return;
+      }
+
+      // Otherwise (when collapsed), clicking expands the card
+      article.classList.add('is-expanded');
+      article.setAttribute('aria-expanded', 'true');
+    });
+
+    article.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const toggleBtn = e.target.closest('[data-action="toggle-expand"]');
+        if (toggleBtn) return; // handled by button naturally
+
+        e.preventDefault();
+        const isCurrentlyExpanded =
+          article.classList.contains('is-expanded') ||
+          (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+            article.matches(':hover'));
+
+        if (isCurrentlyExpanded) {
+          if (typeof onSelect === 'function') {
+            onSelect(ski);
+          }
+        } else {
+          article.classList.add('is-expanded');
+          article.setAttribute('aria-expanded', 'true');
+        }
+      }
+    });
   }
 
   return article;

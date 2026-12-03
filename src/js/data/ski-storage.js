@@ -156,6 +156,10 @@ export function getSkiById(id) {
  *   gripWaxLabel?: string,
  *   gripWaxColor?: string,
  *   gripWaxColors?: Array<string>,
+ *   handStructureId?: string|null,
+ *   handStructure?: string,
+ *   baseCleaningId?: string|null,
+ *   baseCleaning?: string,
  *   note?: string,
  *   timestamp?: string
  * }} payload
@@ -280,6 +284,46 @@ export function updateSkiWaxStatus(id, payload) {
             ? [target.gripWaxColor]
             : [];
 
+  const hasHandStructurePayload =
+    payload.handStructureId !== undefined ||
+    payload.handStructure !== undefined;
+  const resolvedHandStructureId = hasHandStructurePayload
+    ? payload.handStructureId
+      ? String(payload.handStructureId)
+      : null
+    : isDryState
+      ? null
+      : target.handStructureId || null;
+
+  const resolvedHandStructure = hasHandStructurePayload
+    ? String(payload.handStructure || '').trim()
+    : isDryState
+      ? ''
+      : target.handStructure || '';
+
+  const hasBaseCleaningPayload =
+    payload.baseCleaningId !== undefined || payload.baseCleaning !== undefined;
+  const resolvedBaseCleaningId = hasBaseCleaningPayload
+    ? payload.baseCleaningId
+      ? String(payload.baseCleaningId)
+      : null
+    : isDryState
+      ? null
+      : target.baseCleaningId || null;
+
+  const resolvedBaseCleaning = hasBaseCleaningPayload
+    ? String(payload.baseCleaning || '').trim()
+    : isDryState
+      ? ''
+      : target.baseCleaning || '';
+
+  const historyBaseCleaningId = hasBaseCleaningPayload
+    ? resolvedBaseCleaningId
+    : null;
+  const historyBaseCleaning = hasBaseCleaningPayload
+    ? resolvedBaseCleaning
+    : '';
+
   const resolvedNote =
     payload.note !== undefined ? String(payload.note).trim() : '';
 
@@ -298,6 +342,10 @@ export function updateSkiWaxStatus(id, payload) {
     gripWaxLabel: resolvedGripWaxLabel,
     gripWaxColor: resolvedGripWaxColor,
     gripWaxColors: resolvedGripWaxColors,
+    handStructureId: resolvedHandStructureId,
+    handStructure: resolvedHandStructure,
+    baseCleaningId: historyBaseCleaningId,
+    baseCleaning: historyBaseCleaning,
     note: resolvedNote,
     timestamp,
   };
@@ -325,6 +373,10 @@ export function updateSkiWaxStatus(id, payload) {
     gripWaxLabel: resolvedGripWaxLabel,
     gripWaxColor: resolvedGripWaxColor,
     gripWaxColors: resolvedGripWaxColors,
+    handStructureId: resolvedHandStructureId,
+    handStructure: resolvedHandStructure,
+    baseCleaningId: resolvedBaseCleaningId,
+    baseCleaning: resolvedBaseCleaning,
     waxNote: resolvedNote,
     waxUpdatedAt: timestamp,
     waxHistory: nextHistory,

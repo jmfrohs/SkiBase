@@ -50,60 +50,7 @@ const DEFAULT_TAG_KEYS = {
  */
 export function openDetailModal(ski) {
   if (!ski) return;
-  activeDetailSkiId = ski.id;
-  activeDetailSki = ski;
-
-  const titleEl = document.getElementById('detailSkiTitle');
-  const waxEl = document.getElementById('detailWax');
-  const grindEl = document.getElementById('detailGrind');
-  const mileageEl = document.getElementById('detailMileage');
-  const ratingEl = document.getElementById('detailRating');
-  const tagsContainer = document.getElementById('detailTags');
-  const modal = document.getElementById('skiDetailModal');
-
-  if (titleEl) titleEl.textContent = ski.name;
-  if (waxEl) {
-    if (ski.waxState) {
-      const summary = resolveSkiWaxSummary(ski);
-      const visuals = getWaxStateVisuals(summary.stateKey);
-      const age = summary.updatedAt
-        ? ` · ${formatRelativeWaxAge(summary.updatedAt)}`
-        : '';
-      waxEl.textContent =
-        summary.stateKey === 'dry'
-          ? `${visuals.label}${age}`
-          : `${summary.waxLabel} (${visuals.label}${age})`;
-    } else {
-      waxEl.textContent = ski.wax || '—';
-    }
-  }
-  if (grindEl) grindEl.textContent = ski.grind ? `${ski.grind}` : '—';
-  const stats = getLogStatsForSki(ski.id);
-  if (mileageEl) mileageEl.textContent = stats.sessionCount ? `${stats.totalKm.toFixed(1)} km (${stats.sessionCount} Einsätze)` : 'Noch keine Einträge';
-  if (ratingEl) {
-    ratingEl.textContent = stats.averageGlideRating
-      ? `★ ${Math.min(10, stats.averageGlideRating).toFixed(1)} / 10`
-      : t('waxTime.never');
-  }
-
-  if (tagsContainer) {
-    tagsContainer.innerHTML = '';
-    const allTags = (ski.tags || []).map((tag) =>
-      DEFAULT_TAG_KEYS[tag] ? t(DEFAULT_TAG_KEYS[tag]) : tag
-    );
-    if (ski.serial) allTags.push(`SN: ${ski.serial}`);
-    allTags.forEach((tagText) => {
-      const span = document.createElement('span');
-      span.className =
-        'px-2.5 py-1 rounded-full bg-off-white/10 text-xs text-off-white font-medium border border-subtle';
-      span.textContent = tagText;
-      tagsContainer.appendChild(span);
-    });
-  }
-
-  if (modal) {
-    modal.classList.remove('hidden');
-  }
+  window.location.href = `ski-detail.html?skiId=${encodeURIComponent(ski.id)}`;
 }
 
 /**

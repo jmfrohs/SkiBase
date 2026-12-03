@@ -1,0 +1,419 @@
+<!--
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    name="viewport" />
+  <title data-i18n="detail.header">Ski-Details</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#12161a" />
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+    rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet" />
+
+  <script src="js/config/tailwind.config.js"></script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
+    }
+
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings:
+        "FILL" 1,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
+    }
+
+    .ski-card--colored {
+      background:
+        linear-gradient(135deg,
+          rgba(var(--ski-rgb), 0.24) 0%,
+          rgba(var(--ski-rgb), 0.08) 60%,
+          #1a2026 100%),
+        #1a2026;
+      border-color: rgba(var(--ski-rgb), 0.5);
+      box-shadow: 0 10px 25px -6px rgba(var(--ski-rgb), 0.2);
+    }
+
+    @keyframes dropdownPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92) translateY(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .dropdown-pop-in {
+      transform-origin: top right;
+      animation: dropdownPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes buttonScaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .btn-pop-in {
+      animation: buttonScaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+
+<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+  <div id="app-container"
+    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+      <!-- Header -->
+      <header class="px-6 pt-2 pb-4 shrink-0">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <a id="skiDetailBackLink" href="index.html"
+              class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+              title="Zurück" data-i18n-title="common.back" data-i18n-aria-label="common.back">
+              <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
+            </a>
+            <div class="space-y-0.5 min-w-0">
+              <h1 class="text-2xl font-bold tracking-tight text-off-white truncate" data-i18n="detail.header">
+                Ski-Details
+              </h1>
+            </div>
+          </div>
+
+          <!-- Header Actions: Wachsen, Loggen & Drei-Punkte-Menü (more_horiz) -->
+          <div class="flex items-center gap-2 shrink-0">
+            <a id="skiDetailActionRewaxBtn" href="#"
+              class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-light-blue-info hover:border-white/40 hover:bg-white/5 active:scale-90 transition-all shadow-sm btn-pop-in shrink-0"
+              title="Neu wachsen" data-i18n-title="detail.rewax" data-i18n-aria-label="detail.rewax">
+              <span class="material-symbols-outlined text-[22px]">iron</span>
+            </a>
+            <a id="skiDetailActionLogBtn" href="#"
+              class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-cyan-400 hover:border-white/40 hover:bg-white/5 active:scale-90 transition-all shadow-sm btn-pop-in shrink-0"
+              title="Einsatz loggen" data-i18n-title="detail.logSession" data-i18n-aria-label="detail.logSession">
+              <span class="material-symbols-outlined text-[22px]">add_task</span>
+            </a>
+
+            <div class="relative" id="headerMenuContainer">
+              <button id="openMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
+                class="relative w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white active:scale-90 transition-all btn-pop-in shrink-0"
+                title="Menü" data-i18n-title="overview.menuTitle" data-i18n-aria-label="overview.menuTitle">
+                <span class="material-symbols-outlined text-[24px]">more_horiz</span>
+              </button>
+
+              <!-- Aufklappbares Drei-Punkte-Menü -->
+              <div id="headerDropdownMenu" role="menu"
+                class="hidden absolute right-0 top-full mt-2.5 min-w-[230px] bg-[#16191d] border border-white/25 rounded-[22px] p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40 dropdown-pop-in">
+                <a id="menuLogSessionBtn" href="#" role="menuitem"
+                  class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left">
+                  <span class="material-symbols-outlined text-[22px] text-cyan-400">add_task</span>
+                  <span class="text-[15px] font-bold text-off-white tracking-tight"
+                    data-i18n="detail.logSession">Einsatz loggen</span>
+                </a>
+                <a id="menuRewaxBtn" href="#" role="menuitem"
+                  class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left">
+                  <span class="material-symbols-outlined text-[22px] text-primary">iron</span>
+                  <span class="text-[15px] font-bold text-off-white tracking-tight" data-i18n="detail.rewax">Neu
+                    wachsen</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Main Container -->
+      <main id="skiDetailScrollContainer" class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar">
+        <!-- Empty State Fallback -->
+        <section id="skiDetailEmptyState"
+          class="hidden bg-card-dark rounded-[28px] border border-subtle p-6 text-center space-y-4 shadow-xl">
+          <div
+            class="w-14 h-14 mx-auto rounded-2xl bg-off-white/5 border border-subtle flex items-center justify-center">
+            <span class="material-symbols-outlined text-[30px] text-light-blue-info/70">downhill_skiing</span>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-base font-bold text-off-white" data-i18n="waxDetail.notFound">Kein Ski ausgewählt.</h2>
+            <p class="text-xs text-off-white/60 leading-relaxed" data-i18n="waxPage.emptySubtitle">
+              Wähle einen Ski aus der Übersicht aus.
+            </p>
+          </div>
+          <a id="skiDetailEmptyBackLink" href="index.html"
+            class="inline-flex items-center justify-center gap-2 w-full py-4 px-4 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all shadow-lg shadow-primary/25 text-sm">
+            <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+            <span data-i18n="common.back">Zurück</span>
+          </a>
+        </section>
+
+        <!-- Main Detail Content -->
+        <div id="skiDetailContent" class="space-y-4 pb-6">
+          <!-- Section 1: Ski Stammdaten -->
+          <section id="skiDetailHeroSection"
+            class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl transition-all">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                  data-i18n="detail.header">
+                  Ski-Details
+                </span>
+                <div id="skiDetailCategoryBadge"></div>
+              </div>
+
+              <!-- Ski-Info Box -->
+              <div class="rounded-2xl bg-off-white/10 border border-subtle p-4 space-y-2.5 transition-all">
+                <!-- Skimarke -->
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.brandLabel">Skimarke</span>
+                  <span id="skiDetailBrand" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Modell / Skiname -->
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.modelLabel">Modell/Skiname</span>
+                  <span id="skiDetailModel" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Schliff -->
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.grindLabel">Schliff</span>
+                  <span id="skiDetailGrind" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Skinummer -->
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="card.skiNumberPrefix">Skinummer</span>
+                  <span id="skiDetailSerial" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Athlet -->
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="card.athleteName">Athlet</span>
+                  <span id="skiDetailAthlete" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Geeignete Bedingungen (Tags) -->
+            <div id="skiDetailTagsContainer" class="space-y-2 pt-1">
+              <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="detail.suitableConditions">
+                Geeignete Bedingungen
+              </span>
+              <div id="skiDetailTagsList" class="flex flex-wrap gap-2 pt-0.5">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+
+            <!-- Bemerkungen (optional) -->
+            <div id="skiDetailNotesRow" class="hidden space-y-1.5 pt-1">
+              <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="newSki.notesLabel">
+                Bemerkungen
+              </span>
+              <div id="skiDetailNotesText"
+                class="w-full min-h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white leading-relaxed whitespace-pre-wrap">
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 2: Aktueller Wachs-Status (Design wie in wax-status / wax-detail) -->
+          <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
+            <!-- Wachs-Status Header & Badge -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                  data-i18n="waxDetail.currentState">
+                  Aktueller Wachs-Status
+                </span>
+                <div id="skiDetailWaxStatusBadge"></div>
+              </div>
+              <div class="rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3">
+                <p id="skiDetailWaxStatusDesc" class="text-xs text-off-white/75 leading-relaxed">—</p>
+              </div>
+            </div>
+
+            <!-- Gleitwachs -->
+            <div class="space-y-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="detail.currentWax">
+                Aktuelles Wachs
+              </span>
+              <div id="skiDetailCurrentWax"
+                class="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white">
+                —
+              </div>
+            </div>
+
+            <!-- Steigzone (Klassisch – optional) -->
+            <div id="skiDetailGripRow" class="hidden space-y-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-amber-300/85"
+                data-i18n="waxDetail.appliedGripWax">
+                Steigzone
+              </span>
+              <div id="skiDetailCurrentGrip"
+                class="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white">
+                —
+              </div>
+            </div>
+
+            <!-- Base-Cleaning (optional) -->
+            <div id="skiDetailBaseCleaningRow" class="hidden space-y-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-cyan-300/85"
+                data-i18n="waxDetail.baseCleaning">
+                Base-Cleaning
+              </span>
+              <div id="skiDetailBaseCleaning"
+                class="w-full min-h-[46px] flex items-center gap-2.5 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white">
+                —
+              </div>
+            </div>
+
+            <!-- Handstruktur (optional) -->
+            <div id="skiDetailHandStructureRow" class="hidden space-y-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-sky-300/85"
+                data-i18n="waxDetail.handStructure">
+                Handstruktur
+              </span>
+              <div id="skiDetailHandStructure"
+                class="w-full min-h-[46px] flex items-center gap-2.5 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white">
+                —
+              </div>
+            </div>
+
+            <!-- Letzte Wachsung -->
+            <div class="space-y-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="waxDetail.lastUpdated">
+                Letzter Eintrag
+              </span>
+              <div
+                class="w-full min-h-[46px] flex items-center justify-between gap-3 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm">
+                <span id="skiDetailWaxAge" class="font-semibold text-light-blue-info">—</span>
+                <span id="skiDetailWaxDate" class="text-xs text-off-white/55 text-right"></span>
+              </div>
+            </div>
+
+            <!-- Notiz zum Wachs-Eintrag -->
+            <div id="skiDetailWaxNoteRow" class="space-y-1.5">
+              <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="waxDetail.noteLabel">
+                Notiz
+              </span>
+              <div id="skiDetailWaxNoteText"
+                class="w-full min-h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white leading-relaxed whitespace-pre-wrap">
+                —
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: Wachs-Verlauf -->
+          <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3.5 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+              <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="waxDetail.historyTitle">
+                Wachs-Verlauf
+              </span>
+              <span id="waxHistoryCount" class="text-xs text-off-white/45 font-medium"></span>
+            </div>
+            <div id="waxHistoryList" class="space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </section>
+
+          <!-- Section 4: Performance & Laufleistung -->
+          <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3.5 shadow-xl">
+            <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80">
+              Laufleistung & Bewertung
+            </span>
+
+            <div class="rounded-2xl bg-off-white/10 border border-subtle p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-light-blue-info/75 font-medium" data-i18n="detail.totalMileage">Laufleistung
+                  gesamt</span>
+                <span id="skiDetailMileage" class="text-xs font-bold text-off-white">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-light-blue-info/75 font-medium"
+                  data-i18n="detail.glideRating">Gleitbewertung</span>
+                <span id="skiDetailRating" class="text-xs font-bold text-amber-400">★★★★☆</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 5: Aktionen -->
+          <section class="space-y-3 pt-1">
+            <button id="skiDetailDeleteBtn" type="button"
+              class="w-full py-3 text-xs font-semibold text-red-400 hover:text-red-300 flex items-center justify-center gap-1.5 transition-colors pt-2">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+              <span data-i18n="detail.deleteSki">Diesen Ski löschen</span>
+            </button>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="js/lang/lang.js"></script>
+  <script type="module" src="js/ski-detail.js"></script>
+</body>
+
+</html>

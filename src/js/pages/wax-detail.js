@@ -523,6 +523,12 @@ export function renderWaxDetail(skiId) {
         const gripLine = entrySummary.gripWaxLabel
           ? `<div class="text-[11px] text-amber-300/85 truncate">+ ${escapeHtml(t('wax.gripShort'))}: ${escapeHtml(entrySummary.gripWaxLabel)}</div>`
           : '';
+        const baseCleaningLine = entrySummary.baseCleaningLabel
+          ? `<div class="flex items-center gap-1.5 text-[11px] text-cyan-300/85 truncate"><span class="material-symbols-outlined text-[13px] shrink-0">cleaning_services</span><span class="truncate">${escapeHtml(t('waxDetail.baseCleaning'))}: ${escapeHtml(entrySummary.baseCleaningLabel)}</span></div>`
+          : '';
+        const handStructureLine = entrySummary.handStructureLabel
+          ? `<div class="flex items-center gap-1.5 text-[11px] text-sky-300/85 truncate"><span class="material-symbols-outlined text-[13px] shrink-0">texture</span><span class="truncate">${escapeHtml(t('waxDetail.handStructure'))}: ${escapeHtml(entrySummary.handStructureLabel)}</span></div>`
+          : '';
         const noteLine = entry.note
           ? `<div class="text-xs text-off-white/65 italic pt-0.5">"${escapeHtml(entry.note)}"</div>`
           : '';
@@ -546,6 +552,8 @@ export function renderWaxDetail(skiId) {
             <span class="text-[11px] text-off-white/45 shrink-0">${escapeHtml(exactDate)}</span>
           </div>
           ${gripLine}
+          ${baseCleaningLine}
+          ${handStructureLine}
           ${noteLine}
         `;
         historyListEl.appendChild(itemEl);

@@ -1,0 +1,17 @@
+REPORT: tests
+GENERATED: 30.11.2026, 19:32:14
+================================================================================
+
+Running tests in tests/
+Command: npx jest tests --json --outputFile C:\Users\Julius\OneDrive\Desktop\SkiBase\tests-outputs\jest-summary.json
+
+npm warn exec The following package was not found and will be installed: jest@30.5.2
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+No tests found, exiting with code 1
+Run with `--passWithNoTests` to exit with code 0
+In C:\Users\Julius\OneDrive\Desktop\SkiBase
+  44 files checked.
+  testMatch: **/__tests__/**/*.?([mc])[jt]s?(x), **/?(*.)+(spec|test).?([mc])[jt]s?(x) - 0 matches
+  testPathIgnorePatterns: \\node_modules\\ - 44 matches
+  testRegex:  - 0 matches
+Pattern: tests - 0 matches

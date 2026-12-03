@@ -1337,3 +1337,77 @@ export function getSeriesForBrand(brand, categories = null) {
   });
   return result;
 }
+
+/**
+ * Grouped catalog of common cross-country ski hand structures (rilling).
+ */
+export const HAND_STRUCTURE_GROUPS = [
+  {
+    groupKey: 'waxPrep.handStructureGroupLinear',
+    items: [
+      { id: 'linear-0.5', i18nKey: 'waxPrep.hsLinear05' },
+      { id: 'linear-0.75', i18nKey: 'waxPrep.hsLinear075' },
+      { id: 'linear-1.0', i18nKey: 'waxPrep.hsLinear10' },
+      { id: 'linear-1.5', i18nKey: 'waxPrep.hsLinear15' },
+      { id: 'linear-2.0', i18nKey: 'waxPrep.hsLinear20' },
+    ],
+  },
+  {
+    groupKey: 'waxPrep.handStructureGroupV',
+    items: [
+      { id: 'v-0.5', i18nKey: 'waxPrep.hsV05' },
+      { id: 'v-1.0', i18nKey: 'waxPrep.hsV10' },
+      { id: 'v-1.5', i18nKey: 'waxPrep.hsV15' },
+    ],
+  },
+  {
+    groupKey: 'waxPrep.handStructureGroupSpecial',
+    items: [
+      { id: 'cross-1.0', i18nKey: 'waxPrep.hsCross10' },
+      { id: 'screw-fine', i18nKey: 'waxPrep.hsScrewFine' },
+      { id: 'screw-coarse', i18nKey: 'waxPrep.hsScrewCoarse' },
+    ],
+  },
+];
+
+const HAND_STRUCTURE_BY_ID = new Map(
+  HAND_STRUCTURE_GROUPS.flatMap((group) =>
+    group.items.map((item) => [item.id, item])
+  )
+);
+
+/**
+ * Looks up a catalog hand structure item by its ID.
+ * @param {string|null|undefined} id
+ * @returns {{ id: string, i18nKey: string } | null}
+ */
+export function getHandStructureById(id) {
+  if (!id) return null;
+  return HAND_STRUCTURE_BY_ID.get(String(id)) || null;
+}
+
+/**
+ * Catalog of common base-cleaning methods for cross-country skis.
+ */
+export const BASE_CLEANING_CATALOG = [
+  { id: 'done', i18nKey: 'waxPrep.bcDone' },
+  { id: 'glide-cleaner', i18nKey: 'waxPrep.bcGlideCleaner' },
+  { id: 'hot-scrape', i18nKey: 'waxPrep.bcHotScrape' },
+  { id: 'base-prep', i18nKey: 'waxPrep.bcBasePrep' },
+  { id: 'kick-cleaner', i18nKey: 'waxPrep.bcKickCleaner' },
+  { id: 'brush-clean', i18nKey: 'waxPrep.bcBrushClean' },
+];
+
+const BASE_CLEANING_BY_ID = new Map(
+  BASE_CLEANING_CATALOG.map((item) => [item.id, item])
+);
+
+/**
+ * Looks up a catalog base-cleaning item by its ID.
+ * @param {string|null|undefined} id
+ * @returns {{ id: string, i18nKey: string } | null}
+ */
+export function getBaseCleaningById(id) {
+  if (!id) return null;
+  return BASE_CLEANING_BY_ID.get(String(id)) || null;
+}

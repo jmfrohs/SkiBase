@@ -106,8 +106,7 @@ ${colors.cyan}Processing Results:${colors.reset}`);
   console.log(`${colors.bold}* Snapshots:   ${colors.reset} ${safeSummary.snapshot.total} total`);
   console.log(`${colors.bold}* Total Time:  ${colors.reset} ${durationSeconds} s`);
   console.log('─'.repeat(40));
-  console.log('
-');
+  console.log('\n');
 };
 
 const printCoverageStatus = () => {
@@ -160,8 +159,7 @@ child.on('close', (code) => {
     printCoverageStatus();
   } catch (error) {
     console.error(`${colors.red}${colors.bold}ERROR while processing: ${error.message}${colors.reset}`);
-    console.log('
-');
+    console.log('\n');
     printCoverageStatus();
   }
 

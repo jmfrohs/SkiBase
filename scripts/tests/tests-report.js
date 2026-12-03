@@ -75,9 +75,7 @@ class TestLogger {
 `);
       fs.appendFileSync(this.filePath, `GENERATED: ${now.toLocaleString()}
 `);
-      fs.appendFileSync(this.filePath, '='.repeat(80) + '
-
-');
+      fs.appendFileSync(this.filePath, '='.repeat(80) + '\n\n');
 
       console.log(`${COLORS.green}${COLORS.bold}Report generated: ${this.filePath}${COLORS.reset}
 `);
@@ -95,8 +93,7 @@ class TestLogger {
 
   log(message = '') {
     console.log(message);
-    fs.appendFileSync(this.filePath, stripAnsi(message) + '
-');
+    fs.appendFileSync(this.filePath, stripAnsi(message) + '\n');
   }
 
   error(message = '') {

@@ -95,7 +95,7 @@ SOFTWARE.
       <header class="px-6 pt-2 pb-4 shrink-0">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-4 min-w-0">
-            <a id="newWaxBackLink" href="wax-detail.html"
+            <a id="newWaxBackLink" href="ski-detail.html"
               class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
               title="Zurück" data-i18n-title="common.back" data-i18n-aria-label="common.back">
               <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
@@ -288,6 +288,72 @@ SOFTWARE.
             <div id="gripWaxCatalogList"
               class="max-h-[280px] overflow-y-auto space-y-1.5 pr-0.5 rounded-2xl bg-deep-charcoal/70 border border-subtle p-2">
               <!-- Populated dynamically -->
+            </div>
+          </section>
+
+          <!-- Section 2c: Base-Cleaning & Handstruktur (optional) -->
+          <section id="waxPrepSection" class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
+            <span class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+              data-i18n="waxPicker.prepSectionLabel">
+              Belagpflege &amp; Struktur (optional)
+            </span>
+
+            <!-- Base-Cleaning (optional) -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="waxBaseCleaningSelect"
+                  class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-light-blue-info/80">
+                  <span data-i18n="waxPicker.baseCleaningLabel">Base-Cleaning (optional)</span>
+                </label>
+                <button type="button" id="clearBaseCleaningBtn"
+                  class="hidden text-[11px] font-semibold text-off-white/60 hover:text-rose-300 transition-colors"
+                  data-i18n="waxPicker.clearField">
+                  Zurücksetzen
+                </button>
+              </div>
+              <select id="waxBaseCleaningSelect"
+                class="w-full h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all">
+                <!-- Populated dynamically -->
+              </select>
+              <div id="waxBaseCleaningCustomContainer" class="hidden space-y-1.5 pt-1">
+                <label for="waxBaseCleaningCustomInput" class="block text-[11px] font-semibold text-light-blue-info/75"
+                  data-i18n="waxPicker.baseCleaningCustomLabel">
+                  Eigenes Base-Cleaning angeben
+                </label>
+                <input type="text" id="waxBaseCleaningCustomInput" maxlength="80"
+                  placeholder="z. B. Swix I84 + Fibretex..."
+                  data-i18n-placeholder="waxPicker.baseCleaningCustomPlaceholder"
+                  class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+              </div>
+            </div>
+
+            <!-- Handstruktur (optional) -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="waxHandStructureSelect"
+                  class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-light-blue-info/80">
+                  <span data-i18n="waxPicker.handStructureLabel">Handstruktur (optional)</span>
+                </label>
+                <button type="button" id="clearHandStructureBtn"
+                  class="hidden text-[11px] font-semibold text-off-white/60 hover:text-rose-300 transition-colors"
+                  data-i18n="waxPicker.clearField">
+                  Zurücksetzen
+                </button>
+              </div>
+              <select id="waxHandStructureSelect"
+                class="w-full h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all">
+                <!-- Populated dynamically -->
+              </select>
+              <div id="waxHandStructureCustomContainer" class="hidden space-y-1.5 pt-1">
+                <label for="waxHandStructureCustomInput" class="block text-[11px] font-semibold text-light-blue-info/75"
+                  data-i18n="waxPicker.handStructureCustomLabel">
+                  Eigene Handstruktur angeben
+                </label>
+                <input type="text" id="waxHandStructureCustomInput" maxlength="80"
+                  placeholder="z. B. 1,0 mm Linear + 0,5 mm V..."
+                  data-i18n-placeholder="waxPicker.handStructureCustomPlaceholder"
+                  class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+              </div>
             </div>
           </section>
 

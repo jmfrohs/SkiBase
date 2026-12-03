@@ -32,6 +32,10 @@ import {
   getWaxById,
   formatWaxLabel,
   getSeriesForBrand,
+  HAND_STRUCTURE_GROUPS,
+  BASE_CLEANING_CATALOG,
+  getHandStructureById,
+  getBaseCleaningById,
 } from '../data/wax-catalog.js';
 import {
   toLocalDatetimeInputValue,
@@ -51,10 +55,11 @@ const GRIND_I18N_KEYS = {
 const VALID_TARGET_STATES = new Set(['fresh', 'waxed', 'scraped', 'dry']);
 const GLIDE_CATEGORIES = ['glide', 'liquid'];
 const GRIP_CATEGORIES = ['grip', 'klister'];
+const CUSTOM_OPTION_VALUE = '__custom__';
 
 let activeSkiId = null;
 let targetState = 'fresh';
-let saveDestinationHref = 'wax-detail.html';
+let saveDestinationHref = 'ski-detail.html';
 
 /**
  * Checks whether a ski is a classic ski.
@@ -83,21 +88,23 @@ function parseSkiColor(rawColor) {
 }
 
 /**
- * Builds the `wax-detail.html` URL for a given ski ID and optional origin context.
+ * Builds the `ski-detail.html` URL for a given ski ID and optional origin context.
  * @param {string|null} skiId
  * @param {string|null} detailFrom
  * @returns {string}
  */
 function buildWaxDetailHref(skiId, detailFrom) {
   if (!skiId) {
-    return detailFrom === 'overview' ? 'index.html' : 'wax-status.html';
+    return detailFrom === 'wax-status' ? 'wax-status.html' : 'index.html';
   }
   const params = new URLSearchParams();
   params.set('skiId', String(skiId));
-  if (detailFrom === 'overview') {
+  if (detailFrom === 'wax-status') {
+    params.set('from', 'wax-status');
+  } else if (detailFrom === 'overview') {
     params.set('from', 'overview');
   }
-  return `wax-detail.html?${params.toString()}`;
+  return `ski-detail.html?${params.toString()}`;
 }
 
 /**
@@ -653,11 +660,145 @@ function buildWaxSelectionPayload(waxes, emptyLabel = '') {
 }
 
 /**
+ * Populates the optional Base-Cleaning select element with localized options.
+ * @param {boolean} [preserveSelection=true]
+ */
+function populateBaseCleaningSelect(preserveSelection = true) {
+  const selectEl = document.getElementById('waxBaseCleaningSelect');
+  if (!selectEl) return;
+
+  const previousValue = preserveSelection ? selectEl.value : '';
+
+  let html = `<option value="" class="bg-card-dark">${escapeHtml(t('waxPicker.baseCleaningPlaceholder'))}</option>`;
+  BASE_CLEANING_CATALOG.forEach((item) => {
+    html += `<option value="${escapeHtml(item.id)}" class="bg-card-dark">${escapeHtml(t(item.i18nKey))}</option>`;
+  });
+  html += `<option value="${CUSTOM_OPTION_VALUE}" class="bg-card-dark">${escapeHtml(t('waxPicker.baseCleaningCustomOption'))}</option>`;
+
+  selectEl.innerHTML = html;
+  if (previousValue) {
+    selectEl.value = previousValue;
+  }
+  syncBaseCleaningUI();
+}
+
+/**
+ * Populates the optional Handstruktur select element with localized grouped options.
+ * @param {boolean} [preserveSelection=true]
+ */
+function populateHandStructureSelect(preserveSelection = true) {
+  const selectEl = document.getElementById('waxHandStructureSelect');
+  if (!selectEl) return;
+
+  const previousValue = preserveSelection ? selectEl.value : '';
+
+  let html = `<option value="" class="bg-card-dark">${escapeHtml(t('waxPicker.handStructurePlaceholder'))}</option>`;
+  HAND_STRUCTURE_GROUPS.forEach((group) => {
+    html += `<optgroup label="${escapeHtml(t(group.groupKey))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+    group.items.forEach((item) => {
+      html += `<option value="${escapeHtml(item.id)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(t(item.i18nKey))}</option>`;
+    });
+    html += '</optgroup>';
+  });
+  html += `<option value="${CUSTOM_OPTION_VALUE}" class="bg-card-dark">${escapeHtml(t('waxPicker.handStructureCustomOption'))}</option>`;
+
+  selectEl.innerHTML = html;
+  if (previousValue) {
+    selectEl.value = previousValue;
+  }
+  syncHandStructureUI();
+}
+
+/**
+ * Syncs visibility of the clear button, active border, and custom input for an optional prep select.
+ * @param {string} selectId
+ * @param {string} customContainerId
+ * @param {string} clearBtnId
+ */
+function syncPrepFieldUI(selectId, customContainerId, clearBtnId) {
+  const selectEl = document.getElementById(selectId);
+  const customContainer = document.getElementById(customContainerId);
+  const clearBtn = document.getElementById(clearBtnId);
+  if (!selectEl) return;
+
+  const value = selectEl.value;
+  const hasSelection = Boolean(value);
+  const isCustom = value === CUSTOM_OPTION_VALUE;
+
+  selectEl.classList.toggle('border-primary/60', hasSelection);
+  selectEl.classList.toggle('border-subtle', !hasSelection);
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !hasSelection);
+  }
+  if (customContainer) {
+    customContainer.classList.toggle('hidden', !isCustom);
+  }
+}
+
+function syncBaseCleaningUI() {
+  syncPrepFieldUI(
+    'waxBaseCleaningSelect',
+    'waxBaseCleaningCustomContainer',
+    'clearBaseCleaningBtn'
+  );
+}
+
+function syncHandStructureUI() {
+  syncPrepFieldUI(
+    'waxHandStructureSelect',
+    'waxHandStructureCustomContainer',
+    'clearHandStructureBtn'
+  );
+}
+
+/**
+ * Resolves the selected ID and display label for an optional prep select field.
+ * @param {string} selectId
+ * @param {string} customInputId
+ * @param {(id: string) => ({ id: string, i18nKey: string } | null)} lookupFn
+ * @returns {{ id: string|null, label: string }}
+ */
+function resolvePrepSelection(selectId, customInputId, lookupFn) {
+  const selectEl = document.getElementById(selectId);
+  const customInputEl = document.getElementById(customInputId);
+  const rawValue = selectEl ? selectEl.value : '';
+
+  if (!rawValue) {
+    return { id: null, label: '' };
+  }
+
+  if (rawValue === CUSTOM_OPTION_VALUE) {
+    const customText = customInputEl ? customInputEl.value.trim() : '';
+    return { id: null, label: customText };
+  }
+
+  const catalogItem = lookupFn(rawValue);
+  if (catalogItem) {
+    return { id: catalogItem.id, label: t(catalogItem.i18nKey) };
+  }
+
+  return { id: null, label: rawValue };
+}
+
+/**
  * Initializes event listeners on the standalone New Wax Entry page.
  */
 function initListeners() {
   const form = document.getElementById('waxEntryForm');
   const setNowBtn = document.getElementById('setWaxNowBtn');
+  const baseCleaningSelect = document.getElementById('waxBaseCleaningSelect');
+  const baseCleaningCustomInput = document.getElementById(
+    'waxBaseCleaningCustomInput'
+  );
+  const clearBaseCleaningBtn = document.getElementById('clearBaseCleaningBtn');
+  const handStructureSelect = document.getElementById('waxHandStructureSelect');
+  const handStructureCustomInput = document.getElementById(
+    'waxHandStructureCustomInput'
+  );
+  const clearHandStructureBtn = document.getElementById(
+    'clearHandStructureBtn'
+  );
 
   document.querySelectorAll('[data-target-state]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -671,6 +812,46 @@ function initListeners() {
 
   glideWaxPicker.initListeners();
   gripWaxPicker.initListeners();
+
+  if (baseCleaningSelect) {
+    baseCleaningSelect.addEventListener('change', () => {
+      syncBaseCleaningUI();
+      if (
+        baseCleaningSelect.value === CUSTOM_OPTION_VALUE &&
+        baseCleaningCustomInput
+      ) {
+        baseCleaningCustomInput.focus();
+      }
+    });
+  }
+
+  if (clearBaseCleaningBtn) {
+    clearBaseCleaningBtn.addEventListener('click', () => {
+      if (baseCleaningSelect) baseCleaningSelect.value = '';
+      if (baseCleaningCustomInput) baseCleaningCustomInput.value = '';
+      syncBaseCleaningUI();
+    });
+  }
+
+  if (handStructureSelect) {
+    handStructureSelect.addEventListener('change', () => {
+      syncHandStructureUI();
+      if (
+        handStructureSelect.value === CUSTOM_OPTION_VALUE &&
+        handStructureCustomInput
+      ) {
+        handStructureCustomInput.focus();
+      }
+    });
+  }
+
+  if (clearHandStructureBtn) {
+    clearHandStructureBtn.addEventListener('click', () => {
+      if (handStructureSelect) handStructureSelect.value = '';
+      if (handStructureCustomInput) handStructureCustomInput.value = '';
+      syncHandStructureUI();
+    });
+  }
 
   if (setNowBtn) {
     setNowBtn.addEventListener('click', () => {
@@ -695,9 +876,28 @@ function initListeners() {
       const timestamp = parseDatetimeInputToIso(tsInput?.value);
       const note = noteInput ? noteInput.value.trim() : '';
 
+      const baseCleaningSelection = resolvePrepSelection(
+        'waxBaseCleaningSelect',
+        'waxBaseCleaningCustomInput',
+        getBaseCleaningById
+      );
+      const handStructureSelection = resolvePrepSelection(
+        'waxHandStructureSelect',
+        'waxHandStructureCustomInput',
+        getHandStructureById
+      );
+
+      const prepPayload = {
+        baseCleaningId: baseCleaningSelection.id,
+        baseCleaning: baseCleaningSelection.label,
+        handStructureId: handStructureSelection.id,
+        handStructure: handStructureSelection.label,
+      };
+
       if (targetState === 'dry') {
         updateSkiWaxStatus(ski.id, {
           state: 'dry',
+          ...prepPayload,
           note,
           timestamp,
         });
@@ -733,6 +933,7 @@ function initListeners() {
           waxColors: glideSummary.colors,
           waxTempRange: glideSummary.tempRange,
           ...gripPayload,
+          ...prepPayload,
           note,
           timestamp,
         });
@@ -743,6 +944,8 @@ function initListeners() {
   }
 
   window.addEventListener('skibase:languagechange', () => {
+    populateBaseCleaningSelect(true);
+    populateHandStructureSelect(true);
     if (!activeSkiId) return;
     const ski = getSkiById(activeSkiId);
     if (!ski) return;
@@ -788,7 +991,11 @@ export function initNewWaxEntryPage() {
   const emptyBackBtnEl = document.getElementById('emptyStateBackLink');
 
   const effectiveDetailFrom =
-    fromPage === 'overview' || detailFrom === 'overview' ? 'overview' : null;
+    fromPage === 'wax-status' || detailFrom === 'wax-status'
+      ? 'wax-status'
+      : fromPage === 'overview' || detailFrom === 'overview'
+        ? 'overview'
+        : null;
   const detailHref = buildWaxDetailHref(
     ski ? ski.id : null,
     effectiveDetailFrom
@@ -801,7 +1008,7 @@ export function initNewWaxEntryPage() {
   if (emptyBackBtnEl) {
     emptyBackBtnEl.setAttribute(
       'href',
-      fromPage === 'overview' ? 'index.html' : 'wax-status.html'
+      effectiveDetailFrom === 'wax-status' ? 'wax-status.html' : 'index.html'
     );
   }
 
@@ -834,9 +1041,20 @@ export function initNewWaxEntryPage() {
 
   const timestampEl = document.getElementById('waxTimestampInput');
   const noteEl = document.getElementById('waxNoteInput');
+  const baseCleaningCustomEl = document.getElementById(
+    'waxBaseCleaningCustomInput'
+  );
+  const handStructureCustomEl = document.getElementById(
+    'waxHandStructureCustomInput'
+  );
 
   if (timestampEl) timestampEl.value = toLocalDatetimeInputValue(new Date());
   if (noteEl) noteEl.value = '';
+  if (baseCleaningCustomEl) baseCleaningCustomEl.value = '';
+  if (handStructureCustomEl) handStructureCustomEl.value = '';
+
+  populateBaseCleaningSelect(false);
+  populateHandStructureSelect(false);
 
   renderSelectedSkiCard(ski);
   updateStateButtons();

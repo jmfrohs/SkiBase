@@ -322,6 +322,8 @@ export function filterWaxPageSkis(skis, filters = {}, searchQuery = '') {
         (ski.grind && ski.grind.toLowerCase().includes(query)) ||
         summary.waxLabel.toLowerCase().includes(query) ||
         summary.gripWaxLabel.toLowerCase().includes(query) ||
+        summary.handStructureLabel.toLowerCase().includes(query) ||
+        summary.baseCleaningLabel.toLowerCase().includes(query) ||
         visuals.label.toLowerCase().includes(query) ||
         (ski.waxNote && ski.waxNote.toLowerCase().includes(query))
       );
@@ -894,13 +896,13 @@ function renderActiveFiltersBar(skis) {
 }
 
 /**
- * Navigates to the dedicated Wax Detail page for a given ski ID.
+ * Navigates to the integrated Ski Detail page for a given ski ID.
  * @param {string} skiId
  */
 export function openWaxDetailPage(skiId) {
   if (!skiId) return;
   const targetId = encodeURIComponent(String(skiId));
-  window.location.href = `wax-detail.html?skiId=${targetId}`;
+  window.location.href = `ski-detail.html?skiId=${targetId}&from=wax-status`;
 }
 
 /**
@@ -1201,7 +1203,7 @@ function initListeners() {
 }
 
 /**
- * Redirects legacy `?skiId=...` deep links to the standalone `wax-detail.html` page.
+ * Redirects legacy `?skiId=...` deep links to the integrated `ski-detail.html` page.
  * @returns {boolean} True if redirecting
  */
 function handleDeepLinkRedirect() {
@@ -1210,7 +1212,10 @@ function handleDeepLinkRedirect() {
     const skiId = params.get('skiId');
 
     if (skiId && getSkiById(skiId)) {
-      window.location.replace(`wax-detail.html?${params.toString()}`);
+      if (!params.has('from')) {
+        params.set('from', 'wax-status');
+      }
+      window.location.replace(`ski-detail.html?${params.toString()}`);
       return true;
     }
   } catch {

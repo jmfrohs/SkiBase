@@ -88,6 +88,63 @@ SOFTWARE.
       box-shadow: 0 12px 28px -5px rgba(var(--ski-rgb), 0.32);
     }
 
+    .ski-card {
+      transition:
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ski-card-expand-icon {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ski-card-details-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ski-card-details-inner {
+      min-height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      transition: visibility 0.28s;
+    }
+
+    /* Expand on hover (desktop / fine pointer) */
+    @media (hover: hover) and (pointer: fine) {
+      .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-details-drawer {
+        grid-template-rows: 1fr;
+        opacity: 1;
+      }
+
+      .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-details-inner {
+        visibility: visible;
+      }
+
+      .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-expand-icon {
+        transform: rotate(180deg);
+      }
+    }
+
+    /* Expand on click/toggle */
+    .ski-card.is-expanded .ski-card-details-drawer {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .ski-card.is-expanded .ski-card-details-inner {
+      visibility: visible;
+    }
+
+    .ski-card.is-expanded .ski-card-expand-icon {
+      transform: rotate(180deg);
+    }
+
     @keyframes dropdownPopIn {
       from {
         opacity: 0;
@@ -336,83 +393,6 @@ SOFTWARE.
           <span class="text-[10px] font-semibold" data-i18n="nav.settings">Einstellungen</span>
         </button>
       </nav>
-    </div>
-
-    <!-- Ski Detail Modal -->
-    <div id="skiDetailModal"
-      class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-end justify-center z-50 transition-all">
-      <div
-        class="bg-card-dark rounded-t-[40px] w-full max-w-[430px] border-t border-subtle shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-300 max-h-[88vh] p-6 space-y-4">
-        <div class="flex justify-between items-center pb-2 border-b border-subtle">
-          <div class="space-y-0.5">
-            <span class="text-[10px] font-bold text-light-blue-info/80 uppercase tracking-widest" data-i18n="detail.header">Ski Details</span>
-            <h2 id="detailSkiTitle" class="text-lg font-bold text-off-white leading-tight">
-              —
-            </h2>
-          </div>
-          <button id="closeDetailBtn"
-            title="Schließen"
-            aria-label="Schließen"
-            data-i18n-title="common.close"
-            data-i18n-aria-label="common.close"
-            class="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-off-white/60 hover:text-white">
-            <span class="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
-
-        <div class="space-y-3 py-1 text-sm overflow-y-auto no-scrollbar max-h-[60vh]">
-          <div class="bg-deep-charcoal/60 rounded-2xl border border-subtle p-4 space-y-3">
-            <div class="flex justify-between items-center">
-              <span class="text-xs text-light-blue-info/70 font-medium" data-i18n="detail.currentWax">Aktuelles Wachs</span>
-              <span id="detailWax"
-                class="text-xs font-bold text-off-white bg-blue-500/20 px-2.5 py-1 rounded-lg text-blue-300 border border-blue-500/30">—</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-xs text-light-blue-info/70 font-medium" data-i18n="detail.baseGrind">Belagschliff</span>
-              <span id="detailGrind" class="text-xs font-bold text-off-white">—</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-xs text-light-blue-info/70 font-medium" data-i18n="detail.totalMileage">Laufleistung gesamt</span>
-              <span id="detailMileage" class="text-xs font-bold text-off-white">—</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-xs text-light-blue-info/70 font-medium" data-i18n="detail.glideRating">Gleitbewertung</span>
-              <span id="detailRating" class="text-xs font-bold text-amber-400">★★★★☆</span>
-            </div>
-          </div>
-
-          <div class="bg-deep-charcoal/60 rounded-2xl border border-subtle p-4 space-y-2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-light-blue-info/70" data-i18n="detail.suitableConditions">Geeignete
-              Bedingungen</span>
-            <div id="detailTags" class="flex flex-wrap gap-2 pt-1">
-              <!-- Tags populated via JS -->
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-2 flex gap-3">
-          <button id="closeDetailActionBtn"
-            class="flex-1 py-3.5 bg-off-white/10 text-off-white font-semibold rounded-2xl active:scale-95 transition-all text-sm"
-            data-i18n="common.back">
-            Zurück
-          </button>
-          <button id="logDetailSkiBtn" type="button" class="flex-1 py-3.5 bg-cyan-600 text-white font-bold rounded-2xl text-sm" data-i18n="detail.logSession">Einsatz loggen</button>
-          <button id="rewaxDetailSkiBtn"
-            type="button"
-            class="flex-1 py-3.5 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all text-sm shadow-lg shadow-primary/25"
-            data-i18n="detail.rewax">
-            Neu wachsen
-          </button>
-        </div>
-
-        <div class="pt-1">
-          <button id="deleteDetailSkiBtn"
-            class="w-full py-2.5 text-xs font-semibold text-red-400/80 hover:text-red-300 flex items-center justify-center gap-1.5 transition-colors">
-            <span class="material-symbols-outlined text-[16px]">delete</span>
-            <span data-i18n="detail.deleteSki">Diesen Ski löschen</span>
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
