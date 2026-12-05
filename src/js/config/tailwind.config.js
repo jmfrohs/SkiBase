@@ -26,12 +26,12 @@ tailwind.config = {
   theme: {
     extend: {
       colors: {
-        'deep-charcoal': '#12161a',
-        'card-dark': '#1a2026',
-        'card-dark-secondary': '#222932',
-        subtle: 'rgba(255, 255, 255, 0.08)',
-        'off-white': '#f1f5f9',
-        'light-blue-info': '#60a5fa',
+        'deep-charcoal': 'rgb(var(--theme-background) / <alpha-value>)',
+        'card-dark': 'rgb(var(--theme-card) / <alpha-value>)',
+        'card-dark-secondary': 'rgb(var(--theme-card-secondary) / <alpha-value>)',
+        subtle: 'rgb(var(--theme-text) / 0.08)',
+        'off-white': 'rgb(var(--theme-text) / <alpha-value>)',
+        'light-blue-info': 'rgb(var(--theme-info) / <alpha-value>)',
         primary: '#2563eb',
       },
       fontFamily: {

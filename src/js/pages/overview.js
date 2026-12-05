@@ -794,7 +794,6 @@ function initMenuButtons() {
   const menuEditSkisBtn = document.getElementById('menuEditSkisBtn');
   const menuSettingsBtn = document.getElementById('menuSettingsBtn');
   const finishEditModeBtn = document.getElementById('finishEditModeBtn');
-  const navSettingsBtn = document.getElementById('navSettingsBtn');
 
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
@@ -836,12 +835,6 @@ function initMenuButtons() {
         setEditMode(false);
       }
     });
-  }
-
-  if (navSettingsBtn) {
-    navSettingsBtn.addEventListener('click', () =>
-      openFeatureNotice(t('overview.menuAndSettings'))
-    );
   }
 
   document.addEventListener('click', (e) => {

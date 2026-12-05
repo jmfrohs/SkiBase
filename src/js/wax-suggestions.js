@@ -34,7 +34,6 @@ import {
 import { getWaxRecommendationSets } from "./data/wax-recommendations.js";
 import { getStoredSkis } from "./data/ski-storage.js";
 import { escapeHtml } from "./utils/dom.js";
-import { openFeatureNotice } from "./utils/notices.js";
 
 const TRAIL_SEARCH_RADIUS_METERS = 15000;
 const DEFAULT_MAP_CENTER = [50.5, 10.5];
@@ -784,10 +783,6 @@ function initListeners() {
     $(id)?.addEventListener("input", renderRecommendations);
     $(id)?.addEventListener("change", renderRecommendations);
   });
-
-  $("navSettingsBtn")?.addEventListener("click", () =>
-    openFeatureNotice(t("overview.menuAndSettings")),
-  );
 }
 
 function initWaxSuggestionsPage() {

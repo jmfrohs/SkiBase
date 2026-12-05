@@ -41,6 +41,8 @@ SOFTWARE.
     rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <script src="js/theme.js"></script>
   <script src="js/config/tailwind.config.js"></script>
   <style>
     select {
@@ -202,7 +204,8 @@ SOFTWARE.
         </section>
       </main>
 
-      <nav class="px-5 py-2.5 border-t border-subtle bg-card-dark/90 flex items-center justify-around shrink-0 z-20">
+      <nav
+      class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
         <a href="index.html" class="flex flex-col items-center gap-1 text-off-white/50">
           <span class="material-symbols-outlined text-[22px]">downhill_skiing</span>
           <span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span>
@@ -215,10 +218,10 @@ SOFTWARE.
           <span class="material-symbols-outlined text-[22px] fill-1">iron</span>
           <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachs</span>
         </a>
-        <button id="navSettingsBtn" type="button" class="flex flex-col items-center gap-1 text-off-white/50">
-          <span class="material-symbols-outlined text-[22px]">settings</span>
-          <span class="text-[10px] font-semibold" data-i18n="nav.settings">Einstellungen</span>
-        </button>
+        <a href="menu.html" id="navSettingsBtn" class="flex flex-col items-center gap-1 text-off-white/50">
+          <span class="material-symbols-outlined text-[22px]">more_horiz</span>
+          <span class="text-[10px] font-semibold" data-i18n="menu.title">Menü</span>
+        </a>
       </nav>
     </div>
   </div>

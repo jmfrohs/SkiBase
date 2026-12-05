@@ -46,6 +46,24 @@ export const translations = {
     "nav.waxSuggestions": "Wachs",
     "nav.settings": "Einstellungen",
 
+    "menu.title": "Menü",
+    "menu.generalSettings": "Allgemeine Einstellungen",
+
+    "settings.title": "Einstellungen",
+    "settings.general": "Allgemein",
+    "settings.language": "Sprache",
+    "settings.languageDescription": "Wähle die Sprache der App aus.",
+    "settings.german": "Deutsch",
+    "settings.english": "Englisch",
+
+    "guiSettings.title": "Benutzeroberfläche",
+    "guiSettings.appearance": "Darstellung",
+    "guiSettings.mode": "Farbmodus",
+    "guiSettings.description": "Wähle zwischen hellem und dunklem Design.",
+    "guiSettings.light": "Hell",
+    "guiSettings.dark": "Dunkel",
+    "guiSettings.saveError": "Der Farbmodus konnte nicht gespeichert werden.",
+
     "overview.pageTitle": "SkiBase",
     "overview.title": "Ski-Übersicht",
     "overview.addSkiTitle": "Neuen Ski hinzufügen",
@@ -605,6 +623,24 @@ export const translations = {
     "nav.waxStatus": "Wax Status",
     "nav.waxSuggestions": "Wax",
     "nav.settings": "Settings",
+
+    "menu.title": "Menu",
+    "menu.generalSettings": "General settings",
+
+    "settings.title": "Settings",
+    "settings.general": "General",
+    "settings.language": "Language",
+    "settings.languageDescription": "Choose the app language.",
+    "settings.german": "German",
+    "settings.english": "English",
+
+    "guiSettings.title": "Appearance",
+    "guiSettings.appearance": "Appearance",
+    "guiSettings.mode": "Color mode",
+    "guiSettings.description": "Choose between light and dark themes.",
+    "guiSettings.light": "Light",
+    "guiSettings.dark": "Dark",
+    "guiSettings.saveError": "The color mode could not be saved.",
 
     "overview.pageTitle": "SkiBase",
     "overview.title": "Ski Overview",

@@ -1,0 +1,214 @@
+<!--
+MIT License
+
+Copyright (c) 2026 jmfrohs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <title data-i18n="settings.title">Einstellungen</title>
+
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#12161a" />
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+    <script src="js/config/tailwind.config.js"></script>
+
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
+
+      .material-symbols-outlined.fill-1 {
+        font-variation-settings:
+          "FILL" 1,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
+
+      #languageSelect {
+        color-scheme: dark;
+      }
+
+      #languageSelect option {
+        background-color: #18181b;
+        color: #f4f4f5;
+      }
+    </style>
+  </head>
+
+  <body
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+        <header class="px-6 pt-2 pb-4 shrink-0">
+          <div class="flex items-center gap-4 min-w-0">
+            <a
+              href="menu.html"
+              class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+              data-i18n-title="common.back"
+              data-i18n-aria-label="common.back"
+            >
+              <span class="material-symbols-outlined text-[26px]"
+                >arrow_back_ios_new</span
+              >
+            </a>
+            <div class="space-y-0.5 min-w-0">
+              <h1
+                class="text-2xl font-bold tracking-tight text-off-white truncate"
+                data-i18n="settings.title"
+              >
+                Einstellungen
+              </h1>
+            </div>
+          </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-6">
+          <section
+            class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+          >
+            <h2
+              class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+              data-i18n="settings.general"
+            >
+              Allgemein
+            </h2>
+            <div class="space-y-2">
+              <label
+                for="languageSelect"
+                class="block text-sm font-semibold text-off-white"
+                data-i18n="settings.language"
+              >
+                Sprache
+              </label>
+              <select
+                id="languageSelect"
+                aria-describedby="languageDescription"
+                class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all"
+              >
+                <option value="de" data-i18n="settings.german">Deutsch</option>
+                <option value="en" data-i18n="settings.english">
+                  Englisch
+                </option>
+              </select>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <nav
+        class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20"
+      >
+        <a
+          href="index.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]"
+            >downhill_skiing</span
+          >
+          <span class="text-[10px] font-semibold" data-i18n="nav.overview"
+            >Ski-Übersicht</span
+          >
+        </a>
+        <a
+          href="logbook.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]">menu_book</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.logbook"
+            >Logbuch</span
+          >
+        </a>
+        <a
+          href="wax-suggestions.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]">iron</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions"
+            >Wachs</span
+          >
+        </a>
+        <a
+          href="menu.html"
+          class="flex flex-col items-center gap-1 text-primary"
+        >
+          <span class="material-symbols-outlined text-[22px] fill-1"
+            >more_horiz</span
+          >
+          <span class="text-[10px] font-semibold" data-i18n="menu.title"
+            >Menü</span
+          >
+        </a>
+      </nav>
+    </div>
+
+    <script type="module" src="js/lang/lang.js"></script>
+    <script type="module">
+      import { getLanguage, setLanguage } from "./js/lang/lang.js";
+
+      const languageSelect = document.getElementById("languageSelect");
+      languageSelect.value = getLanguage();
+      languageSelect.addEventListener("change", () =>
+        setLanguage(languageSelect.value),
+      );
+    </script>
+  </body>
+</html>

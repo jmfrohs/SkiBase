@@ -35,7 +35,6 @@ import {
   translateSnowType,
   translateTrackCondition,
 } from '../data/conditions-catalog.js';
-import { openFeatureNotice } from '../utils/notices.js';
 import { escapeHtml } from '../utils/dom.js';
 import { t } from '../lang/lang.js';
 
@@ -1028,13 +1027,6 @@ export function initLogbookPage() {
   initFilterAndMenuListeners();
 
   $('searchInput').addEventListener('input', render);
-
-  const navSettingsBtn = $('navSettingsBtn');
-  if (navSettingsBtn) {
-    navSettingsBtn.addEventListener('click', () =>
-      openFeatureNotice(t('overview.menuAndSettings'))
-    );
-  }
 
   window.addEventListener('skibase:languagechange', () => {
     render();

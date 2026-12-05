@@ -1,0 +1,46 @@
+:root {
+  --theme-background: 18 22 26;
+  --theme-card: 26 32 38;
+  --theme-card-secondary: 34 41 50;
+  --theme-text: 241 245 249;
+  --theme-info: 96 165 250;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --theme-background: 241 245 249;
+  --theme-card: 255 255 255;
+  --theme-card-secondary: 226 232 240;
+  --theme-text: 15 23 42;
+  --theme-info: 29 78 145;
+  color-scheme: light;
+}
+
+html[data-theme="light"] body {
+  background-color: #dce5ef;
+}
+
+html[data-theme="light"] #app-container {
+  border-color: #cbd5e1;
+}
+
+html[data-theme="light"] .ski-card--colored {
+  background: linear-gradient(135deg, rgba(var(--ski-rgb), 0.2), rgba(var(--ski-rgb), 0.04) 60%, #fff), #fff;
+}
+
+html[data-theme="light"] select,
+html[data-theme="light"] input {
+  color-scheme: light;
+}
+
+html[data-theme="light"] select option,
+html[data-theme="light"] select optgroup {
+  background-color: #fff;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .leaflet-popup-content-wrapper,
+html[data-theme="light"] .leaflet-popup-tip {
+  background: #fff;
+  color: #0f172a;
+}

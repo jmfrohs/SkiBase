@@ -1152,14 +1152,6 @@ function initListeners() {
     });
   }
 
-  // Nav & feature notices
-  const navSettingsBtn = document.getElementById('navSettingsBtn');
-  if (navSettingsBtn) {
-    navSettingsBtn.addEventListener('click', () => {
-      openFeatureNotice(t('overview.menuAndSettings'));
-    });
-  }
-
   document.addEventListener('click', (e) => {
     if (
       isMenuOpen &&
