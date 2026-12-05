@@ -65,6 +65,29 @@ export function addSki(ski) {
 }
 
 /**
+ * Updates a ski by its ID while preserving fields not supplied in the patch.
+ * @param {string} id
+ * @param {object} updates
+ * @returns {object|null} The updated ski object, or null if not found
+ */
+export function updateSkiById(id, updates) {
+  if (!id || !updates) return null;
+
+  const currentSkis = getStoredSkis();
+  const idx = currentSkis.findIndex((ski) => String(ski.id) === String(id));
+  if (idx === -1) return null;
+
+  const updatedSki = {
+    ...currentSkis[idx],
+    ...updates,
+    id: currentSkis[idx].id,
+  };
+  currentSkis[idx] = updatedSki;
+  saveSkisToStorage(currentSkis);
+  return updatedSki;
+}
+
+/**
  * Removes a ski by its ID and persists the updated list.
  * @param {string} id
  * @returns {Array<object>} The updated ski list

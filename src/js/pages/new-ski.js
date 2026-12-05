@@ -23,13 +23,111 @@ SOFTWARE.
 */
 
 import { brandModels } from '../data/ski-models.js';
-import { addSki } from '../data/ski-storage.js';
+import {
+  addSki,
+  getSkiById,
+  updateSkiById,
+} from '../data/ski-storage.js';
 import {
   initColorPicker,
   getSelectedColorInfo,
 } from '../components/color-picker.js';
 import { t } from '../lang/lang.js';
 import { escapeHtml } from '../utils/dom.js';
+
+function buildSkiDetailUrl(skiId, fromPage) {
+  const params = new URLSearchParams({ skiId: String(skiId) });
+  if (fromPage === 'wax-status') {
+    params.set('from', 'wax-status');
+  }
+  return `ski-detail.html?${params.toString()}`;
+}
+
+function getEditContext() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('edit') !== '1') {
+    return { ski: null, fromPage: 'overview' };
+  }
+
+  return {
+    ski: getSkiById(params.get('skiId') || params.get('id')),
+    fromPage: params.get('from') === 'wax-status' ? 'wax-status' : 'overview',
+  };
+}
+
+function populateEditForm(ski) {
+  if (!ski) return;
+
+  const brandSelect = document.getElementById('skiBrand');
+  const customBrandInput = document.getElementById('customBrandInput');
+  const typeSelect = document.getElementById('skiType');
+  const modelSelect = document.getElementById('skiModelSelect');
+  const customModelInput = document.getElementById('customModelInput');
+
+  const knownBrand = [...(brandSelect?.options || [])].some(
+    (option) => option.value === ski.brand && option.value !== 'Sonstige'
+  );
+
+  if (brandSelect) {
+    brandSelect.value = knownBrand ? ski.brand || '' : 'Sonstige';
+  }
+  if (typeSelect) {
+    typeSelect.value = ski.type || '';
+  }
+  if (!knownBrand && customBrandInput) {
+    customBrandInput.value = ski.brand || '';
+  }
+
+  updateModelsAndState();
+
+  const knownModel =
+    modelSelect &&
+    [...modelSelect.options].some((option) => option.value === ski.model);
+  if (knownModel && modelSelect) {
+    modelSelect.value = ski.model;
+    handleModelSelection(ski.model);
+  } else if (customModelInput) {
+    if (modelSelect && !modelSelect.disabled) {
+      modelSelect.value = 'custom';
+    }
+    customModelInput.value = ski.model || ski.name || '';
+    handleModelSelection('custom');
+  }
+
+  const values = {
+    skiSerial: ski.serial || '',
+    skiGrind: ski.grind || '',
+    skiAthleteName: ski.athleteName || '',
+    skiNotes: ski.notes || '',
+  };
+  Object.entries(values).forEach(([id, value]) => {
+    const field = document.getElementById(id);
+    if (field) field.value = value;
+  });
+}
+
+function initEditMode(ski, fromPage) {
+  if (!ski) return;
+
+  const detailUrl = buildSkiDetailUrl(ski.id, fromPage);
+  const backLink = document.getElementById('newSkiBackLink');
+  const heading = document.getElementById('newSkiPageHeading');
+  const submitLabel = document.getElementById('newSkiSubmitLabel');
+  const documentTitle = document.getElementById('newSkiDocumentTitle');
+  if (backLink) backLink.setAttribute('href', detailUrl);
+  if (heading) {
+    heading.setAttribute('data-i18n', 'newSki.editTitle');
+    heading.textContent = t('newSki.editTitle');
+  }
+  if (submitLabel) {
+    submitLabel.setAttribute('data-i18n', 'newSki.saveChanges');
+    submitLabel.textContent = t('newSki.saveChanges');
+  }
+  if (documentTitle) {
+    documentTitle.setAttribute('data-i18n', 'newSki.editPageTitle');
+    documentTitle.textContent = t('newSki.editPageTitle');
+  }
+}
 
 /**
  * Handles toggling the custom model text input when "custom" is selected.
@@ -247,7 +345,7 @@ function initBrandAndModelSelectors() {
 /**
  * Initializes the form submit listener and validation.
  */
-function initFormSubmission() {
+function initFormSubmission(editingSki = null, fromPage = 'overview') {
   const form = document.getElementById('newSkiForm');
   if (!form) return;
 
@@ -337,8 +435,7 @@ function initFormSubmission() {
 
     const { color, colorName } = getSelectedColorInfo();
 
-    const newSki = {
-      id: 'ski-' + Date.now(),
+    const skiProperties = {
       brand: brand,
       model: model,
       name: fullName,
@@ -352,6 +449,32 @@ function initFormSubmission() {
       waxKey: waxValue,
       color: color,
       colorName: colorName,
+    };
+
+    if (editingSki) {
+      const updatedSki = updateSkiById(editingSki.id, {
+        brand,
+        model,
+        name: fullName,
+        serial,
+        athleteName,
+        notes,
+        type,
+        grind,
+        color,
+        colorName,
+        updatedAt: new Date().toISOString(),
+      });
+      if (!updatedSki) {
+        return;
+      }
+      window.location.href = buildSkiDetailUrl(updatedSki.id, fromPage);
+      return;
+    }
+
+    const newSki = {
+      ...skiProperties,
+      id: 'ski-' + Date.now(),
       mileage: '0 km',
       rating: '★★★★☆ (4.0 / 5)',
       tags: tags,
@@ -367,10 +490,13 @@ function initFormSubmission() {
  * Initializes the entire new-ski page.
  */
 export function initNewSkiPage() {
+  const { ski: editingSki, fromPage } = getEditContext();
   initBrandAndModelSelectors();
-  initColorPicker();
-  initFormSubmission();
   updateModelsAndState();
+  populateEditForm(editingSki);
+  initColorPicker(editingSki?.color || '');
+  initEditMode(editingSki, fromPage);
+  initFormSubmission(editingSki, fromPage);
 
   window.addEventListener('skibase:languagechange', () => {
     updateModelsAndState({ preserveSelection: true });

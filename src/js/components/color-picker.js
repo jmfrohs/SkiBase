@@ -183,8 +183,9 @@ function handleAddCustomColor() {
 
 /**
  * Initializes the color picker component and binds event listeners.
+ * @param {string} [initialColor='']
  */
-export function initColorPicker() {
+export function initColorPicker(initialColor = '') {
   customColors = getStoredCustomColors();
 
   const customColorInput = document.getElementById('customColorInput');
@@ -192,6 +193,19 @@ export function initColorPicker() {
   const addCustomColorBtn = document.getElementById('addCustomColorBtn');
   const removeCustomColorBtn = document.getElementById('removeCustomColorBtn');
   const skiColorInput = document.getElementById('skiColor');
+  const normalizedInitialColor = normalizeHexColor(initialColor) || '';
+
+  if (
+    normalizedInitialColor &&
+    !presetColors.some((color) => color.value === normalizedInitialColor) &&
+    !customColors.includes(normalizedInitialColor)
+  ) {
+    customColors.push(normalizedInitialColor);
+  }
+
+  if (skiColorInput) {
+    skiColorInput.value = normalizedInitialColor;
+  }
 
   if (customColorInput && customColorHexInput) {
     customColorInput.addEventListener('input', (e) => {

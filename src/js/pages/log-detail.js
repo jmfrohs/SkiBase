@@ -44,6 +44,9 @@ const GRIND_I18N_KEYS = {
 };
 
 let activeEntryId = null;
+let logDetailBackHref = 'logbook.html';
+let logDetailReturnSkiId = '';
+let logDetailReturnFrom = '';
 
 function parseSkiRgb(rawColor) {
   const hex = normalizeHexColor(rawColor);
@@ -392,10 +395,16 @@ export function renderLogDetail(entryId) {
   // Edit button link
   const editBtn = $('editLogEntryBtn');
   if (editBtn) {
-    editBtn.setAttribute(
-      'href',
-      `new-log-entry.html?editId=${encodeURIComponent(String(entry.id))}&from=log-detail`
-    );
+    const params = new URLSearchParams();
+    params.set('editId', String(entry.id));
+    params.set('from', 'log-detail');
+    if (logDetailReturnSkiId) {
+      params.set('skiId', logDetailReturnSkiId);
+    }
+    if (logDetailReturnFrom === 'wax-status') {
+      params.set('detailFrom', 'wax-status');
+    }
+    editBtn.setAttribute('href', `new-log-entry.html?${params.toString()}`);
   }
 }
 
@@ -404,9 +413,23 @@ export function initLogDetailPage() {
   try {
     const params = new URLSearchParams(window.location.search);
     entryId = params.get('id') || params.get('entryId') || '';
+    logDetailReturnSkiId =
+      params.get('from') === 'ski-detail' ? params.get('skiId') || '' : '';
+    logDetailReturnFrom = params.get('detailFrom') || '';
+    if (logDetailReturnSkiId) {
+      const detailParams = new URLSearchParams();
+      detailParams.set('skiId', logDetailReturnSkiId);
+      if (logDetailReturnFrom === 'wax-status') {
+        detailParams.set('from', 'wax-status');
+      }
+      logDetailBackHref = `ski-detail.html?${detailParams.toString()}`;
+    }
   } catch {
     // Ignore URL parsing errors
   }
+
+  const backLink = $('logDetailBackLink');
+  if (backLink) backLink.setAttribute('href', logDetailBackHref);
 
   renderLogDetail(entryId);
 
@@ -416,7 +439,7 @@ export function initLogDetailPage() {
       if (!activeEntryId) return;
       if (confirm(t('logbook.confirmDelete'))) {
         deleteLogEntry(activeEntryId);
-        window.location.href = 'logbook.html';
+        window.location.href = logDetailBackHref;
       }
     });
   }

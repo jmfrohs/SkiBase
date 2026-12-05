@@ -29,7 +29,7 @@ SOFTWARE.
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     name="viewport" />
-  <title data-i18n="newSki.pageTitle">SkiBase</title>
+  <title id="newSkiDocumentTitle" data-i18n="newSki.pageTitle">SkiBase</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -86,12 +86,14 @@ SOFTWARE.
       <header class="px-6 pt-2 pb-4 shrink-0">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-4">
-            <a href="index.html" class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all"
+            <a id="newSkiBackLink" href="index.html"
+              class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all"
               title="Zurück" data-i18n-title="common.back" data-i18n-aria-label="common.back">
               <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
             </a>
             <div class="space-y-0.5">
-              <h1 class="text-2xl font-bold tracking-tight text-off-white" data-i18n="newSki.title">
+              <h1 id="newSkiPageHeading" class="text-2xl font-bold tracking-tight text-off-white"
+                data-i18n="newSki.title">
                 Neuen Ski hinzufügen
               </h1>
             </div>
@@ -299,7 +301,7 @@ SOFTWARE.
           <div class="pt-2 space-y-3">
             <button type="submit"
               class="w-full py-4 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all shadow-lg shadow-primary/25 flex items-center justify-center gap-2 text-sm">
-              <span data-i18n="newSki.saveSki">Ski speichern</span>
+              <span id="newSkiSubmitLabel" data-i18n="newSki.saveSki">Ski speichern</span>
             </button>
           </div>
         </form>

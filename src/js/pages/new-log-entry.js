@@ -771,7 +771,16 @@ export function initNewLogEntryPage() {
     }
     backHref = `ski-detail.html?${detailParams.toString()}`;
   } else if (fromPage === 'log-detail' && editId) {
-    backHref = `log-detail.html?id=${encodeURIComponent(editId)}`;
+    const detailParams = new URLSearchParams();
+    detailParams.set('id', editId);
+    if (initialSkiId) {
+      detailParams.set('from', 'ski-detail');
+      detailParams.set('skiId', initialSkiId);
+    }
+    if (detailFrom === 'wax-status') {
+      detailParams.set('detailFrom', 'wax-status');
+    }
+    backHref = `log-detail.html?${detailParams.toString()}`;
   } else {
     backHref = 'logbook.html';
   }
