@@ -49,6 +49,14 @@ export const translations = {
     "menu.title": "Menü",
     "menu.generalSettings": "Allgemeine Einstellungen",
 
+    "about.pageTitle": "SkiBase - Über & Rechtliches",
+    "about.title": "Über & Rechtliches",
+    "about.developers": "Entwickler",
+    "about.privacy": "Datenschutzerklärung",
+    "about.privacyPlaceholder": "Die Datenschutzerklärung wird hier später ergänzt.",
+    "about.acknowledgements": "Danksagung",
+    "about.acknowledgementsPlaceholder": "Die Danksagung wird hier später ergänzt.",
+
     "settings.title": "Einstellungen",
     "settings.general": "Allgemein",
     "settings.language": "Sprache",
@@ -626,6 +634,14 @@ export const translations = {
 
     "menu.title": "Menu",
     "menu.generalSettings": "General settings",
+
+    "about.pageTitle": "SkiBase - About & Legal",
+    "about.title": "About & Legal",
+    "about.developers": "Developers",
+    "about.privacy": "Privacy Policy",
+    "about.privacyPlaceholder": "The privacy policy will be added here later.",
+    "about.acknowledgements": "Acknowledgements",
+    "about.acknowledgementsPlaceholder": "The acknowledgements will be added here later.",
 
     "settings.title": "Settings",
     "settings.general": "General",
