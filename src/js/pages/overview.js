@@ -37,13 +37,10 @@ import {
 import { openFeatureNotice } from '../utils/notices.js';
 import { t } from '../lang/lang.js';
 import { escapeHtml } from '../utils/dom.js';
-
-const STANDARD_GRINDS = [
-  { value: 'C1-1', i18nKey: 'grind.c1_1' },
-  { value: 'UN1', i18nKey: 'grind.un1' },
-  { value: 'K2', i18nKey: 'grind.k2' },
-  { value: 'AM6', i18nKey: 'grind.am6' },
-];
+import {
+  STANDARD_GRINDS,
+  getCustomGrinds,
+} from '../data/ski-configuration-storage.js';
 
 let isEditMode = false;
 let isMenuOpen = false;
@@ -174,6 +171,17 @@ function getAvailableGrinds(skis) {
       label: t(g.i18nKey),
     });
   });
+  try {
+    getCustomGrinds().forEach((grind) => {
+      grindMap.set(grind.name.toLowerCase(), {
+        key: grind.name.toLowerCase(),
+        code: grind.name,
+        label: grind.name,
+      });
+    });
+  } catch (error) {
+    console.error('Eigene Schliffe konnten nicht geladen werden:', error);
+  }
   skis.forEach((ski) => {
     const rawGrind = String(ski?.grind || '').trim();
     if (rawGrind && !grindMap.has(rawGrind.toLowerCase())) {

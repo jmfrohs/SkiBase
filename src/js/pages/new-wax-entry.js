@@ -44,6 +44,7 @@ import {
 import { escapeHtml } from '../utils/dom.js';
 import { normalizeHexColor } from '../utils/colors.js';
 import { t } from '../lang/lang.js';
+import { getCustomHandStructures } from '../data/ski-configuration-storage.js';
 
 const GRIND_I18N_KEYS = {
   'C1-1': 'grind.c1_1',
@@ -700,6 +701,18 @@ function populateHandStructureSelect(preserveSelection = true) {
     });
     html += '</optgroup>';
   });
+  try {
+    const customStructures = getCustomHandStructures();
+    if (customStructures.length) {
+      html += `<optgroup label="${escapeHtml(t('skiConfiguration.customEntries'))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+      customStructures.forEach((item) => {
+        html += `<option value="${escapeHtml(item.name)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(item.name)}</option>`;
+      });
+      html += '</optgroup>';
+    }
+  } catch (error) {
+    console.error('Eigene Handstrukturen konnten nicht geladen werden:', error);
+  }
   html += `<option value="${CUSTOM_OPTION_VALUE}" class="bg-card-dark">${escapeHtml(t('waxPicker.handStructureCustomOption'))}</option>`;
 
   selectEl.innerHTML = html;

@@ -1391,6 +1391,7 @@ export function getHandStructureById(id) {
  */
 export const BASE_CLEANING_CATALOG = [
   { id: 'done', i18nKey: 'waxPrep.bcDone' },
+  { id: 'flour-cleaner', i18nKey: 'waxPrep.bcFlourCleaner' },
   { id: 'glide-cleaner', i18nKey: 'waxPrep.bcGlideCleaner' },
   { id: 'hot-scrape', i18nKey: 'waxPrep.bcHotScrape' },
   { id: 'base-prep', i18nKey: 'waxPrep.bcBasePrep' },

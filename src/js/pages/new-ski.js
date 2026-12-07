@@ -34,6 +34,10 @@ import {
 } from '../components/color-picker.js';
 import { t } from '../lang/lang.js';
 import { escapeHtml } from '../utils/dom.js';
+import {
+  STANDARD_GRINDS,
+  getCustomGrinds,
+} from '../data/ski-configuration-storage.js';
 
 function buildSkiDetailUrl(skiId, fromPage) {
   const params = new URLSearchParams({ skiId: String(skiId) });
@@ -102,7 +106,15 @@ function populateEditForm(ski) {
   };
   Object.entries(values).forEach(([id, value]) => {
     const field = document.getElementById(id);
-    if (field) field.value = value;
+    if (!field) return;
+    if (
+      id === 'skiGrind' &&
+      value &&
+      ![...field.options].some((option) => option.value === value)
+    ) {
+      field.add(new Option(value, value));
+    }
+    field.value = value;
   });
 }
 
@@ -147,6 +159,40 @@ function handleModelSelection(selectedModel) {
     if (customModelContainer) customModelContainer.classList.add('hidden');
     if (customModelInput) customModelInput.required = false;
   }
+}
+
+function populateGrindSelect(preserveSelection = true) {
+  const select = document.getElementById('skiGrind');
+  if (!select) return;
+
+  const previousValue = preserveSelection ? select.value : '';
+  let html = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t('newSki.grindPlaceholder'))}</option>`;
+
+  STANDARD_GRINDS.forEach((grind) => {
+    html += `<option value="${escapeHtml(grind.value)}" class="bg-card-dark">${escapeHtml(t(grind.i18nKey))}</option>`;
+  });
+
+  try {
+    const customGrinds = getCustomGrinds();
+    if (customGrinds.length) {
+      html += `<optgroup label="${escapeHtml(t('skiConfiguration.customEntries'))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+      customGrinds.forEach((grind) => {
+        html += `<option value="${escapeHtml(grind.name)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(grind.name)}</option>`;
+      });
+      html += '</optgroup>';
+    }
+  } catch (error) {
+    console.error('Eigene Schliffe konnten nicht geladen werden:', error);
+  }
+
+  select.innerHTML = html;
+  if (
+    previousValue &&
+    ![...select.options].some((option) => option.value === previousValue)
+  ) {
+    select.add(new Option(previousValue, previousValue));
+  }
+  if (previousValue) select.value = previousValue;
 }
 
 /**
@@ -493,6 +539,7 @@ export function initNewSkiPage() {
   const { ski: editingSki, fromPage } = getEditContext();
   initBrandAndModelSelectors();
   updateModelsAndState();
+  populateGrindSelect(false);
   populateEditForm(editingSki);
   initColorPicker(editingSki?.color || '');
   initEditMode(editingSki, fromPage);
@@ -500,5 +547,6 @@ export function initNewSkiPage() {
 
   window.addEventListener('skibase:languagechange', () => {
     updateModelsAndState({ preserveSelection: true });
+    populateGrindSelect(true);
   });
 }

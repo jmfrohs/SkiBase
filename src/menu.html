@@ -1,7 +1,7 @@
 <!--
 MIT License
 
-Copyright (c) 2026 jmfrohs
+Copyright (c) 2026 jmfrohs & lBader44
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -104,7 +104,7 @@ SOFTWARE.
             Konto
           </h2>
           <div class="bg-card-dark rounded-2xl border border-subtle overflow-hidden">
-            <button type="button" data-feature="Profil"
+            <a href="profile.html"
               class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-14 h-14 rounded-full bg-card-dark border border-subtle flex items-center justify-center">
@@ -116,7 +116,7 @@ SOFTWARE.
                 </span>
               </span>
               <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
-            </button>
+            </a>
           </div>
         </section>
 
@@ -143,6 +143,17 @@ SOFTWARE.
                   <span class="material-symbols-outlined text-fuchsia-400 text-xl">palette</span>
                 </span>
                 <span class="text-off-white font-medium" data-i18n="guiSettings.title">Benutzeroberfläche</span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+
+            <a href="ski-configuration.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-sky-400 text-xl">tune</span>
+                </span>
+                <span class="text-off-white font-medium" data-i18n="skiConfiguration.title">Schliffe &amp; Strukturen</span>
               </span>
               <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
             </a>
@@ -190,24 +201,6 @@ SOFTWARE.
       </a>
     </nav>
   </div>
-
-  <script type="module">
-    import { openFeatureNotice } from './js/utils/notices.js';
-
-    document.querySelectorAll('[data-feature]').forEach((button) => {
-      button.addEventListener('click', () => openFeatureNotice(button.dataset.feature));
-    });
-
-    document
-      .getElementById('menu-edit-toggle-btn')
-      .addEventListener('click', () => openFeatureNotice('Bearbeiten'));
-  </script>
 </body>
 
 </html>
-
-
-
-
-
-

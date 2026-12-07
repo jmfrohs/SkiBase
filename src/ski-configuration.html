@@ -1,0 +1,148 @@
+<!--
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title data-i18n="skiConfiguration.title">Schliffe &amp; Strukturen</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#12161a" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+    rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <script src="js/theme.js"></script>
+  <script src="js/config/tailwind.config.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: "FILL" 1;
+    }
+  </style>
+</head>
+
+<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+  <div id="app-container"
+    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+      <header class="px-6 pt-2 pb-4 shrink-0">
+        <div class="flex items-center gap-4 min-w-0">
+          <a href="menu.html"
+            class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+            data-i18n-title="common.back" data-i18n-aria-label="common.back">
+            <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
+          </a>
+          <div class="space-y-0.5 min-w-0">
+            <h1 class="text-2xl font-bold tracking-tight text-off-white truncate" data-i18n="skiConfiguration.title">
+              Schliffe &amp; Strukturen
+            </h1>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-y-auto px-6 py-2 pb-6 no-scrollbar space-y-6">
+        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+          aria-labelledby="grinds-heading">
+          <h2 id="grinds-heading" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+            data-i18n="skiConfiguration.customEntries">
+            Eigene Einträge
+          </h2>
+          <div>
+            <label for="grindInput" class="text-sm font-semibold text-off-white" data-i18n="skiConfiguration.grinds">
+              Eigene Schliffe
+            </label>
+            <p class="text-sm text-light-blue-info font-medium" data-i18n="skiConfiguration.grindsHint">
+              Für neue und bestehende Ski
+            </p>
+          </div>
+          <form id="grindForm" class="flex flex-col gap-2 sm:flex-row">
+            <input id="grindInput" type="text" required maxlength="80" autocomplete="off" placeholder="z. B. V3 / Fein"
+              data-i18n-placeholder="skiConfiguration.grindPlaceholder"
+              class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+            <button type="submit" data-config-submit
+              class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-[19px]">add</span>
+              <span data-i18n="skiConfiguration.add">Hinzufügen</span>
+            </button>
+          </form>
+          <ul id="customGrindsList" class="space-y-2"></ul>
+        </section>
+
+        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+          aria-labelledby="hand-structures-heading">
+          <h2 id="hand-structures-heading" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+            data-i18n="skiConfiguration.customEntries">
+            Eigene Einträge
+          </h2>
+          <div>
+            <label for="handStructureInput" class="text-sm font-semibold text-off-white"
+              data-i18n="skiConfiguration.handStructures">
+              Eigene Handstrukturen
+            </label>
+            <p class="text-sm text-light-blue-info font-medium" data-i18n="skiConfiguration.handStructuresHint">
+              Für den Wachs-Eintrag
+            </p>
+          </div>
+          <form id="handStructureForm" class="flex flex-col gap-2 sm:flex-row">
+            <input id="handStructureInput" type="text" required maxlength="80" autocomplete="off"
+              placeholder="z. B. 1,0 mm Linear + V-Struktur"
+              data-i18n-placeholder="skiConfiguration.handStructurePlaceholder"
+              class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+            <button type="submit" data-config-submit
+              class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-[19px]">add</span>
+              <span data-i18n="skiConfiguration.add">Hinzufügen</span>
+            </button>
+          </form>
+          <ul id="customHandStructuresList" class="space-y-2"></ul>
+        </section>
+
+        <p id="configurationStatus" class="min-h-5 text-center text-xs font-semibold" role="status" aria-live="polite">
+        </p>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="js/lang/lang.js"></script>
+  <script type="module" src="js/pages/ski-configuration.js"></script>
+</body>
+
+</html>
