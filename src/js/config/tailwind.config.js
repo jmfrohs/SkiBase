@@ -22,25 +22,23 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-tailwind.config = {
+module.exports = {
+  content: ["./src/**/*.{html,js}"],
+  plugins: [require("@tailwindcss/forms")],
   theme: {
     extend: {
       colors: {
-        'deep-charcoal': 'rgb(var(--theme-background) / <alpha-value>)',
-        'card-dark': 'rgb(var(--theme-card) / <alpha-value>)',
-        'card-dark-secondary': 'rgb(var(--theme-card-secondary) / <alpha-value>)',
-        subtle: 'rgb(var(--theme-text) / 0.08)',
-        'off-white': 'rgb(var(--theme-text) / <alpha-value>)',
-        'light-blue-info': 'rgb(var(--theme-info) / <alpha-value>)',
-        primary: '#2563eb',
+        "deep-charcoal": "rgb(var(--theme-background) / <alpha-value>)",
+        "card-dark": "rgb(var(--theme-card) / <alpha-value>)",
+        "card-dark-secondary":
+          "rgb(var(--theme-card-secondary) / <alpha-value>)",
+        subtle: "rgb(var(--theme-text) / 0.08)",
+        "off-white": "rgb(var(--theme-text) / <alpha-value>)",
+        "light-blue-info": "rgb(var(--theme-info) / <alpha-value>)",
+        primary: "#2563eb",
       },
       fontFamily: {
-        sans: [
-          'Inter',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'sans-serif',
-        ],
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
     },
   },

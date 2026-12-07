@@ -22,32 +22,50 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const { Server } = require('socket.io');
+const { Server } = require("socket.io");
 
 let io;
 
 function initSocket(server) {
   io = new Server(server, {
-    cors: { origin: "*", methods: ["GET", "POST"], credentials: false },
-    transports: ['websocket', 'polling'],
+    cors: {
+      origin: true,
+      methods: ["GET", "POST"],
+      credentials: false,
+    },
+    allowRequest: (request, callback) => {
+      const origin = request.headers.origin;
+      if (!origin) return callback(null, true);
+      try {
+        const expectedOrigin = process.env.APP_ORIGIN
+          ? new URL(process.env.APP_ORIGIN).origin
+          : `http://${request.headers.host}`;
+        callback(null, new URL(origin).origin === expectedOrigin);
+      } catch {
+        callback(null, false);
+      }
+    },
+    transports: ["websocket", "polling"],
     pingInterval: 25000,
     pingTimeout: 60000,
   });
 
-  io.on('connection', (socket) => {
+  io.on("connection", (socket) => {
     console.log(`  [SOCKET] Connected: ${socket.id.substring(0, 8)}...`);
 
-    socket.on('join_room', (roomId) => {
+    socket.on("join_room", (roomId) => {
       socket.join(`room_${roomId}`);
       const size = io.sockets.adapter.rooms.get(`room_${roomId}`)?.size || 0;
-      console.log(`  [SOCKET] ${socket.id.substring(0, 8)}... joined room_${roomId} (${size} clients)`);
+      console.log(
+        `  [SOCKET] ${socket.id.substring(0, 8)}... joined room_${roomId} (${size} clients)`,
+      );
     });
 
-    socket.on('leave_room', (roomId) => {
+    socket.on("leave_room", (roomId) => {
       socket.leave(`room_${roomId}`);
     });
 
-    socket.on('disconnect', () => {
+    socket.on("disconnect", () => {
       console.log(`  [SOCKET] Disconnected: ${socket.id.substring(0, 8)}...`);
     });
   });
@@ -55,7 +73,9 @@ function initSocket(server) {
   return io;
 }
 
-function getIo() { return io; }
+function getIo() {
+  return io;
+}
 
 function broadcastToRoom(roomId, event, data) {
   if (io) io.to(`room_${roomId}`).emit(event, data);

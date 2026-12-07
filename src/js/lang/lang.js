@@ -72,15 +72,26 @@ export const translations = {
       "Die gespeicherten Einträge konnten nicht geladen werden.",
     "skiConfiguration.saveError":
       "Der Eintrag konnte nicht gespeichert werden.",
-    "skiConfiguration.deleteError":
-      "Der Eintrag konnte nicht gelöscht werden.",
+    "skiConfiguration.deleteError": "Der Eintrag konnte nicht gelöscht werden.",
     "skiConfiguration.deleteConfirm":
       "Möchtest du diesen eigenen Eintrag wirklich löschen?",
 
     "profile.pageTitle": "SkiBase - Profil",
     "profile.title": "Profil",
     "profile.account": "Dein Konto",
-    "profile.subtitle": "Persönliche Angaben verwalten",
+    "profile.subtitle": "Konto verwalten",
+    "profile.editAvatar": "Profilbild bearbeiten",
+    "profile.editAvatarShort": "Bearbeiten",
+    "profile.chooseAvatar": "Bild auswählen",
+    "profile.avatarHint": "JPG, PNG oder WebP bis 10 MB",
+    "profile.saveAvatar": "Speichern",
+    "profile.removeAvatar": "Entfernen",
+    "profile.avatarSaved": "Profilbild gespeichert.",
+    "profile.avatarRemoved": "Profilbild entfernt.",
+    "profile.avatarTypeError": "Bitte wähle ein JPG-, PNG- oder WebP-Bild aus.",
+    "profile.avatarSizeError": "Das Bild darf höchstens 10 MB groß sein.",
+    "profile.avatarInvalid":
+      "Das ausgewählte Bild konnte nicht gelesen werden.",
     "profile.details": "Persönliche Daten",
     "profile.firstName": "Vorname",
     "profile.firstNamePlaceholder": "Vorname",
@@ -93,7 +104,7 @@ export const translations = {
     "profile.showPassword": "Passwort anzeigen",
     "profile.hidePassword": "Passwort ausblenden",
     "profile.passwordHint":
-      "Das Passwort wird erst mit dem späteren Login-System gespeichert.",
+      "Leer lassen, um das bisherige Passwort beizubehalten.",
     "profile.save": "Änderungen speichern",
     "profile.saved": "Profildaten gespeichert.",
     "profile.saveError": "Die Profildaten konnten nicht gespeichert werden.",
@@ -104,16 +115,16 @@ export const translations = {
     "profile.subscriptionSoon": "Abos werden später aktiviert",
     "profile.accountActions": "Kontoaktionen",
     "profile.accountActionsHint":
-      "Diese Aktionen wirken nur auf die lokal gespeicherten Profildaten.",
+      "Sichere Abmeldung oder dauerhafte Änderung deines Kontos.",
     "profile.resetAccount": "Konto zurücksetzen",
     "profile.resetConfirm":
-      "Möchtest du die lokal gespeicherten Kontodaten wirklich zurücksetzen?",
+      "Möchtest du Vorname und Nachname wirklich zurücksetzen?",
     "profile.resetComplete": "Kontodaten wurden zurückgesetzt.",
     "profile.resetError": "Die Kontodaten konnten nicht zurückgesetzt werden.",
     "profile.deleteAccount": "Account löschen",
     "profile.deleteConfirm":
-      "Möchtest du das lokal gespeicherte Konto wirklich löschen?",
-    "profile.deleteComplete": "Lokales Konto wurde gelöscht.",
+      "Möchtest du dein Konto und alle gespeicherten Kontodaten wirklich löschen?",
+    "profile.deleteComplete": "Das Konto wurde gelöscht.",
     "profile.deleteError": "Das Konto konnte nicht gelöscht werden.",
 
     "about.pageTitle": "SkiBase - Über & Rechtliches",
@@ -723,8 +734,7 @@ export const translations = {
     "skiConfiguration.saved": "Entries saved.",
     "skiConfiguration.deleted": "Entry deleted.",
     "skiConfiguration.duplicate": "This entry already exists.",
-    "skiConfiguration.loadError":
-      "The saved entries could not be loaded.",
+    "skiConfiguration.loadError": "The saved entries could not be loaded.",
     "skiConfiguration.saveError": "The entry could not be saved.",
     "skiConfiguration.deleteError": "The entry could not be deleted.",
     "skiConfiguration.deleteConfirm":
@@ -733,7 +743,18 @@ export const translations = {
     "profile.pageTitle": "SkiBase - Profile",
     "profile.title": "Profile",
     "profile.account": "Your account",
-    "profile.subtitle": "Manage your personal details",
+    "profile.subtitle": "Manage profile",
+    "profile.editAvatar": "Edit profile picture",
+    "profile.editAvatarShort": "Edit",
+    "profile.chooseAvatar": "Choose image",
+    "profile.avatarHint": "JPG, PNG or WebP up to 10 MB",
+    "profile.saveAvatar": "Save",
+    "profile.removeAvatar": "Remove",
+    "profile.avatarSaved": "Profile picture saved.",
+    "profile.avatarRemoved": "Profile picture removed.",
+    "profile.avatarTypeError": "Please choose a JPG, PNG or WebP image.",
+    "profile.avatarSizeError": "The image may not be larger than 10 MB.",
+    "profile.avatarInvalid": "The selected image could not be read.",
     "profile.details": "Personal details",
     "profile.firstName": "First name",
     "profile.firstNamePlaceholder": "First name",
@@ -745,8 +766,7 @@ export const translations = {
     "profile.passwordPlaceholder": "New password",
     "profile.showPassword": "Show password",
     "profile.hidePassword": "Hide password",
-    "profile.passwordHint":
-      "The password will only be stored once the login system is added.",
+    "profile.passwordHint": "Leave this blank to keep the current password.",
     "profile.save": "Save changes",
     "profile.saved": "Profile details saved.",
     "profile.saveError": "The profile details could not be saved.",
@@ -757,16 +777,16 @@ export const translations = {
     "profile.subscriptionSoon": "Subscriptions will be enabled later",
     "profile.accountActions": "Account actions",
     "profile.accountActionsHint":
-      "These actions only affect locally stored profile details.",
+      "Sign out securely or permanently change your account.",
     "profile.resetAccount": "Reset account",
     "profile.resetConfirm":
-      "Are you sure you want to reset the locally stored account details?",
+      "Are you sure you want to reset your first and last name?",
     "profile.resetComplete": "Account details were reset.",
     "profile.resetError": "The account details could not be reset.",
     "profile.deleteAccount": "Delete account",
     "profile.deleteConfirm":
-      "Are you sure you want to delete the locally stored account?",
-    "profile.deleteComplete": "Local account was deleted.",
+      "Are you sure you want to permanently delete your account and account data?",
+    "profile.deleteComplete": "The account was deleted.",
     "profile.deleteError": "The account could not be deleted.",
 
     "about.pageTitle": "SkiBase - About & Legal",

@@ -5,4 +5,5 @@ coverage/
 *.log
 server/.env
 server/node_modules/
+server/data/
 tests-outputs/

@@ -39,7 +39,7 @@ SOFTWARE.
     />
     <meta name="theme-color" content="#12161a" />
 
-    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+    <link rel="stylesheet" href="css/tailwind.css" />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
       rel="stylesheet"
@@ -50,7 +50,6 @@ SOFTWARE.
     />
     <link rel="stylesheet" href="css/theme.css" />
     <script src="js/theme.js"></script>
-    <script src="js/config/tailwind.config.js"></script>
   </head>
 
   <body
@@ -86,13 +85,29 @@ SOFTWARE.
           class="flex-1 overflow-y-auto px-6 py-2 pb-8 no-scrollbar space-y-6"
         >
           <div class="flex items-center gap-4 px-1">
-            <div
-              class="w-16 h-16 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0"
+            <button
+              id="editProfileAvatar"
+              type="button"
+              class="relative w-16 h-16 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0 overflow-hidden group"
+              data-i18n-title="profile.editAvatar"
+              data-i18n-aria-label="profile.editAvatar"
             >
-              <span class="material-symbols-outlined text-primary text-4xl"
+              <img
+                id="profileAvatar"
+                class="absolute inset-0 w-full h-full object-cover hidden"
+                alt=""
+              />
+              <span
+                id="profileAvatarFallback"
+                class="material-symbols-outlined text-primary text-4xl"
                 >account_circle</span
               >
-            </div>
+              <span
+                class="absolute inset-x-0 bottom-0 py-0.5 bg-black/60 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity"
+                data-i18n="profile.editAvatarShort"
+                >Bearbeiten</span
+              >
+            </button>
             <div class="min-w-0">
               <p
                 id="profilePreviewName"
@@ -195,10 +210,11 @@ SOFTWARE.
                   name="password"
                   type="password"
                   autocomplete="new-password"
+                  minlength="10"
                   maxlength="128"
                   class="w-full rounded-2xl bg-off-white/10 border border-subtle pl-4 pr-12 py-3 text-sm text-off-white placeholder:text-off-white/30 focus:border-primary focus:ring-primary"
                   data-i18n-placeholder="profile.passwordPlaceholder"
-                  placeholder="Neues Passwort"
+                  placeholder="Neues Passwort (optional)"
                 />
                 <button
                   id="togglePassword"
@@ -218,8 +234,7 @@ SOFTWARE.
                 class="text-xs leading-relaxed text-off-white/45"
                 data-i18n="profile.passwordHint"
               >
-                Das Passwort wird erst mit dem späteren Login-System
-                gespeichert.
+                Leer lassen, um das bisherige Passwort beizubehalten.
               </p>
             </div>
 
@@ -237,6 +252,35 @@ SOFTWARE.
               aria-live="polite"
             ></p>
           </form>
+
+          <section
+            class="bg-card-dark rounded-[28px] border border-subtle p-5 shadow-xl"
+          >
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <h2
+                  class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                >
+                  Sicheres Anmelden
+                </h2>
+                <p id="passkeyStatus" class="mt-1 text-sm text-off-white/50">
+                  Face ID oder Passkey für dieses Konto einrichten.
+                </p>
+              </div>
+              <span
+                class="w-11 h-11 rounded-2xl bg-primary/10 grid place-items-center shrink-0"
+              >
+                <span class="material-symbols-outlined text-primary">face</span>
+              </span>
+            </div>
+            <button
+              id="setupPasskey"
+              type="button"
+              class="mt-4 w-full rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm font-semibold text-light-blue-info hover:bg-primary/10 transition-colors"
+            >
+              Face ID / Passkey einrichten
+            </button>
+          </section>
 
           <section
             class="bg-card-dark rounded-[28px] border border-subtle overflow-hidden shadow-xl"
@@ -298,10 +342,17 @@ SOFTWARE.
                   class="mt-1 text-sm text-off-white/50"
                   data-i18n="profile.accountActionsHint"
                 >
-                  Diese Aktionen wirken nur auf die lokal gespeicherten
-                  Profildaten.
+                  Sichere Abmeldung oder dauerhafte Änderung deines Kontos.
                 </p>
               </div>
+              <button
+                id="logoutProfile"
+                type="button"
+                class="w-full flex items-center justify-between rounded-2xl border border-subtle bg-off-white/5 px-4 py-3 text-left text-sm font-semibold text-off-white hover:bg-off-white/10 transition-colors"
+              >
+                <span>Abmelden</span>
+                <span class="material-symbols-outlined text-xl">logout</span>
+              </button>
               <button
                 id="resetProfile"
                 type="button"
@@ -327,6 +378,88 @@ SOFTWARE.
         </main>
       </div>
     </div>
+
+    <dialog
+      id="avatarEditor"
+      class="w-[calc(100%-3rem)] max-w-sm rounded-[28px] border border-subtle bg-card-dark p-0 text-off-white shadow-2xl backdrop:bg-black/70"
+    >
+      <div class="p-6 space-y-5">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="text-lg font-bold" data-i18n="profile.editAvatar">
+            Profilbild bearbeiten
+          </h2>
+          <button
+            id="closeAvatarEditor"
+            type="button"
+            class="w-9 h-9 rounded-full bg-off-white/5 grid place-items-center text-off-white/60 hover:text-off-white"
+            data-i18n-aria-label="common.close"
+          >
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <div
+          class="mx-auto w-36 h-36 rounded-full overflow-hidden bg-primary/15 border border-primary/30 relative grid place-items-center"
+        >
+          <img
+            id="avatarEditorPreview"
+            class="absolute inset-0 w-full h-full object-cover hidden"
+            alt=""
+          />
+          <span
+            id="avatarEditorFallback"
+            class="material-symbols-outlined text-primary text-7xl"
+            >account_circle</span
+          >
+        </div>
+
+        <input
+          id="avatarFile"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          class="hidden"
+        />
+        <button
+          id="chooseAvatar"
+          type="button"
+          class="w-full rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3 text-sm font-bold text-light-blue-info"
+          data-i18n="profile.chooseAvatar"
+        >
+          Bild auswählen
+        </button>
+        <p
+          class="text-center text-xs text-off-white/45"
+          data-i18n="profile.avatarHint"
+        >
+          JPG, PNG oder WebP bis 10 MB
+        </p>
+        <p
+          id="avatarStatus"
+          class="min-h-5 text-center text-xs text-red-300"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            id="removeAvatar"
+            type="button"
+            class="rounded-2xl border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm font-semibold text-red-300 disabled:opacity-40"
+            data-i18n="profile.removeAvatar"
+          >
+            Entfernen
+          </button>
+          <button
+            id="saveAvatar"
+            type="button"
+            class="rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+            data-i18n="profile.saveAvatar"
+            disabled
+          >
+            Speichern
+          </button>
+        </div>
+      </div>
+    </dialog>
 
     <script type="module" src="js/lang/lang.js"></script>
     <script type="module" src="js/pages/profile.js"></script>

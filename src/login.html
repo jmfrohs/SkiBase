@@ -1,0 +1,252 @@
+<!doctype html>
+<html class="dark" lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <meta
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      name="viewport"
+    />
+    <title>SkiBase – Anmeldung</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#12161a" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+  </head>
+  <body class="min-h-screen bg-zinc-950 text-off-white font-sans antialiased">
+    <div
+      class="min-h-screen w-full max-w-[430px] mx-auto bg-deep-charcoal flex flex-col shadow-2xl md:my-5 md:min-h-[calc(100vh-2.5rem)] md:rounded-[55px] md:border-[8px] md:border-zinc-800 overflow-hidden"
+    >
+      <main
+        class="flex-1 px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-8 flex flex-col"
+      >
+        <header class="text-center">
+          <img
+            src="assets/logo.jpg"
+            alt="SkiBase"
+            class="mx-auto h-24 w-24 rounded-[28px] object-cover border border-white/10 shadow-2xl shadow-primary/10"
+          />
+          <p
+            class="mt-4 text-xs font-semibold uppercase tracking-[0.22em] text-light-blue-info"
+          >
+            SkiBase · Version 0.1.0
+          </p>
+          <p class="mt-1 text-xs text-off-white/40">
+            Entwickelt von jmfrohs &amp; lBader44
+          </p>
+        </header>
+
+        <section class="mt-8">
+          <div
+            class="grid grid-cols-2 rounded-2xl bg-card-dark-secondary p-1 border border-subtle"
+          >
+            <button
+              id="loginMode"
+              type="button"
+              class="rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white transition-colors"
+              aria-selected="true"
+            >
+              Anmelden
+            </button>
+            <button
+              id="registerMode"
+              type="button"
+              class="rounded-xl px-3 py-2.5 text-sm font-semibold text-off-white/55 transition-colors"
+              aria-selected="false"
+            >
+              Registrieren
+            </button>
+          </div>
+
+          <form id="authForm" class="mt-6 space-y-4" novalidate>
+            <div class="space-y-2">
+              <label for="email" class="block text-sm font-semibold"
+                >E-Mail</label
+              >
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                inputmode="email"
+                maxlength="254"
+                required
+                placeholder="name@beispiel.de"
+                class="w-full rounded-2xl bg-card-dark border border-subtle px-4 py-3.5 text-base text-off-white placeholder:text-off-white/25 focus:border-primary focus:ring-primary"
+              />
+            </div>
+
+            <div class="space-y-2">
+              <label for="password" class="block text-sm font-semibold"
+                >Passwort</label
+              >
+              <div class="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  minlength="10"
+                  maxlength="128"
+                  required
+                  placeholder="Mindestens 10 Zeichen"
+                  class="w-full rounded-2xl bg-card-dark border border-subtle pl-4 pr-12 py-3.5 text-base text-off-white placeholder:text-off-white/25 focus:border-primary focus:ring-primary"
+                />
+                <button
+                  id="togglePassword"
+                  type="button"
+                  class="absolute inset-y-0 right-1 w-11 grid place-items-center text-off-white/45"
+                  aria-label="Passwort anzeigen"
+                >
+                  <span
+                    id="passwordIcon"
+                    class="material-symbols-outlined text-xl"
+                    >visibility</span
+                  >
+                </button>
+              </div>
+            </div>
+
+            <label
+              class="flex items-center justify-between gap-4 rounded-2xl bg-card-dark border border-subtle px-4 py-3"
+            >
+              <span>
+                <span class="block text-sm font-medium"
+                  >Angemeldet bleiben</span
+                >
+                <span class="mt-0.5 block text-xs text-off-white/40"
+                  >Für 30 Tage auf diesem Gerät</span
+                >
+              </span>
+              <span class="relative inline-flex items-center">
+                <input id="remember" type="checkbox" class="peer sr-only" />
+                <span
+                  class="h-7 w-12 rounded-full bg-zinc-700 transition peer-checked:bg-primary"
+                ></span>
+                <span
+                  class="absolute left-1 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"
+                ></span>
+              </span>
+            </label>
+
+            <label
+              id="passkeySetupOption"
+              class="hidden items-center justify-between gap-4 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3"
+            >
+              <span class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-primary">face</span>
+                <span>
+                  <span class="block text-sm font-medium"
+                    >Face ID / Passkey speichern</span
+                  >
+                  <span class="mt-0.5 block text-xs text-off-white/40"
+                    >Sicheres Anmelden ohne Passwort</span
+                  >
+                </span>
+              </span>
+              <input
+                id="setupPasskey"
+                type="checkbox"
+                checked
+                class="h-4 w-4 rounded border-subtle bg-card-dark text-primary focus:ring-primary"
+              />
+            </label>
+
+            <button
+              id="submitButton"
+              type="submit"
+              class="w-full rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-blue-500 active:scale-[0.99] transition-all disabled:opacity-50"
+            >
+              Anmelden
+            </button>
+            <p
+              id="authStatus"
+              class="min-h-5 text-center text-xs font-medium"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </form>
+
+          <button
+            id="passkeyLogin"
+            type="button"
+            class="mt-1 w-full flex items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm font-semibold text-light-blue-info hover:bg-primary/10 transition-colors"
+          >
+            <span class="material-symbols-outlined text-xl">face</span>
+            Mit Face ID oder Passkey anmelden
+          </button>
+        </section>
+
+        <div class="my-7 flex items-center gap-3">
+          <span class="h-px flex-1 bg-subtle"></span>
+          <span class="text-xs text-off-white/35">oder weiter mit</span>
+          <span class="h-px flex-1 bg-subtle"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <a
+            id="googleLogin"
+            href="/api/auth/google"
+            class="flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-100 transition-colors"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5">
+              <path
+                fill="#4285F4"
+                d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.92h5.38a4.6 4.6 0 0 1-2 3.02v2.54h3.24c1.9-1.75 2.98-4.33 2.98-7.41Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 22c2.7 0 4.97-.9 6.62-2.36l-3.24-2.54c-.9.6-2.05.96-3.38.96-2.61 0-4.82-1.76-5.61-4.12H3.04v2.62A10 10 0 0 0 12 22Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M6.39 13.94A6 6 0 0 1 6.08 12c0-.67.11-1.32.31-1.94V7.44H3.04A10 10 0 0 0 2 12c0 1.61.38 3.13 1.04 4.56l3.35-2.62Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.94c1.47 0 2.79.5 3.83 1.5l2.87-2.88A9.64 9.64 0 0 0 12 2a10 10 0 0 0-8.96 5.44l3.35 2.62C7.18 7.7 9.39 5.94 12 5.94Z"
+              />
+            </svg>
+            Google
+          </a>
+          <a
+            id="appleLogin"
+            href="/api/auth/apple"
+            class="flex items-center justify-center gap-2 rounded-2xl bg-black px-4 py-3 text-sm font-semibold text-white border border-white/15 hover:bg-zinc-900 transition-colors"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="h-5 w-5 fill-current"
+            >
+              <path
+                d="M17.05 12.54c.02-2.01 1.64-2.98 1.72-3.03a3.7 3.7 0 0 0-2.91-1.57c-1.22-.13-2.4.74-3.02.74-.63 0-1.58-.72-2.61-.7a3.84 3.84 0 0 0-3.24 1.98c-1.4 2.42-.36 5.98.98 7.94.67.95 1.44 2 2.45 1.96 1-.04 1.37-.63 2.58-.63 1.2 0 1.55.63 2.6.61 1.07-.02 1.74-.96 2.38-1.92a7.9 7.9 0 0 0 1.09-2.22 3.46 3.46 0 0 1-2.02-3.16Zm-1.97-5.91A3.5 3.5 0 0 0 15.9 4a3.6 3.6 0 0 0-2.36 1.25 3.36 3.36 0 0 0-.84 2.53 2.98 2.98 0 0 0 2.38-1.15Z"
+              />
+            </svg>
+            Apple
+          </a>
+        </div>
+
+        <p
+          class="mt-auto pt-8 text-center text-[11px] leading-relaxed text-off-white/35"
+        >
+          Kontodaten werden verschlüsselt auf dem SkiBase-Server gespeichert.
+        </p>
+      </main>
+    </div>
+    <script type="module" src="js/pages/login.js"></script>
+  </body>
+</html>

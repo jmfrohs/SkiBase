@@ -30,16 +30,7 @@ SOFTWARE.
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkiBase</title>
-  <script>
-    (function redirectLegacyWaxDetail() {
-      var params = new URLSearchParams(window.location.search);
-      if (!params.has('from')) {
-        params.set('from', 'wax-status');
-      }
-      var query = params.toString();
-      window.location.replace('ski-detail.html' + (query ? '?' + query : ''));
-    })();
-  </script>
+  <script src="js/pages/wax-detail-redirect.js"></script>
 </head>
 
 <body style="background:#12161a;color:#f4f7fa;font-family:sans-serif;padding:24px;">
