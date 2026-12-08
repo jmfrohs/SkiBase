@@ -1,0 +1,92 @@
+<!--
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html class="dark" lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SkiBase - Wachsbibliothek</title>
+    <meta name="theme-color" content="#12161a" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+  </head>
+  <body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+    <div class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+      <header class="px-5 pt-3 pb-4 shrink-0">
+        <div class="flex items-center gap-3">
+          <a href="menu.html" aria-label="Zurück zum Menü" class="w-10 h-10 rounded-full border border-subtle bg-card-dark flex items-center justify-center text-off-white/80">
+            <span class="material-symbols-outlined">arrow_back</span>
+          </a>
+          <div class="min-w-0 flex-1">
+            <h1 class="text-2xl font-bold tracking-tight">Wachsbibliothek</h1>
+            <p class="text-xs text-light-blue-info/70">Wähle zuerst die Wachse aus, die du besitzt.</p>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 min-h-0 overflow-y-auto px-5 pb-4 space-y-4">
+        <section class="space-y-3">
+          <label class="block relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-off-white/45">search</span>
+            <input id="waxSearch" type="search" placeholder="Wachs oder Marke suchen" class="w-full rounded-2xl bg-card-dark border border-subtle pl-10 pr-4 py-3 text-sm text-off-white placeholder:text-off-white/35 focus:outline-none focus:border-primary" />
+          </label>
+          <div class="grid grid-cols-3 gap-1 rounded-xl bg-card-dark p-1 border border-subtle" role="group" aria-label="Wachsart filtern">
+            <button type="button" data-filter="all" class="wax-filter rounded-lg px-2 py-2 text-xs font-semibold bg-primary text-white">Alle</button>
+            <button type="button" data-filter="glide" class="wax-filter rounded-lg px-2 py-2 text-xs font-semibold text-off-white/60">Gleitwachs</button>
+            <button type="button" data-filter="grip" class="wax-filter rounded-lg px-2 py-2 text-xs font-semibold text-off-white/60">Steigwachs</button>
+          </div>
+          <div id="brandFilters" class="grid grid-cols-3 gap-1 rounded-xl bg-card-dark p-1 border border-subtle" role="group" aria-label="Marke filtern">
+            <button type="button" data-brand="all" class="wax-brand-filter rounded-lg px-2 py-2 text-xs font-semibold bg-primary text-white">Alle</button>
+            <button type="button" data-brand="Swix" class="wax-brand-filter rounded-lg px-2 py-2 text-xs font-semibold text-off-white/60">Swix</button>
+            <button type="button" data-brand="Toko" class="wax-brand-filter rounded-lg px-2 py-2 text-xs font-semibold text-off-white/60">Toko</button>
+          </div>
+          <div id="seriesFilters" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Wachsserie filtern"></div>
+        </section>
+
+        <div class="flex items-center justify-between px-1 text-xs">
+          <span id="waxCount" class="text-off-white/55"></span>
+          <span class="text-light-blue-info/70">Serien gesammelt auswählen</span>
+        </div>
+        <section id="waxList" class="space-y-2" aria-live="polite"></section>
+      </main>
+
+      <footer class="shrink-0 border-t border-subtle bg-card-dark/95 backdrop-blur-md px-5 py-3 space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <p id="selectedCount" class="text-xs text-off-white/65"></p>
+          <button id="selectAllButton" type="button" class="text-xs font-semibold text-light-blue-info">Alle auswählen</button>
+        </div>
+        <button id="resetButton" type="button" class="w-full py-2 rounded-xl border border-subtle text-xs text-off-white/55 hover:text-off-white">Auswahl aufheben</button>
+      </footer>
+    </div>
+    <script type="module" src="js/pages/wax-library.js"></script>
+  </body>
+</html>

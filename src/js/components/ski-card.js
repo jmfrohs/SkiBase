@@ -25,6 +25,7 @@ SOFTWARE.
 import { escapeHtml } from '../utils/dom.js';
 import { normalizeHexColor } from '../utils/colors.js';
 import { t } from '../lang/lang.js';
+import { getWaxStateVisuals } from './wax-ski-card.js';
 
 /**
  * Parses a valid hex color into normalized hex and RGB string.
@@ -123,6 +124,7 @@ export function createSkiCard(ski, onSelect, options = {}) {
 
   const skiNumber = String(ski.serial || ski.number || '').trim();
   const athleteName = String(ski.athleteName || ski.athlete || '').trim();
+  const waxState = getWaxStateVisuals(ski.waxState || ski.state || 'none');
 
   const chevronStyle = parsedColor
     ? `style="color: rgba(${parsedColor.rgb}, 0.75);"`
@@ -167,6 +169,10 @@ export function createSkiCard(ski, onSelect, options = {}) {
         <p class="text-[14px] sm:text-[15px] font-semibold text-off-white/80 leading-snug truncate">
           ${escapeHtml(skiModelName || t('common.unknown'))}
         </p>
+        <span class="inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${waxState.badgeClass}">
+          <span class="material-symbols-outlined text-[13px]">${escapeHtml(waxState.icon)}</span>
+          <span class="truncate">${escapeHtml(waxState.label)}</span>
+        </span>
       </div>
 
       ${rightControlHtml}

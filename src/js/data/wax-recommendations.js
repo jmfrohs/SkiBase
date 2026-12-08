@@ -23,6 +23,7 @@ SOFTWARE.
 */
 
 import { WAX_CATALOG } from "./wax-catalog.js";
+import { getOwnedWaxIds } from "./wax-library-storage.js";
 
 export function parseWaxTemperatureRange(tempRange) {
   const values = String(tempRange || "")
@@ -47,6 +48,7 @@ export function getWaxRecommendations(
   snowTemperature,
   limit = 3,
   categories = ["glide"],
+  ownedWaxIds = getOwnedWaxIds(),
 ) {
   const temperature = Number(snowTemperature);
   if (
@@ -67,6 +69,7 @@ export function getWaxRecommendations(
     .filter(
       ({ wax, range }) =>
         categories.includes(wax.category) &&
+        (ownedWaxIds === null || ownedWaxIds.includes(wax.id)) &&
         range &&
         temperature >= range.min &&
         temperature <= range.max &&
@@ -85,20 +88,29 @@ export function getWaxRecommendations(
 
 export function getWaxRecommendationSets(
   snowTemperature,
-  { classic = false, preferredGripCategory = "grip", limit = 4 } = {},
+  {
+    classic = false,
+    preferredGripCategory = "grip",
+    limit = 4,
+    ownedWaxIds = getOwnedWaxIds(),
+  } = {},
 ) {
-  const glideWaxes = getWaxRecommendations(snowTemperature, limit, [
-    "glide",
-    "liquid",
-  ]);
+  const glideWaxes = getWaxRecommendations(
+    snowTemperature,
+    limit,
+    ["glide", "liquid"],
+    ownedWaxIds,
+  );
   if (!classic) {
     return { glideWaxes, gripWaxes: [] };
   }
 
-  const gripWaxes = getWaxRecommendations(snowTemperature, 50, [
-    "grip",
-    "klister",
-  ])
+  const gripWaxes = getWaxRecommendations(
+    snowTemperature,
+    50,
+    ["grip", "klister"],
+    ownedWaxIds,
+  )
     .sort(
       (a, b) =>
         Number(b.category === preferredGripCategory) -
