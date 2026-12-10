@@ -31,25 +31,53 @@ import {
   translateSnowType,
   translateTrackCondition,
 } from "./data/conditions-catalog.js";
-import { getWaxRecommendationSets } from "./data/wax-recommendations.js";
+import {
+  applyWeatherTrendToAirEstimate,
+  calculateRecentWeatherTrend,
+  getWaxRecommendationSets,
+  groupEquivalentWaxRecommendations,
+  parseWaxTemperatureRange,
+} from "./data/wax-recommendations.js";
 import { getStoredSkis } from "./data/ski-storage.js";
 import { escapeHtml } from "./utils/dom.js";
 
-const TRAIL_SEARCH_RADIUS_METERS = 15000;
 const DEFAULT_MAP_CENTER = [50.5, 10.5];
-const EUROPE_OVERPASS = "https://ovp.dresel.systems/api/interpreter";
-const GLOBAL_OVERPASS = "https://overpass.private.coffee/api/interpreter";
 
 let map;
-let trailLayer;
 let markerLayer;
 let selectedLocation = null;
-let trails = [];
-let selectedTrailIndex = -1;
 let weatherData = null;
 let weatherRequestId = 0;
+let automaticLocationRequested = false;
+let locationLoadingStartedAt = performance.now();
+let minimumLoaderTimer = 0;
+const MINIMUM_LOCATION_LOADER_MS = 1200;
 
 const $ = (id) => document.getElementById(id);
+
+function showLocationLoading() {
+  window.clearTimeout(minimumLoaderTimer);
+  locationLoadingStartedAt = performance.now();
+  const loader = $("locationLoader");
+  loader?.classList.remove("is-finished");
+  loader?.removeAttribute("aria-hidden");
+}
+
+function finishInitialLocationLoading() {
+  const loader = $("locationLoader");
+  if (!loader || loader.classList.contains("is-finished")) return;
+
+  const remainingTime = Math.max(
+    0,
+    MINIMUM_LOCATION_LOADER_MS -
+      (performance.now() - locationLoadingStartedAt),
+  );
+  window.clearTimeout(minimumLoaderTimer);
+  minimumLoaderTimer = window.setTimeout(() => {
+    loader.classList.add("is-finished");
+    loader.setAttribute("aria-hidden", "true");
+  }, remainingTime);
+}
 
 function fetchJson(url, options = {}, timeoutMs = 20000) {
   const controller = new AbortController();
@@ -128,12 +156,14 @@ function refreshSkiOptions() {
   if (!select) return;
 
   const previousValue = select.value;
-  select.innerHTML = getStoredSkis()
-    .map(
+  const skis = getStoredSkis();
+  select.innerHTML = [
+    `<option value="" class="bg-card-dark">${escapeHtml(t("waxSuggestions.allSkis"))}</option>`,
+    ...skis.map(
       (ski) =>
         `<option value="${escapeHtml(ski.id)}" class="bg-card-dark">${escapeHtml(formatSkiOptionLabel(ski))}</option>`,
-    )
-    .join("");
+    ),
+  ].join("");
 
   if (
     previousValue &&
@@ -157,32 +187,63 @@ function selectedSkiIsClassic() {
 }
 
 function initializeMap() {
-  const mapElement = $("trailMap");
-  if (!window.L || !mapElement) {
+  const mapElement = $("locationMap");
+  const mapStatus = $("mapStatus");
+  if (!mapElement) return;
+
+  if (!window.L) {
+    mapElement.removeAttribute("aria-busy");
     if (mapElement) {
       mapElement.textContent = t("waxSuggestions.mapUnavailable");
     }
+    if (mapStatus) mapStatus.textContent = t("waxSuggestions.mapUnavailable");
     return;
   }
 
-  map = window.L.map(mapElement, { scrollWheelZoom: false }).setView(
-    DEFAULT_MAP_CENTER,
-    6,
-  );
-  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
-  trailLayer = window.L.featureGroup().addTo(map);
-  markerLayer = window.L.featureGroup().addTo(map);
-  map.on("click", ({ latlng }) => {
-    chooseLocation({
-      latitude: latlng.lat,
-      longitude: latlng.lng,
-      label: t("waxSuggestions.mapPoint"),
+  try {
+    mapElement.textContent = "";
+    map = window.L.map(mapElement, { scrollWheelZoom: false }).setView(
+      DEFAULT_MAP_CENTER,
+      6,
+    );
+    const tiles = window.L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      },
+    );
+    tiles
+      .on("loading", () => {
+        mapElement.setAttribute("aria-busy", "true");
+        if (mapStatus) mapStatus.textContent = t("waxSuggestions.loadingMap");
+      })
+      .on("load", () => {
+        mapElement.removeAttribute("aria-busy");
+        if (mapStatus) mapStatus.textContent = t("waxSuggestions.mapReady");
+      })
+      .on("tileerror", () => {
+        mapElement.removeAttribute("aria-busy");
+        if (mapStatus)
+          mapStatus.textContent = t("waxSuggestions.mapTilesError");
+      })
+      .addTo(map);
+    markerLayer = window.L.featureGroup().addTo(map);
+    map.on("click", ({ latlng }) => {
+      chooseLocation({
+        latitude: latlng.lat,
+        longitude: latlng.lng,
+        label: t("waxSuggestions.mapPoint"),
+      }, true);
     });
-  });
+  } catch (error) {
+    map = null;
+    mapElement.removeAttribute("aria-busy");
+    mapElement.textContent = t("waxSuggestions.mapUnavailable");
+    if (mapStatus) mapStatus.textContent = t("waxSuggestions.mapUnavailable");
+    console.error("Karte konnte nicht initialisiert werden:", error);
+  }
 }
 
 function renderLocationMarker(location) {
@@ -194,173 +255,7 @@ function renderLocationMarker(location) {
   map.setView([location.latitude, location.longitude], 11);
 }
 
-function renderTrailList() {
-  const container = $("trailList");
-  if (!container) return;
-  if (!trails.length) {
-    container.innerHTML = `<p class="text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.noTrails"))}</p>`;
-    return;
-  }
-
-  container.innerHTML = trails
-    .map((trail, index) => {
-      const selected = index === selectedTrailIndex;
-      const distance = Number.isFinite(trail.distanceKm)
-        ? `${trail.distanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`
-        : "";
-      return `
-        <button type="button" data-trail-index="${index}"
-          class="w-full rounded-xl border ${selected ? "border-sky-400/50 bg-sky-400/10" : "border-white/10 bg-white/[0.03]"} px-3 py-2 text-left">
-          <span class="block text-xs font-semibold text-off-white">${escapeHtml(trail.name)}</span>
-          <span class="block text-[10px] text-off-white/50">${escapeHtml([distance, trail.grooming].filter(Boolean).join(" · ") || t("waxSuggestions.trailMapped"))}</span>
-        </button>`;
-    })
-    .join("");
-
-  container.querySelectorAll("[data-trail-index]").forEach((button) => {
-    button.addEventListener("click", () =>
-      selectTrail(Number(button.dataset.trailIndex)),
-    );
-  });
-}
-
-function drawTrails() {
-  if (!map || !trailLayer) return;
-  trailLayer.clearLayers();
-
-  trails.forEach((trail, index) => {
-    const line = window.L.polyline(
-      trail.geometry.map((point) => [point.lat, point.lon]),
-      {
-        color: index === selectedTrailIndex ? "#38bdf8" : "#fbbf24",
-        weight: index === selectedTrailIndex ? 5 : 3,
-        opacity: 0.9,
-        bubblingMouseEvents: false,
-      },
-    ).addTo(trailLayer);
-    line.bindTooltip(escapeHtml(trail.name));
-    line.on("click", () => selectTrail(index));
-  });
-
-  if (trails.length && selectedLocation) {
-    const bounds = trailLayer.getBounds();
-    if (bounds.isValid()) map.fitBounds(bounds.pad(0.12), { maxZoom: 13 });
-  }
-}
-
-function haversineDistanceKm(a, b) {
-  const radians = (degrees) => (degrees * Math.PI) / 180;
-  const latitudeDifference = radians(b.lat - a.lat);
-  const longitudeDifference = radians(b.lon - a.lon);
-  const value =
-    Math.sin(latitudeDifference / 2) ** 2 +
-    Math.cos(radians(a.lat)) *
-      Math.cos(radians(b.lat)) *
-      Math.sin(longitudeDifference / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-}
-
-function trailDistanceKm(trail, location) {
-  return Math.min(
-    ...trail.geometry.map((point) => haversineDistanceKm(point, location)),
-  );
-}
-
-function getTrailWeatherPoint(trail) {
-  return trail.geometry[Math.floor(trail.geometry.length / 2)];
-}
-
-function buildOverpassQuery(location) {
-  const latitude = Number(location.latitude).toFixed(5);
-  const longitude = Number(location.longitude).toFixed(5);
-  return `[out:json][timeout:20];way(around:${TRAIL_SEARCH_RADIUS_METERS},${latitude},${longitude})["piste:type"~"nordic|cross_country|skating|classic",i];out tags geom;`;
-}
-
-async function findNearbyTrails(location) {
-  const isEurope =
-    location.latitude >= 34 &&
-    location.latitude <= 72 &&
-    location.longitude >= -25 &&
-    location.longitude <= 45;
-  const endpoints = isEurope
-    ? [EUROPE_OVERPASS, GLOBAL_OVERPASS]
-    : [GLOBAL_OVERPASS];
-  const errors = [];
-  let response = null;
-
-  for (const endpoint of endpoints) {
-    try {
-      response = await fetchJson(
-        endpoint,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          },
-          body: `data=${encodeURIComponent(buildOverpassQuery(location))}`,
-        },
-        25000,
-      );
-      if (!Array.isArray(response.elements) || response.remark) {
-        throw new Error(
-          response.remark || t("waxSuggestions.invalidServiceResponse"),
-        );
-      }
-      break;
-    } catch (error) {
-      response = null;
-      errors.push(`${new URL(endpoint).hostname}: ${error.message}`);
-    }
-  }
-
-  if (!response) {
-    throw new Error(errors.join(" · "));
-  }
-
-  const matchingTrails = response.elements
-    .filter(
-      (element) =>
-        element.type === "way" &&
-        Array.isArray(element.geometry) &&
-        element.geometry.length > 1,
-    )
-    .map((element) => {
-      const geometry = element.geometry
-        .map((point) => ({ lat: Number(point.lat), lon: Number(point.lon) }))
-        .filter(
-          (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon),
-        );
-      const tags = element.tags || {};
-      return {
-        id: String(element.id),
-        name: tags.name || tags.ref || t("waxSuggestions.unnamedTrail"),
-        grooming: tags["piste:grooming"] || "",
-        geometry,
-      };
-    })
-    .filter((trail) => trail.geometry.length > 1)
-    .map((trail) => ({
-      ...trail,
-      distanceKm: trailDistanceKm(trail, {
-        lat: location.latitude,
-        lon: location.longitude,
-      }),
-    }))
-    .sort((a, b) => a.distanceKm - b.distanceKm);
-
-  return {
-    trails: matchingTrails,
-    timestamp: response.osm3s?.timestamp_osm_base || "",
-  };
-}
-
 function getSelectedWeatherLocation() {
-  if (selectedTrailIndex >= 0 && trails[selectedTrailIndex]) {
-    return {
-      point: getTrailWeatherPoint(trails[selectedTrailIndex]),
-      label: trails[selectedTrailIndex].name,
-    };
-  }
   if (selectedLocation) {
     return {
       point: {
@@ -375,12 +270,17 @@ function getSelectedWeatherLocation() {
 
 async function loadWeather(location) {
   const requestId = ++weatherRequestId;
+  const isInitialLoad = $("locationLoader")?.classList.contains("is-finished")
+    ? false
+    : true;
   const params = new URLSearchParams({
     latitude: String(location.point.lat),
     longitude: String(location.point.lon),
     current:
       "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
     hourly: "snowfall,snow_depth,precipitation_probability",
+    daily: "temperature_2m_mean,snowfall_sum",
+    past_days: "3",
     forecast_days: "1",
     timezone: "auto",
   });
@@ -397,6 +297,7 @@ async function loadWeather(location) {
     weatherData = data;
     renderWeather(location.label);
     renderRecommendations();
+    if (isInitialLoad) finishInitialLocationLoading();
   } catch (error) {
     if (requestId !== weatherRequestId) return;
     weatherData = null;
@@ -404,6 +305,7 @@ async function loadWeather(location) {
       `<p class="col-span-2 text-xs text-amber-200/80">${escapeHtml(t("waxSuggestions.weatherError"))} ${escapeHtml(error.message)}</p>`;
     $("weatherUpdatedAt").textContent = "";
     renderRecommendations();
+    if (isInitialLoad) finishInitialLocationLoading();
     console.error("Wetterdaten konnten nicht geladen werden:", error);
   }
 }
@@ -426,6 +328,7 @@ function formatNumber(value, digits = 1) {
 function renderWeather(locationLabel) {
   const current = weatherData?.current || {};
   const hourly = weatherData?.hourly || {};
+  const trend = calculateRecentWeatherTrend(weatherData?.daily, current.time);
   const timeIndex = Array.isArray(hourly.time)
     ? Math.max(0, hourly.time.indexOf(current.time))
     : 0;
@@ -441,9 +344,24 @@ function renderWeather(locationLabel) {
       hasNumericValue(snowDepth) ? Number(snowDepth) * 100 : null,
       " cm",
     ],
+    trend
+      ? [
+          t("waxSuggestions.recentTemperature", { days: trend.days }),
+          trend.weightedTemperature,
+          "°C",
+        ]
+      : null,
+    trend
+      ? [
+          t("waxSuggestions.recentSnowfall", { days: trend.days }),
+          trend.snowfall,
+          " cm",
+        ]
+      : null,
   ];
 
   $("weatherSummary").innerHTML = cards
+    .filter(Boolean)
     .map(
       ([label, value, unit]) => `
         <div class="rounded-xl bg-white/[0.04] px-3 py-2">
@@ -454,13 +372,26 @@ function renderWeather(locationLabel) {
     .join("");
 
   const observedTime = current.time || weatherData?.current?.time || "";
+  const trendLabel = trend
+    ? t("waxSuggestions.recentTrend", {
+        days: trend.days,
+        change: formatSignedNumber(trend.temperatureChange),
+      })
+    : "";
   $("weatherUpdatedAt").textContent = [
     t("waxSuggestions.weatherFor", { location: locationLabel }),
     observedTime ? t("waxSuggestions.weatherTime", { time: observedTime }) : "",
     weatherData?.timezone || "",
+    trendLabel,
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+function formatSignedNumber(value) {
+  if (!hasNumericValue(value)) return "";
+  const rounded = Math.round(Number(value) * 10) / 10;
+  return `${rounded > 0 ? "+" : ""}${formatNumber(rounded)} °C`;
 }
 
 function getRecommendationKindLabel() {
@@ -499,26 +430,188 @@ function getWaxCategoryLabel(wax) {
   return wax.ironTemp;
 }
 
+function formatTemperature(value) {
+  const numericValue = Number(value);
+  if (!Number.isFinite(numericValue)) return "";
+  return `${numericValue.toLocaleString(undefined, {
+    maximumFractionDigits: 1,
+  })}°`;
+}
+
+function getWaxCode(wax) {
+  return (
+    String(wax?.name || "").match(/\b[A-Z]{1,4}\d+[A-Z0-9]*\b/i)?.[0] || ""
+  );
+}
+
+function getWaxFamilyCodes(waxGroup) {
+  return [
+    ...new Set(
+      waxGroup.variants
+        .map((wax) => getWaxCode(wax))
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function getWaxFamilyName(waxGroup) {
+  const codes = getWaxFamilyCodes(waxGroup);
+  if (codes.length) return codes.join(" / ");
+  const series = [
+    ...new Set(
+      waxGroup.variants.map((wax) => wax.series).filter(Boolean),
+    ),
+  ];
+  return series.length > 1 ? series.join(" / ") : waxGroup.name;
+}
+
 function renderWaxDetails(wax) {
+  const codes = getWaxFamilyCodes(wax);
+  const familyName = getWaxFamilyName(wax);
+  const series = [
+    ...new Set(
+      wax.variants.map((variant) => variant.series).filter(Boolean),
+    ),
+  ];
   return `
     <div class="flex min-w-0 items-start gap-2.5">
       <span class="mt-0.5 h-9 w-9 shrink-0 rounded-xl border border-white/15" style="background-color:${escapeHtml(wax.color || "#64748b")}"></span>
       <div class="min-w-0 flex-1">
-        <p class="break-words text-xs font-bold text-off-white">${escapeHtml(wax.brand)} ${escapeHtml(wax.name)}</p>
-        <p class="mt-0.5 text-[10px] leading-snug text-off-white/55">${escapeHtml(wax.series)} · ${escapeHtml(wax.tempRange)} · ${escapeHtml(getWaxCategoryLabel(wax))}</p>
+        <p class="break-words text-xs font-bold text-off-white">${escapeHtml(wax.brand)} ${escapeHtml(familyName)}</p>
+        <p class="mt-0.5 text-[10px] leading-snug text-off-white/55">${escapeHtml(series.length > 1 ? series.join(" · ") : wax.series)} · ${escapeHtml(wax.tempRange)} · ${escapeHtml(getWaxCategoryLabel(wax))}</p>
       </div>
     </div>`;
 }
 
-function renderRecommendationCard(wax, index) {
+function renderFeaturedWax(wax, index, temperature, allowNearest) {
+  const codes = getWaxFamilyCodes(wax);
+  const familyName = getWaxFamilyName(wax);
+  const familySeries = [
+    ...new Set(
+      wax.variants.map((variant) => variant.series).filter(Boolean),
+    ),
+  ];
+  const range = parseWaxTemperatureRange(wax.tempRange);
+  const isNearestFallback =
+    allowNearest &&
+    range &&
+    (temperature < range.min || temperature > range.max);
   return `
-          <article class="rounded-2xl border ${index === 0 ? "border-emerald-400/35 bg-emerald-400/[0.06]" : "border-white/10 bg-white/[0.03]"} p-3">
+    <article class="wax-featured-card ${isNearestFallback ? "wax-featured-card--nearest" : ""}">
+      <div class="wax-featured-content">
+        <div class="wax-canister" aria-hidden="true">
+          <div class="wax-canister-label" style="background:linear-gradient(160deg, ${escapeHtml(wax.color || "#64748b")}, color-mix(in srgb, ${escapeHtml(wax.color || "#64748b")} 72%, #18181b));">
+            <span class="text-[10px] font-black uppercase tracking-[0.2em]">${escapeHtml(wax.brand)}</span>
+            <span class="text-3xl font-black tracking-tight">${escapeHtml(codes[0] || wax.name.split(" ")[0])}</span>
+            <span class="text-[9px] font-bold uppercase tracking-wider">${escapeHtml(familySeries.join(" · "))}</span>
+          </div>
+        </div>
+        <div class="wax-featured-copy min-w-0 flex-1">
+          <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] ${isNearestFallback ? "text-amber-200" : "text-emerald-300"}">
+            ${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : "waxSuggestions.recommendedWax"))}
+          </p>
+          <h3 class="mt-1 break-words text-xl font-extrabold leading-tight text-off-white">
+            ${escapeHtml(familyName)}
+          </h3>
+          ${
+            selectedLocation?.label
+              ? `<div class="mt-1.5 flex min-w-0 items-center gap-1 text-[11px] font-medium text-light-blue-info/70">
+                  <span class="material-symbols-outlined shrink-0 text-[15px]">location_on</span>
+                  <span class="truncate" title="${escapeHtml(selectedLocation.label)}">${escapeHtml(selectedLocation.label)}</span>
+                </div>`
+              : ""
+          }
+          <div class="mt-3 grid grid-cols-1 gap-2">
+            <div class="min-w-0 rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2">
+              <span class="block whitespace-nowrap font-bold uppercase text-off-white/45" style="font-size:12px;letter-spacing:0">${escapeHtml(t("waxSuggestions.snowRange"))}</span>
+              <span class="mt-0.5 block whitespace-nowrap text-sm font-extrabold leading-none text-off-white">${escapeHtml(wax.tempRange)}</span>
+            </div>
+            <div class="min-w-0 rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2">
+              <span class="block whitespace-nowrap font-bold uppercase text-off-white/45" style="font-size:12px;letter-spacing:0">${escapeHtml(t("waxSuggestions.ironTemperature"))}</span>
+              <span class="mt-0.5 block whitespace-nowrap text-sm font-extrabold leading-none text-off-white">${escapeHtml(getWaxCategoryLabel(wax))}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>`;
+}
+
+function renderAlternativeWax(wax, index, temperature, allowNearest) {
+  const range = parseWaxTemperatureRange(wax.tempRange);
+  const isNearestFallback =
+    allowNearest &&
+    range &&
+    (temperature < range.min || temperature > range.max);
+  return `
+          <article class="rounded-2xl border ${isNearestFallback ? "border-amber-300/25 bg-amber-300/[0.04]" : "border-white/10 bg-white/[0.03]"} p-3">
             <div class="mb-2 flex items-center justify-between gap-2">
-              <span class="text-[9px] font-bold uppercase tracking-wider text-off-white/45">${escapeHtml(t("waxSuggestions.bestMatch"))} ${index + 1}</span>
-              ${index === 0 ? '<span class="text-[9px] font-bold uppercase text-emerald-200">★</span>' : ""}
+              <span class="text-[9px] font-bold uppercase tracking-wider ${isNearestFallback ? "text-amber-200/70" : "text-off-white/45"}">${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : "waxSuggestions.alternativeWax"))} ${index + 1}</span>
             </div>
             ${renderWaxDetails(wax)}
           </article>`;
+}
+
+function renderTemperatureChart(waxes, temperature) {
+  const ranges = waxes
+    .map((wax) => ({ wax, range: parseWaxTemperatureRange(wax.tempRange) }))
+    .filter(
+      ({ wax, range }, index, all) =>
+        range &&
+        all.findIndex(
+          (candidate) =>
+            candidate.range &&
+            candidate.wax.color === wax.color &&
+            candidate.range.min === range.min &&
+            candidate.range.max === range.max,
+        ) === index,
+    )
+    .slice(0, 5);
+  if (!ranges.length || !Number.isFinite(temperature)) return "";
+
+  const center = Math.round(temperature / 2) * 2;
+  const minimum = center - 4;
+  const maximum = center + 4;
+  const span = maximum - minimum;
+  const toPercent = (value) => ((value - minimum) / span) * 100;
+  const currentPosition = Math.min(100, Math.max(0, toPercent(temperature)));
+  const ticks = Array.from({ length: 5 }, (_, index) => {
+    const value = minimum + index * 2;
+    return `<span>${escapeHtml(formatNumber(value, 0))}°</span>`;
+  }).join("");
+
+  return `
+    <section class="temperature-panel">
+      <div class="mb-1 flex items-center justify-between gap-3">
+        <h3 class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-off-white/55">${escapeHtml(t("waxSuggestions.temperatureRange"))}</h3>
+        <span class="text-[10px] font-bold text-off-white/45">${escapeHtml(t("waxSuggestions.currentTemperature"))}</span>
+      </div>
+      <div class="temperature-chart">
+        <div class="temperature-axis">${ticks}</div>
+        <div class="space-y-2">
+          ${ranges
+            .map(({ wax, range }, index) => {
+              const visibleMinimum = Math.max(minimum, range.min);
+              const visibleMaximum = Math.min(maximum, range.max);
+              if (visibleMaximum <= visibleMinimum) return "";
+              const left = toPercent(visibleMinimum);
+              const width = Math.min(
+                100 - left,
+                Math.max(1.5, toPercent(visibleMaximum) - left),
+              );
+              return `
+                <div class="wax-range-track">
+                  <div class="wax-range-bar" style="left:${left}%;width:${width}%;background:linear-gradient(90deg, ${escapeHtml(wax.color || "#64748b")}cc, ${escapeHtml(wax.color || "#64748b")});">
+                    <span class="absolute inset-0 flex items-center px-3 text-[10px] font-extrabold text-white drop-shadow">${escapeHtml(getWaxFamilyCodes(wax)[0] || wax.name.split(" ")[0])} · ${escapeHtml(wax.tempRange)}</span>
+                  </div>
+                </div>`;
+            })
+            .join("")}
+        </div>
+        <div class="temperature-current" style="left:${currentPosition}%;">
+          <span class="temperature-current-label">${escapeHtml(formatTemperature(temperature))}</span>
+        </div>
+      </div>
+    </section>`;
 }
 
 function renderRecommendations() {
@@ -529,47 +622,30 @@ function renderRecommendations() {
   const forecastAirTemperature = weatherData?.current?.temperature_2m;
   const hasManualSnowTemperature = manualSnowTemperature !== "";
   const hasManualAirTemperature = manualAirTemperature !== "";
+  const parsedManualSnowTemperature = Number(manualSnowTemperature);
+  const parsedManualAirTemperature = Number(manualAirTemperature);
+  const parsedForecastAirTemperature = Number(forecastAirTemperature);
+  const hasValidManualAirTemperature =
+    hasManualAirTemperature && Number.isFinite(parsedManualAirTemperature);
+  const hasValidForecastAirTemperature = hasNumericValue(
+    forecastAirTemperature,
+  );
+  const usesAirEstimate =
+    !hasManualSnowTemperature &&
+    (hasValidManualAirTemperature ||
+      (!hasManualAirTemperature && hasValidForecastAirTemperature));
   const airTemperature = hasManualAirTemperature
-    ? Number(manualAirTemperature)
-    : Number(forecastAirTemperature);
+    ? parsedManualAirTemperature
+    : parsedForecastAirTemperature;
+  const weatherTrend = calculateRecentWeatherTrend(
+    weatherData?.daily,
+    weatherData?.current?.time,
+  );
   const temperature = hasManualSnowTemperature
-    ? Number(manualSnowTemperature)
-    : airTemperature;
-
-  let basis = "";
-  if (hasManualSnowTemperature && Number.isFinite(temperature)) {
-    basis = t("waxSuggestions.basisManualSnow", { temperature });
-  } else if (Number.isFinite(airTemperature)) {
-    basis = t("waxSuggestions.basisAirEstimate", {
-      temperature: airTemperature,
-    });
-  } else {
-    basis = t("waxSuggestions.basisMissing");
-  }
-
-  const snowType = $("snowSelect")?.value || "";
-  const trackCondition = $("trackConditionSelect")?.value || "";
-  const precipitation = $("precipitationSelect")?.value || "";
-  const conditionNotes = $("entryConditionNote")?.value.trim() || "";
-  const context = [
-    snowType ? translateSnowType(snowType) : "",
-    trackCondition ? translateTrackCondition(trackCondition) : "",
-    precipitation ? translatePrecipitation(precipitation) : "",
-    conditionNotes,
-  ].filter(Boolean);
-  const recommendationBasis = $("recommendationBasis");
-  if (!recommendationBasis) return;
-  recommendationBasis.textContent = [
-    basis,
-    $("manualTrailName")?.value.trim()
-      ? `${t("waxSuggestions.trailLabel")}: ${$("manualTrailName").value.trim()}`
-      : "",
-    context.length
-      ? `${t("waxSuggestions.conditionContext")}: ${context.join(" · ")}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    ? parsedManualSnowTemperature
+    : hasManualAirTemperature
+      ? parsedManualAirTemperature
+      : applyWeatherTrendToAirEstimate(airTemperature, weatherTrend);
 
   const recommendationList = $("recommendationList");
   if (!recommendationList) return;
@@ -583,6 +659,9 @@ function renderRecommendations() {
     getWaxRecommendationSets(temperature, {
       classic: isClassic,
       preferredGripCategory: prefersKlister() ? "klister" : "grip",
+      allowNearest: usesAirEstimate,
+      ownedWaxIds: null,
+      limit: 24,
     });
 
   if (
@@ -595,76 +674,114 @@ function renderRecommendations() {
 
   const sections = isClassic
     ? [
-        [t("waxSuggestions.glideWax"), glideRecommendations, "text-sky-300"],
-        [t("waxSuggestions.gripWax"), gripRecommendations, "text-amber-300"],
+        [
+          t("waxSuggestions.glideWax"),
+          groupEquivalentWaxRecommendations(glideRecommendations).slice(0, 12),
+          "text-sky-300",
+        ],
+        [
+          t("waxSuggestions.gripWax"),
+          groupEquivalentWaxRecommendations(gripRecommendations).slice(0, 12),
+          "text-amber-300",
+        ],
       ]
-    : [[null, glideRecommendations, ""]];
+    : [
+        [
+          null,
+          groupEquivalentWaxRecommendations(glideRecommendations).slice(0, 12),
+          "",
+        ],
+      ];
 
   recommendationList.innerHTML = sections
     .map(
       ([label, waxes, accentClass]) => `
-        <div class="space-y-2">
+        <div class="space-y-3">
           ${label ? `<p class="px-1 text-[9px] font-bold uppercase tracking-wider ${accentClass}">${escapeHtml(label)}</p>` : ""}
-          ${waxes.map(renderRecommendationCard).join("")}
+          ${renderFeaturedWax(waxes[0], 0, temperature, usesAirEstimate)}
+          ${
+            waxes.length > 1
+              ? `<div class="space-y-2">
+                  <p class="px-1 text-[9px] font-bold uppercase tracking-wider text-off-white/45">${escapeHtml(t("waxSuggestions.alsoWorks"))}</p>
+                  ${waxes
+                    .slice(1, 2)
+                    .map((wax, index) =>
+                      renderAlternativeWax(
+                        wax,
+                        index + 1,
+                        temperature,
+                        usesAirEstimate,
+                      ),
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+          ${renderTemperatureChart(waxes, temperature)}
         </div>`,
     )
     .join("");
 }
 
-async function chooseLocation(location) {
-  weatherRequestId += 1;
-  selectedLocation = location;
-  selectedTrailIndex = -1;
-  trails = [];
-  weatherData = null;
-  renderRecommendations();
-  $("locationStatus").textContent = t("waxSuggestions.searchingTrails", {
-    location: location.label,
-  });
-  $("weatherSummary").innerHTML =
-    `<p class="col-span-2 text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.loadingWeather"))}</p>`;
-  $("trailList").innerHTML =
-    `<p class="text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.loadingTrails"))}</p>`;
-  renderLocationMarker(location);
-  drawTrails();
-  loadWeather(getSelectedWeatherLocation());
-
+async function resolveLocationName(latitude, longitude, fallbackLabel) {
   try {
-    const result = await findNearbyTrails(location);
-    if (selectedLocation !== location) return;
-    trails = result.trails;
-    selectedTrailIndex = trails.length ? 0 : -1;
-    drawTrails();
-    renderTrailList();
-    $("locationStatus").textContent = trails.length
-      ? t("waxSuggestions.trailsFound", {
-          count: trails.length,
-          location: location.label,
-        })
-      : t("waxSuggestions.trailsNotFound", { location: location.label });
-    if (result.timestamp) {
-      $("locationStatus").textContent +=
-        ` · ${t("waxSuggestions.trailDataTime", { time: result.timestamp })}`;
-    }
-    if (selectedTrailIndex >= 0) {
-      loadWeather(getSelectedWeatherLocation());
-    }
+    const params = new URLSearchParams({
+      lat: String(latitude),
+      lon: String(longitude),
+      format: "jsonv2",
+      "accept-language": document.documentElement.lang || "de",
+      zoom: "10",
+      addressdetails: "1",
+    });
+    const result = await fetchJson(
+      `https://nominatim.openstreetmap.org/reverse?${params}`,
+      { headers: { Accept: "application/json" } },
+    );
+    const address = result.address || {};
+    return (
+      address.city ||
+      address.town ||
+      address.village ||
+      address.municipality ||
+      address.county ||
+      result.name ||
+      fallbackLabel
+    );
   } catch (error) {
-    if (selectedLocation !== location) return;
-    $("locationStatus").textContent = t("waxSuggestions.trailSearchError");
-    $("trailList").innerHTML =
-      `<p class="text-xs text-amber-200/80">${escapeHtml(t("waxSuggestions.trailSearchError"))}</p>`;
-    console.error("Loipen konnten nicht geladen werden:", error);
+    console.warn("Ortsname konnte nicht ermittelt werden:", error);
+    return fallbackLabel;
   }
 }
 
-async function selectTrail(index) {
-  if (!Number.isInteger(index) || !trails[index]) return;
-  selectedTrailIndex = index;
-  renderTrailList();
-  drawTrails();
+async function chooseLocation(location, resolveName = false) {
+  showLocationLoading();
+  if (resolveName) {
+    location = {
+      ...location,
+      label: await resolveLocationName(
+        location.latitude,
+        location.longitude,
+        location.label,
+      ),
+    };
+  }
+  weatherRequestId += 1;
+  selectedLocation = location;
+  weatherData = null;
+  renderRecommendations();
+  $("locationStatus").textContent = t("waxSuggestions.loadingWeather");
+  $("weatherSummary").innerHTML =
+    `<p class="col-span-2 text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.loadingWeather"))}</p>`;
+  renderLocationMarker(location);
   const weatherLocation = getSelectedWeatherLocation();
-  if (weatherLocation) await loadWeather(weatherLocation);
+  if (weatherLocation) {
+    await loadWeather(weatherLocation);
+    if (selectedLocation === location) {
+      $("locationStatus").textContent = t("waxSuggestions.locationSelected", {
+        location: location.label,
+      });
+    }
+  }
 }
 
 async function searchPlaces(query) {
@@ -713,14 +830,6 @@ function renderPlaceResults(results) {
 }
 
 function initListeners() {
-  $("recommendWaxesBtn")?.addEventListener("click", () => {
-    renderRecommendations();
-    $("recommendationList")?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
-  });
-
   $("placeSearchForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const query = $("placeSearchInput").value.trim();
@@ -729,6 +838,7 @@ function initListeners() {
       return;
     }
 
+    showLocationLoading();
     $("locationStatus").textContent = t("waxSuggestions.searchingPlaces");
     $("placeSearchResults").classList.add("hidden");
     try {
@@ -738,25 +848,30 @@ function initListeners() {
       $("locationStatus").textContent =
         `${t("waxSuggestions.placeSearchError")} ${error.message}`;
       console.error("Ortssuche fehlgeschlagen:", error);
+    } finally {
+      finishInitialLocationLoading();
     }
   });
 
-  $("useCurrentLocationBtn")?.addEventListener("click", () => {
-    if (!navigator.geolocation) {
+  const requestCurrentLocation = () => {
+    showLocationLoading();
+    const geolocation = globalThis.navigator?.geolocation;
+    if (!geolocation) {
       $("locationStatus").textContent = t(
         "waxSuggestions.geolocationUnavailable",
       );
+      finishInitialLocationLoading();
       return;
     }
 
     $("locationStatus").textContent = t("waxSuggestions.locating");
-    navigator.geolocation.getCurrentPosition(
+    geolocation.getCurrentPosition(
       ({ coords }) =>
         chooseLocation({
           latitude: coords.latitude,
           longitude: coords.longitude,
           label: t("waxSuggestions.myLocation"),
-        }),
+        }, true),
       (error) => {
         const key =
           error.code === error.PERMISSION_DENIED
@@ -765,9 +880,52 @@ function initListeners() {
               ? "waxSuggestions.locationTimeout"
               : "waxSuggestions.locationError";
         $("locationStatus").textContent = t(key);
+        finishInitialLocationLoading();
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
     );
+  };
+
+  $("useCurrentLocationBtn")?.addEventListener("click", requestCurrentLocation);
+
+  const setLocationPanelOpen = (open) => {
+    $("locationPanel")?.classList.toggle("hidden", !open);
+    $("locationMenuBtn")?.setAttribute("aria-expanded", String(open));
+    if (open) {
+      window.setTimeout(() => map?.invalidateSize?.(), 0);
+      $("placeSearchInput")?.focus();
+    }
+  };
+  $("locationMenuBtn")?.addEventListener("click", () => {
+    setLocationPanelOpen(
+      $("locationPanel")?.classList.contains("hidden") ?? true,
+    );
+  });
+  $("closeLocationPanelBtn")?.addEventListener("click", () =>
+    setLocationPanelOpen(false),
+  );
+
+  $("recommendationInfoBtn")?.addEventListener("click", () => {
+    const panel = $("recommendationInfoPanel");
+    if (!panel) return;
+    const shouldOpen = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !shouldOpen);
+    $("recommendationInfoBtn")?.setAttribute(
+      "aria-expanded",
+      String(shouldOpen),
+    );
+  });
+
+  $("toggleDetailsBtn")?.addEventListener("click", () => {
+    const details = $("recommendationDetails");
+    if (!details) return;
+    const shouldOpen = details.classList.contains("hidden");
+    details.classList.toggle("hidden", !shouldOpen);
+    $("toggleDetailsBtn")?.setAttribute("aria-expanded", String(shouldOpen));
+    $("toggleDetailsBtn")?.classList.toggle("text-emerald-400", shouldOpen);
+    if (shouldOpen) {
+      details.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
 
   [
@@ -778,11 +936,15 @@ function initListeners() {
     "precipitationSelect",
     "entryConditionNote",
     "skiSelect",
-    "manualTrailName",
   ].forEach((id) => {
     $(id)?.addEventListener("input", renderRecommendations);
     $(id)?.addEventListener("change", renderRecommendations);
   });
+
+  if (!automaticLocationRequested) {
+    automaticLocationRequested = true;
+    requestCurrentLocation();
+  }
 }
 
 function initWaxSuggestionsPage() {
@@ -815,7 +977,6 @@ function initWaxSuggestionsPage() {
       PRECIPITATION_TYPES,
       translatePrecipitation,
     );
-    renderTrailList();
     const location = getSelectedWeatherLocation();
     if (weatherData && location) renderWeather(location.label);
     renderRecommendations();

@@ -44,11 +44,86 @@ export function parseWaxTemperatureRange(tempRange) {
   };
 }
 
+export function calculateRecentWeatherTrend(daily, currentTime, maxDays = 3) {
+  if (
+    !daily ||
+    !Array.isArray(daily.time) ||
+    !Array.isArray(daily.temperature_2m_mean) ||
+    !Number.isInteger(maxDays) ||
+    maxDays < 1
+  ) {
+    return null;
+  }
+
+  const currentDate = String(currentTime || "").slice(0, 10);
+  const days = daily.time
+    .map((date, index) => ({
+      date: String(date || ""),
+      temperature: Number(daily.temperature_2m_mean[index]),
+      snowfall: Number(daily.snowfall_sum?.[index]),
+    }))
+    .filter(
+      (day) =>
+        day.date &&
+        (!currentDate || day.date < currentDate) &&
+        Number.isFinite(day.temperature),
+    )
+    .slice(-maxDays);
+
+  if (!days.length) return null;
+
+  const weightTotal = (days.length * (days.length + 1)) / 2;
+  const weightedTemperature =
+    days.reduce(
+      (sum, day, index) => sum + day.temperature * (index + 1),
+      0,
+    ) / weightTotal;
+  const temperatureChange =
+    days.length > 1
+      ? days[days.length - 1].temperature - days[0].temperature
+      : 0;
+  const snowfall = days.reduce(
+    (sum, day) =>
+      sum + (Number.isFinite(day.snowfall) ? day.snowfall : 0),
+    0,
+  );
+
+  return {
+    days: days.length,
+    weightedTemperature,
+    temperatureChange,
+    snowfall,
+  };
+}
+
+export function applyWeatherTrendToAirEstimate(
+  airTemperature,
+  trend,
+  historyWeight = 0.25,
+) {
+  const temperature = Number(airTemperature);
+  if (
+    !Number.isFinite(temperature) ||
+    !trend ||
+    !Number.isFinite(trend.weightedTemperature)
+  ) {
+    return temperature;
+  }
+
+  const weight = Math.min(0.5, Math.max(0, Number(historyWeight)));
+  const recentDifference = Math.min(
+    8,
+    Math.max(-8, trend.weightedTemperature - temperature),
+  );
+  return Math.round((temperature + recentDifference * weight) * 10) / 10;
+}
+
 export function getWaxRecommendations(
   snowTemperature,
   limit = 3,
   categories = ["glide"],
   ownedWaxIds = getOwnedWaxIds(),
+  allowNearest = false,
 ) {
   const temperature = Number(snowTemperature);
   if (
@@ -61,7 +136,7 @@ export function getWaxRecommendations(
     return [];
   }
 
-  return WAX_CATALOG.map((wax, index) => ({
+  const candidates = WAX_CATALOG.map((wax, index) => ({
     wax,
     index,
     range: parseWaxTemperatureRange(wax.tempRange),
@@ -71,15 +146,29 @@ export function getWaxRecommendations(
         categories.includes(wax.category) &&
         (ownedWaxIds === null || ownedWaxIds.includes(wax.id)) &&
         range &&
-        temperature >= range.min &&
-        temperature <= range.max &&
         !/cleaner|reinigungs|base prep|base binder/i.test(wax.name),
-    )
+    );
+  const exactMatches = candidates.filter(
+    ({ range }) => temperature >= range.min && temperature <= range.max,
+  );
+  const matches = exactMatches.length || !allowNearest ? exactMatches : candidates;
+
+  return matches
     .sort(
       (a, b) =>
-        a.range.max - a.range.min - (b.range.max - b.range.min) ||
+        Math.max(
+          0,
+          a.range.min - temperature,
+          temperature - a.range.max,
+        ) -
+          Math.max(
+            0,
+            b.range.min - temperature,
+            temperature - b.range.max,
+          ) ||
         Math.abs(temperature - (a.range.min + a.range.max) / 2) -
           Math.abs(temperature - (b.range.min + b.range.max) / 2) ||
+        a.range.max - a.range.min - (b.range.max - b.range.min) ||
         a.index - b.index,
     )
     .slice(0, limit)
@@ -93,6 +182,7 @@ export function getWaxRecommendationSets(
     preferredGripCategory = "grip",
     limit = 4,
     ownedWaxIds = getOwnedWaxIds(),
+    allowNearest = false,
   } = {},
 ) {
   const glideWaxes = getWaxRecommendations(
@@ -100,6 +190,7 @@ export function getWaxRecommendationSets(
     limit,
     ["glide", "liquid"],
     ownedWaxIds,
+    allowNearest,
   );
   if (!classic) {
     return { glideWaxes, gripWaxes: [] };
@@ -110,6 +201,7 @@ export function getWaxRecommendationSets(
     50,
     ["grip", "klister"],
     ownedWaxIds,
+    allowNearest,
   )
     .sort(
       (a, b) =>
@@ -119,4 +211,25 @@ export function getWaxRecommendationSets(
     .slice(0, limit);
 
   return { glideWaxes, gripWaxes };
+}
+
+export function groupEquivalentWaxRecommendations(waxes) {
+  const groups = new Map();
+
+  waxes.forEach((wax) => {
+    const code = String(wax.name || "").match(
+      /\b[A-Z]{1,4}(\d+)[A-Z0-9]*\b/i,
+    );
+    const range = parseWaxTemperatureRange(wax.tempRange);
+    const key = code
+      ? [wax.brand, code[1], range?.min, range?.max].join(":")
+      : wax.id;
+
+    if (!groups.has(key)) {
+      groups.set(key, { ...wax, variants: [] });
+    }
+    groups.get(key).variants.push(wax);
+  });
+
+  return [...groups.values()];
 }

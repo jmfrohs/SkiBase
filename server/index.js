@@ -33,11 +33,25 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.disable("x-powered-by");
+const WAX_SUGGESTIONS_CONNECT_SOURCES = [
+  "https://nominatim.openstreetmap.org",
+  "https://api.open-meteo.com",
+  "https://ovp.dresel.systems",
+  "https://overpass.private.coffee",
+].join(" ");
+
 app.use((req, res, next) => {
+  const isWaxSuggestionsPage =
+    req.path.toLowerCase() === "/wax-suggestions.html";
+  const connectSrc = isWaxSuggestionsPage
+    ? `'self' ws: wss: ${WAX_SUGGESTIONS_CONNECT_SOURCES}`
+    : "'self' ws: wss:";
+  const imgSrc = isWaxSuggestionsPage
+    ? "'self' data: blob: https://*.tile.openstreetmap.org"
+    : "'self' data: blob:";
   res.set({
-    "Content-Security-Policy":
-      "default-src 'self'; base-uri 'self'; connect-src 'self' ws: wss:; font-src 'self' https://fonts.gstatic.com; form-action 'self'; frame-ancestors 'none'; img-src 'self' data: blob:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
+    "Content-Security-Policy": `default-src 'self'; base-uri 'self'; connect-src ${connectSrc}; font-src 'self' https://fonts.gstatic.com; form-action 'self'; frame-ancestors 'none'; img-src ${imgSrc}; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
+    "Permissions-Policy": `camera=(), geolocation=${isWaxSuggestionsPage ? "(self)" : "()"}, microphone=()`,
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",

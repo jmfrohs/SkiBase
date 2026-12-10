@@ -47,7 +47,10 @@ export const translations = {
     "nav.settings": "Einstellungen",
 
     "menu.title": "Menü",
+    "menu.wax-library": "Wachsbibliothek",
     "menu.generalSettings": "Allgemeine Einstellungen",
+
+    "waxLibrary.header": "Wachsbibliothek",
 
     "skiConfiguration.title": "Schliffe & Strukturen",
     "skiConfiguration.description":
@@ -151,6 +154,14 @@ export const translations = {
     "guiSettings.light": "Hell",
     "guiSettings.dark": "Dunkel",
     "guiSettings.saveError": "Der Farbmodus konnte nicht gespeichert werden.",
+    "guiSettings.layout": "Layout",
+    "guiSettings.layoutMode": "Ansicht",
+    "guiSettings.layoutDescription":
+      "Wähle zwischen mobiler und breiter Desktop-Ansicht.",
+    "guiSettings.mobile": "Mobil",
+    "guiSettings.desktop": "Desktop",
+    "guiSettings.layoutSaveError":
+      "Das Layout konnte nicht gespeichert werden.",
 
     "overview.pageTitle": "SkiBase Ski-Übersicht",
     "overview.title": "Ski-Übersicht",
@@ -202,6 +213,8 @@ export const translations = {
     "detail.header": "Ski Details",
     "detail.currentWax": "Aktuelles Wachs",
     "detail.baseGrind": "Belagschliff",
+    "detail.baseNumber": "Belag Nr.",
+    "detail.construction": "Bauweise",
     "detail.skiPerformanceRating": "Laufstrecke & Bewertung",
     "detail.totalMileage": "Laufstrecke gesamt",
     "detail.glideRating": "Gleitbewertung",
@@ -245,10 +258,28 @@ export const translations = {
     "newSki.modelsGroupDefault": "Modelle",
     "newSki.customModelLabel": "Eigenen Modellnamen eingeben",
     "newSki.customModelPlaceholder": "z. B. Speedmax Helium, RCS Skate...",
+    "newSki.yearLabel": "Baujahr (optional)",
+    "newSki.yearPlaceholder": "z. B. 2024",
+    "newSki.lengthLabel": "Länge (cm) (optional)",
+    "newSki.lengthPlaceholder": "z. B. 187",
+    "newSki.stiffnessLabel": "Steifigkeit (optional)",
+    "newSki.stiffnessPlaceholder": "z. B. medium",
+    "newSki.tendencyLabel": "Tendenz (optional)",
+    "newSki.tendencyPlaceholder": "z. B. kalt",
+    "newSki.baseNumberLabel": "Belag Nr. (optional)",
+    "newSki.baseNumberPlaceholder": "Belag Nr. eingeben",
+    "newSki.constructionLabel": "Bauweise (optional)",
+    "newSki.constructionPlaceholder": "Bauweise eingeben",
     "newSki.serialLabel": "Seriennummer bzw. Skinummer",
     "newSki.serialPlaceholder": "z. B. 192/21540381 (optional)",
     "newSki.grindLabel": "Schliff",
     "newSki.grindPlaceholder": "Schliff wählen...",
+    "newSki.addGrind": "Hinzufügen",
+    "newSki.addGrindOption": "Neuen Schliff hinzufügen...",
+    "newSki.catalogLoadError":
+      "Gespeicherte Skimarken und Modelle konnten nicht geladen werden.",
+    "newSki.catalogSaveError":
+      "Skimarke und Modell konnten nicht gespeichert werden. Bitte versuche es erneut.",
     "newSki.colorLabel": "Farbe",
     "newSki.saveSki": "Ski speichern",
     "newSki.alertSelectBrand": "Bitte wähle eine Skimarke aus.",
@@ -468,12 +499,13 @@ export const translations = {
     "waxSuggestions.pageTitle": "SkiBase - Wachsvorschläge",
     "waxSuggestions.title": "Wachsvorschläge",
     "waxSuggestions.mySkis": "Meine Ski",
+    "waxSuggestions.allSkis": "Kein bestimmter Ski",
     "waxSuggestions.disclaimer":
       "Wetterdaten sind Schätzungen. Manuelle Schnee- und Streckenangaben haben Vorrang.",
-    "waxSuggestions.locationTitle": "Standort und Loipe",
+    "waxSuggestions.locationTitle": "Standort auswählen",
     "waxSuggestions.locationHint":
       "Suche einen Ort, nutze deinen Standort oder tippe einen Punkt auf der Karte an.",
-    "waxSuggestions.locationPlaceholder": "Ort oder Loipe suchen...",
+    "waxSuggestions.locationPlaceholder": "Ort suchen...",
     "waxSuggestions.search": "Suchen",
     "waxSuggestions.useLocation": "Meinen Standort verwenden",
     "waxSuggestions.latitude": "Breitengrad",
@@ -481,14 +513,14 @@ export const translations = {
     "waxSuggestions.useCoordinates": "Koordinaten verwenden",
     "waxSuggestions.mapAttribution": "Kartendaten © OpenStreetMap-Mitwirkende.",
     "waxSuggestions.mapPrivacy":
-      "Die Ortssuche nutzt OpenStreetMap. Koordinaten werden an Open-Meteo und die Loipendienste dresel.systems (Europa) bzw. private.coffee gesendet.",
+      "Die Ortssuche nutzt OpenStreetMap. Koordinaten werden nur für die Wetterabfrage an Open-Meteo gesendet.",
     "waxSuggestions.locationIdle": "Noch kein Standort ausgewählt.",
     "waxSuggestions.nearbyTrails": "Loipen in der Nähe",
     "waxSuggestions.noTrailsYet": "Standort auswählen, um Loipen zu suchen.",
     "waxSuggestions.manualTrailName": "Loipe manuell benennen (optional)",
     "waxSuggestions.trailLabel": "Loipe",
-    "waxSuggestions.weatherTitle": "Wetter am Loipenpunkt",
-    "waxSuggestions.weatherSource": "Open-Meteo Vorhersage",
+    "waxSuggestions.weatherTitle": "Wetter am Standort",
+    "waxSuggestions.weatherSource": "Open-Meteo Wetter & Rückblick",
     "waxSuggestions.weatherEmpty":
       "Wähle einen Standort, um Wetterdaten zu laden.",
     "waxSuggestions.conditionsTitle": "Bedingungen eingeben",
@@ -506,6 +538,22 @@ export const translations = {
     "waxSuggestions.recommendationTitle": "Wachsvorschläge",
     "waxSuggestions.recommendationEmpty":
       "Temperatur und Bedingungen eingeben und anschließend passende Wachse anzeigen.",
+    "waxSuggestions.recommendationHelp":
+      "Die Vorschläge nutzen Temperatur, Wettertrend und die Bedingungen deines Standorts. Die letzten Wettertage fließen zu 25 % in die Schätzung ein.",
+    "waxSuggestions.recommendationInfo": "Informationen zur Empfehlung",
+    "waxSuggestions.adjustConditions": "Bedingungen anpassen",
+    "waxSuggestions.recommendedWax": "Empfohlen",
+    "waxSuggestions.alternativeWax": "Alternative",
+    "waxSuggestions.alsoWorks": "Weitere passende Wachse",
+    "waxSuggestions.temperatureRange": "Temperatur & Wachsbereich",
+    "waxSuggestions.currentTemperature": "Aktuell",
+    "waxSuggestions.snowRange": "Schneetemperatur",
+    "waxSuggestions.ironTemperature": "Bügeleisen",
+    "waxSuggestions.seriesChoice": "Verfügbare Serien",
+    "waxSuggestions.raceSeriesHint":
+      "PS ist die Trainingsserie. HS und TS sind leistungsstärkere Serien für Wettkämpfe.",
+    "waxSuggestions.locationUnavailable": "Standort noch nicht verfügbar",
+    "waxSuggestions.locationManualHint": "Standort über den Pin auswählen",
     "waxSuggestions.temperatureMatchingOnly":
       "Vorschläge stammen direkt aus den in „Wachs eintragen“ auswählbaren Katalogwachsen.",
     "waxSuggestions.waxKind": "Gesuchte Wachsart",
@@ -515,10 +563,18 @@ export const translations = {
     "waxSuggestions.liquid": "Flüssigwachs",
     "waxSuggestions.klister": "Klister",
     "waxSuggestions.notProvided": "Keine Angabe",
+    "waxSuggestions.loadingMap": "Karte wird geladen...",
+    "waxSuggestions.mapReady":
+      "Karte geladen. Punkt antippen, um den Standort festzulegen.",
+    "waxSuggestions.mapTilesError":
+      "Teile der Karte konnten nicht geladen werden. Prüfe die Internetverbindung.",
     "waxSuggestions.mapUnavailable": "Karte konnte nicht geladen werden.",
     "waxSuggestions.mapPoint": "Kartenpunkt",
     "waxSuggestions.noTrails": "Keine Loipen in der Nähe gefunden.",
     "waxSuggestions.trailMapped": "Loipenverlauf aus OpenStreetMap",
+    "waxSuggestions.trailLength": "{length} km",
+    "waxSuggestions.trailSections": "{count} Abschnitte",
+    "waxSuggestions.trailDistance": "{distance} km entfernt",
     "waxSuggestions.unnamedTrail": "Unbenannte Loipe",
     "waxSuggestions.loadingWeather": "Wetterdaten werden geladen...",
     "waxSuggestions.weatherError": "Wetterdaten nicht verfügbar:",
@@ -529,18 +585,37 @@ export const translations = {
     "waxSuggestions.feelsLike": "Gefühlt",
     "waxSuggestions.snowfall": "Schneefall",
     "waxSuggestions.snowDepth": "Modell-Schneehöhe",
+    "waxSuggestions.recentTemperature": "Ø Lufttemperatur ({days} Tage)",
+    "waxSuggestions.recentSnowfall": "Neuschnee ({days} Tage)",
+    "waxSuggestions.recentTrend": "Trend letzte {days} Tage: {change}",
     "waxSuggestions.weatherFor": "Wetterpunkt: {location}",
     "waxSuggestions.weatherTime": "Datenzeit: {time}",
     "waxSuggestions.basisManualSnow":
       "Vorschlag nach manuell angegebener Schneetemperatur: {temperature} °C.",
     "waxSuggestions.basisAirEstimate":
-      "Keine Schneetemperatur vorhanden; Lufttemperatur {temperature} °C dient nur als grobe Näherung.",
+      "Grobschätzung nach Lufttemperatur {temperature} °C. Es wurde keine Schneetemperatur erfunden.",
+    "waxSuggestions.basisManualAirEstimate":
+      "Grobschätzung nach manuell eingegebener Lufttemperatur: {temperature} °C. Eine Schneetemperatur wurde nicht gemessen.",
+    "waxSuggestions.basisForecastAirEstimate":
+      "Grobschätzung nach vorhergesagter Lufttemperatur: {temperature} °C. Eine Schneetemperatur wurde nicht gemessen.",
+    "waxSuggestions.basisWeatherTrend":
+      "Die letzten {days} Tage wurden mit 25 % in die Temperatur-Schätzung einbezogen; daraus ergibt sich ein trendkorrigierter Abgleich von {temperature} °C.",
+    "waxSuggestions.basisInvalidSnow":
+      "Die eingegebene Schneetemperatur ist ungültig. Bitte korrigieren; sie hat Vorrang vor Lufttemperaturen.",
+    "waxSuggestions.basisInvalidAir":
+      "Die eingegebene Lufttemperatur ist ungültig. Bitte korrigieren oder für die Vorhersage leeren.",
+    "waxSuggestions.airEstimateUncertainty":
+      "Unsichere Empfehlung: Luft- und Schneetemperatur können deutlich voneinander abweichen. Vor dem Wachsen möglichst die Schneetemperatur messen; die Vorschläge sind nur eine grobe Orientierung.",
+    "waxSuggestions.airEstimateNearestUncertainty":
+      "Unsichere Empfehlung: Kein vorhandenes Wachs deckt die geschätzte Temperatur exakt ab. Gezeigt werden deshalb die nächsten Temperaturbereiche; vor dem Wachsen möglichst die Schneetemperatur messen.",
+    "waxSuggestions.basisSki": "Ski",
     "waxSuggestions.basisMissing":
       "Für einen Temperaturabgleich bitte Schneetemperatur oder Lufttemperatur eingeben.",
     "waxSuggestions.conditionContext": "Bedingungen",
     "waxSuggestions.noMatchingWax":
       "Kein {kind} im Katalog deckt {temperature} °C ab.",
     "waxSuggestions.bestMatch": "Passend",
+    "waxSuggestions.nearestRange": "Nächster Bereich",
     "waxSuggestions.searchingTrails": "Suche Loipen bei {location}...",
     "waxSuggestions.loadingTrails": "Loipen werden gesucht...",
     "waxSuggestions.trailsFound": "{count} Loipen bei {location} gefunden.",
@@ -555,7 +630,9 @@ export const translations = {
     "waxSuggestions.choosePlace": "Wähle einen Ort aus den Treffern.",
     "waxSuggestions.geolocationUnavailable":
       "Standortbestimmung wird von diesem Browser nicht unterstützt.",
+    "waxSuggestions.loading": "Wachsvorschläge laden...",
     "waxSuggestions.locating": "Standort wird ermittelt...",
+    "waxSuggestions.locationSelected": "Standort ausgewählt: {location}",
     "waxSuggestions.locationDenied":
       "Standort nicht verfügbar. Prüfe die Freigabe und sichere HTTPS-Verbindung oder suche einen Ort bzw. wähle einen Kartenpunkt.",
     "waxSuggestions.locationTimeout":
@@ -619,6 +696,8 @@ export const translations = {
     "waxDetail.historyTitle": "Wachs-Verlauf",
     "waxDetail.entriesCount": "{count} Einträge",
     "waxDetail.emptyHistory": "Noch keine Wachs-Einträge vorhanden.",
+    "waxDetail.editEntry": "Bearbeiten",
+    "waxDetail.confirmDeleteEntry": "Diesen Wachs-Eintrag löschen?",
     "waxDetail.waxSkiBtn": "Wachsen / Wachs wählen",
 
     "waxQuick.markScraped": "Nur abgezogen",
@@ -713,7 +792,10 @@ export const translations = {
     "nav.settings": "Settings",
 
     "menu.title": "Menu",
+    "menu.wax-library": "Wax Library",
     "menu.generalSettings": "General settings",
+
+    "waxLibrary.header": "Wax Library",
 
     "skiConfiguration.title": "Grinds & Structures",
     "skiConfiguration.description":
@@ -812,6 +894,13 @@ export const translations = {
     "guiSettings.light": "Light",
     "guiSettings.dark": "Dark",
     "guiSettings.saveError": "The color mode could not be saved.",
+    "guiSettings.layout": "Layout",
+    "guiSettings.layoutMode": "View",
+    "guiSettings.layoutDescription":
+      "Choose between the mobile and wide desktop layout.",
+    "guiSettings.mobile": "Mobile",
+    "guiSettings.desktop": "Desktop",
+    "guiSettings.layoutSaveError": "The layout could not be saved.",
 
     "overview.pageTitle": "SkiBase Ski-Management",
     "overview.title": "Ski Overview",
@@ -863,6 +952,8 @@ export const translations = {
     "detail.header": "Ski Details",
     "detail.currentWax": "Current Wax",
     "detail.baseGrind": "Base Grind",
+    "detail.baseNumber": "Base number",
+    "detail.construction": "Construction",
     "detail.skiPerformanceRating": "Ski Performance & Mileage",
     "detail.totalMileage": "Total Mileage",
     "detail.glideRating": "Glide Rating",
@@ -906,10 +997,28 @@ export const translations = {
     "newSki.modelsGroupDefault": "Models",
     "newSki.customModelLabel": "Enter custom model name",
     "newSki.customModelPlaceholder": "e.g. Speedmax Helium, RCS Skate...",
+    "newSki.yearLabel": "Production year",
+    "newSki.yearPlaceholder": "e.g. 2024",
+    "newSki.lengthLabel": "Length (cm) (optional)",
+    "newSki.lengthPlaceholder": "e.g. 187",
+    "newSki.stiffnessLabel": "Stiffness (optional)",
+    "newSki.stiffnessPlaceholder": "e.g. medium",
+    "newSki.tendencyLabel": "Tendency (optional)",
+    "newSki.tendencyPlaceholder": "e.g. cold",
+    "newSki.baseNumberLabel": "Base number (optional)",
+    "newSki.baseNumberPlaceholder": "Enter base number",
+    "newSki.constructionLabel": "Construction (optional)",
+    "newSki.constructionPlaceholder": "Enter construction",
     "newSki.serialLabel": "Serial / Ski Number",
     "newSki.serialPlaceholder": "e.g. 192/21540381 (optional)",
     "newSki.grindLabel": "Grind",
     "newSki.grindPlaceholder": "Select grind...",
+    "newSki.addGrind": "Add grind",
+    "newSki.addGrindOption": "Add new grind...",
+    "newSki.catalogLoadError":
+      "Saved ski brands and models could not be loaded.",
+    "newSki.catalogSaveError":
+      "The ski brand and model could not be saved. Please try again.",
     "newSki.colorLabel": "Color",
     "newSki.saveSki": "Save Ski",
     "newSki.alertSelectBrand": "Please select a ski brand.",
@@ -1124,12 +1233,13 @@ export const translations = {
     "waxSuggestions.pageTitle": "SkiBase - Wax Suggestions",
     "waxSuggestions.title": "Wax Suggestions",
     "waxSuggestions.mySkis": "My skis",
+    "waxSuggestions.allSkis": "No specific ski",
     "waxSuggestions.disclaimer":
       "Weather data is estimated. Manually entered snow and trail conditions take priority.",
-    "waxSuggestions.locationTitle": "Location and trail",
+    "waxSuggestions.locationTitle": "Choose location",
     "waxSuggestions.locationHint":
       "Search for a place, use your location, or tap a point on the map.",
-    "waxSuggestions.locationPlaceholder": "Search place or trail...",
+    "waxSuggestions.locationPlaceholder": "Search place...",
     "waxSuggestions.search": "Search",
     "waxSuggestions.useLocation": "Use my location",
     "waxSuggestions.latitude": "Latitude",
@@ -1137,14 +1247,14 @@ export const translations = {
     "waxSuggestions.useCoordinates": "Use coordinates",
     "waxSuggestions.mapAttribution": "Map data © OpenStreetMap contributors.",
     "waxSuggestions.mapPrivacy":
-      "Place search uses OpenStreetMap. Coordinates are sent to Open-Meteo and trail services dresel.systems (Europe) or private.coffee.",
+      "Place search uses OpenStreetMap. Coordinates are sent to Open-Meteo only for the weather request.",
     "waxSuggestions.locationIdle": "No location selected yet.",
     "waxSuggestions.nearbyTrails": "Nearby trails",
     "waxSuggestions.noTrailsYet": "Select a location to search for trails.",
     "waxSuggestions.manualTrailName": "Enter trail name manually (optional)",
     "waxSuggestions.trailLabel": "Trail",
-    "waxSuggestions.weatherTitle": "Weather at trail",
-    "waxSuggestions.weatherSource": "Open-Meteo forecast",
+    "waxSuggestions.weatherTitle": "Weather at location",
+    "waxSuggestions.weatherSource": "Open-Meteo weather & history",
     "waxSuggestions.weatherEmpty": "Select a location to load weather data.",
     "waxSuggestions.conditionsTitle": "Enter conditions",
     "waxSuggestions.conditionsHint":
@@ -1161,6 +1271,22 @@ export const translations = {
     "waxSuggestions.recommendationTitle": "Wax suggestions",
     "waxSuggestions.recommendationEmpty":
       "Enter a temperature and conditions, then show matching waxes.",
+    "waxSuggestions.recommendationHelp":
+      "Suggestions use temperature, weather trends, and the conditions at your location. The latest weather days contribute 25% to the estimate.",
+    "waxSuggestions.recommendationInfo": "Information about the recommendation",
+    "waxSuggestions.adjustConditions": "Adjust conditions",
+    "waxSuggestions.recommendedWax": "Recommended",
+    "waxSuggestions.alternativeWax": "Alternative",
+    "waxSuggestions.alsoWorks": "Other matching waxes",
+    "waxSuggestions.temperatureRange": "Temperature & wax range",
+    "waxSuggestions.currentTemperature": "Current",
+    "waxSuggestions.snowRange": "Snow temperature",
+    "waxSuggestions.ironTemperature": "Iron temperature",
+    "waxSuggestions.seriesChoice": "Available series",
+    "waxSuggestions.raceSeriesHint":
+      "PS is the training series. HS and TS are higher-performance series for racing.",
+    "waxSuggestions.locationUnavailable": "Location not available yet",
+    "waxSuggestions.locationManualHint": "Choose a location using the pin",
     "waxSuggestions.temperatureMatchingOnly":
       "Suggestions use the same catalog waxes available in “Add wax”.",
     "waxSuggestions.waxKind": "Wax type",
@@ -1170,10 +1296,17 @@ export const translations = {
     "waxSuggestions.liquid": "Liquid wax",
     "waxSuggestions.klister": "Klister",
     "waxSuggestions.notProvided": "Not specified",
+    "waxSuggestions.loadingMap": "Loading map...",
+    "waxSuggestions.mapReady": "Map loaded. Tap a point to set the location.",
+    "waxSuggestions.mapTilesError":
+      "Some map tiles could not be loaded. Check your internet connection.",
     "waxSuggestions.mapUnavailable": "The map could not be loaded.",
     "waxSuggestions.mapPoint": "Map point",
     "waxSuggestions.noTrails": "No nearby trails found.",
     "waxSuggestions.trailMapped": "Trail geometry from OpenStreetMap",
+    "waxSuggestions.trailLength": "{length} km",
+    "waxSuggestions.trailSections": "{count} sections",
+    "waxSuggestions.trailDistance": "{distance} km away",
     "waxSuggestions.unnamedTrail": "Unnamed trail",
     "waxSuggestions.loadingWeather": "Loading weather data...",
     "waxSuggestions.weatherError": "Weather data unavailable:",
@@ -1184,18 +1317,37 @@ export const translations = {
     "waxSuggestions.feelsLike": "Feels like",
     "waxSuggestions.snowfall": "Snowfall",
     "waxSuggestions.snowDepth": "Modelled snow depth",
+    "waxSuggestions.recentTemperature": "Avg air temperature ({days} days)",
+    "waxSuggestions.recentSnowfall": "Fresh snow ({days} days)",
+    "waxSuggestions.recentTrend": "Last {days} days trend: {change}",
     "waxSuggestions.weatherFor": "Weather point: {location}",
     "waxSuggestions.weatherTime": "Data time: {time}",
     "waxSuggestions.basisManualSnow":
       "Suggestion uses manually entered snow temperature: {temperature} °C.",
     "waxSuggestions.basisAirEstimate":
-      "Snow temperature unavailable; air temperature {temperature} °C is only a rough proxy.",
+      "Rough estimate based on air temperature {temperature} °C. No snow temperature was invented.",
+    "waxSuggestions.basisManualAirEstimate":
+      "Rough estimate based on manually entered air temperature: {temperature} °C. Snow temperature was not measured.",
+    "waxSuggestions.basisForecastAirEstimate":
+      "Rough estimate based on forecast air temperature: {temperature} °C. Snow temperature was not measured.",
+    "waxSuggestions.basisWeatherTrend":
+      "The last {days} days were weighted at 25% in the temperature estimate, resulting in a trend-adjusted comparison of {temperature} °C.",
+    "waxSuggestions.basisInvalidSnow":
+      "The entered snow temperature is invalid. Correct it; it takes priority over air temperatures.",
+    "waxSuggestions.basisInvalidAir":
+      "The entered air temperature is invalid. Correct it or clear it to use the forecast.",
+    "waxSuggestions.airEstimateUncertainty":
+      "Uncertain recommendation: air and snow temperatures can differ substantially. Measure snow temperature before waxing if possible; these suggestions are only a rough guide.",
+    "waxSuggestions.airEstimateNearestUncertainty":
+      "Uncertain recommendation: none of your waxes covers the estimated temperature exactly. The closest temperature ranges are shown; measure snow temperature before waxing if possible.",
+    "waxSuggestions.basisSki": "Ski",
     "waxSuggestions.basisMissing":
       "Enter snow or air temperature to compare temperature ranges.",
     "waxSuggestions.conditionContext": "Conditions",
     "waxSuggestions.noMatchingWax":
       "No {kind} in the catalog covers {temperature} °C.",
     "waxSuggestions.bestMatch": "Best match",
+    "waxSuggestions.nearestRange": "Nearest range",
     "waxSuggestions.searchingTrails": "Searching for trails near {location}...",
     "waxSuggestions.loadingTrails": "Searching for trails...",
     "waxSuggestions.trailsFound": "Found {count} trails near {location}.",
@@ -1210,7 +1362,9 @@ export const translations = {
     "waxSuggestions.choosePlace": "Choose a place from the results.",
     "waxSuggestions.geolocationUnavailable":
       "Geolocation is not supported by this browser.",
+    "waxSuggestions.loading": "Loading wax suggestions...",
     "waxSuggestions.locating": "Finding your location...",
+    "waxSuggestions.locationSelected": "Location selected: {location}",
     "waxSuggestions.locationDenied":
       "Location unavailable. Check permission and secure HTTPS, or search for a place or select a point on the map.",
     "waxSuggestions.locationTimeout": "Could not determine location in time.",
@@ -1269,6 +1423,8 @@ export const translations = {
     "waxDetail.historyTitle": "Wax History",
     "waxDetail.entriesCount": "{count} entries",
     "waxDetail.emptyHistory": "No wax entries recorded yet.",
+    "waxDetail.editEntry": "Edit",
+    "waxDetail.confirmDeleteEntry": "Delete this wax entry?",
     "waxDetail.waxSkiBtn": "Wax Ski / Choose Wax",
 
     "waxQuick.markScraped": "Mark Scraped",

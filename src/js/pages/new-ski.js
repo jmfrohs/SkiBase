@@ -29,6 +29,10 @@ import {
   updateSkiById,
 } from '../data/ski-storage.js';
 import {
+  getSkiCatalog,
+  rememberSkiCatalogEntry,
+} from '../data/custom-ski-catalog.js';
+import {
   initColorPicker,
   getSelectedColorInfo,
 } from '../components/color-picker.js';
@@ -36,8 +40,40 @@ import { t } from '../lang/lang.js';
 import { escapeHtml } from '../utils/dom.js';
 import {
   STANDARD_GRINDS,
+  addCustomGrind,
   getCustomGrinds,
 } from '../data/ski-configuration-storage.js';
+
+const ADD_GRIND_VALUE = '__add_custom_grind__';
+let skiCatalog = [];
+
+function getBrandName(option) {
+  return option?.dataset.brandName || option?.value || '';
+}
+
+function getModelName(option) {
+  return option?.dataset.modelName || option?.value || '';
+}
+
+function populateBrandSelect() {
+  const select = document.getElementById('skiBrand');
+  if (!select) return;
+
+  const existingBrands = new Set(
+    [...select.options].map((option) => getBrandName(option).toLocaleLowerCase())
+  );
+  const otherOption = [...select.options].find((option) => option.value === 'Sonstige');
+  skiCatalog.forEach(({ brand }) => {
+    const key = brand.toLocaleLowerCase();
+    if (existingBrands.has(key) && key !== 'sonstige') return;
+    if ([...select.options].some((option) => option.dataset.brandName?.toLocaleLowerCase() === key)) return;
+    const option = new Option(brand, `saved:${encodeURIComponent(brand)}`);
+    option.className = 'bg-card-dark';
+    option.dataset.brandName = brand;
+    select.add(option, otherOption || null);
+    existingBrands.add(key);
+  });
+}
 
 function buildSkiDetailUrl(skiId, fromPage) {
   const params = new URLSearchParams({ skiId: String(skiId) });
@@ -68,12 +104,13 @@ function populateEditForm(ski) {
   const modelSelect = document.getElementById('skiModelSelect');
   const customModelInput = document.getElementById('customModelInput');
 
-  const knownBrand = [...(brandSelect?.options || [])].some(
-    (option) => option.value === ski.brand && option.value !== 'Sonstige'
+  const knownBrand = [...(brandSelect?.options || [])].find(
+    (option) => option.value !== 'Sonstige' &&
+      getBrandName(option).toLocaleLowerCase() === String(ski.brand || '').toLocaleLowerCase()
   );
 
   if (brandSelect) {
-    brandSelect.value = knownBrand ? ski.brand || '' : 'Sonstige';
+    brandSelect.value = knownBrand ? knownBrand.value : 'Sonstige';
   }
   if (typeSelect) {
     typeSelect.value = ski.type || '';
@@ -84,12 +121,13 @@ function populateEditForm(ski) {
 
   updateModelsAndState();
 
-  const knownModel =
-    modelSelect &&
-    [...modelSelect.options].some((option) => option.value === ski.model);
+  const knownModel = modelSelect &&
+    [...modelSelect.options].find((option) =>
+      option.value !== 'custom' && getModelName(option) === ski.model
+    );
   if (knownModel && modelSelect) {
-    modelSelect.value = ski.model;
-    handleModelSelection(ski.model);
+    modelSelect.value = knownModel.value;
+    handleModelSelection(knownModel.value);
   } else if (customModelInput) {
     if (modelSelect && !modelSelect.disabled) {
       modelSelect.value = 'custom';
@@ -99,6 +137,12 @@ function populateEditForm(ski) {
   }
 
   const values = {
+    skiYear: ski.year ?? '',
+    skiLength: ski.length ?? '',
+    skiStiffness: ski.stiffness || '',
+    skiTendency: ski.tendency || '',
+    skiBaseNumber: ski.baseNumber || '',
+    skiConstruction: ski.construction || '',
     skiSerial: ski.serial || '',
     skiGrind: ski.grind || '',
     skiAthleteName: ski.athleteName || '',
@@ -185,6 +229,8 @@ function populateGrindSelect(preserveSelection = true) {
     console.error('Eigene Schliffe konnten nicht geladen werden:', error);
   }
 
+  html += `<option value="${ADD_GRIND_VALUE}" class="bg-card-dark text-primary font-semibold">${escapeHtml(t('newSki.addGrindOption'))}</option>`;
+
   select.innerHTML = html;
   if (
     previousValue &&
@@ -193,6 +239,94 @@ function populateGrindSelect(preserveSelection = true) {
     select.add(new Option(previousValue, previousValue));
   }
   if (previousValue) select.value = previousValue;
+}
+
+function initCustomGrindCreator() {
+  const select = document.getElementById('skiGrind');
+  const openButton = document.getElementById('openCustomGrindBtn');
+  const container = document.getElementById('customGrindContainer');
+  const input = document.getElementById('customGrindInput');
+  const saveButton = document.getElementById('saveCustomGrindBtn');
+  const cancelButton = document.getElementById('cancelCustomGrindBtn');
+  const status = document.getElementById('customGrindStatus');
+
+  if (
+    !select ||
+    !openButton ||
+    !container ||
+    !input ||
+    !saveButton ||
+    !cancelButton ||
+    !status
+  ) {
+    return;
+  }
+
+  let previousSelection = select.value;
+
+  const hideEditor = () => {
+    container.classList.add('hidden');
+    status.classList.add('hidden');
+    status.textContent = '';
+    input.value = '';
+  };
+
+  const showEditor = () => {
+    container.classList.remove('hidden');
+    status.classList.add('hidden');
+    status.textContent = '';
+    window.setTimeout(() => input.focus(), 0);
+  };
+
+  const saveGrind = () => {
+    const name = input.value.trim();
+    const isStandardGrind = STANDARD_GRINDS.some(
+      (grind) => grind.value.toLocaleLowerCase() === name.toLocaleLowerCase()
+    );
+
+    if (!name || isStandardGrind) {
+      status.textContent = t(
+        isStandardGrind
+          ? 'skiConfiguration.duplicate'
+          : 'skiConfiguration.saveError'
+      );
+      status.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      addCustomGrind(name);
+      populateGrindSelect(false);
+      select.value = name;
+      previousSelection = name;
+      hideEditor();
+    } catch (error) {
+      console.error('Eigener Schliff konnte nicht gespeichert werden:', error);
+      status.textContent = t(
+        error.message === 'Item already exists.'
+          ? 'skiConfiguration.duplicate'
+          : 'skiConfiguration.saveError'
+      );
+      status.classList.remove('hidden');
+    }
+  };
+
+  select.addEventListener('change', () => {
+    if (select.value === ADD_GRIND_VALUE) {
+      select.value = previousSelection || '';
+      showEditor();
+      return;
+    }
+    previousSelection = select.value;
+  });
+  openButton.addEventListener('click', showEditor);
+  saveButton.addEventListener('click', saveGrind);
+  cancelButton.addEventListener('click', hideEditor);
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    saveGrind();
+  });
 }
 
 /**
@@ -233,11 +367,12 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
     ? customModelInput?.value || ''
     : '';
 
-  const selectedBrand = brandSelect.value;
+  const selectedBrandValue = brandSelect.value;
+  const selectedBrand = getBrandName(brandSelect.selectedOptions[0]);
   const selectedCategory = typeSelect.value;
 
   // "Sonstige" Marke
-  if (selectedBrand === 'Sonstige') {
+  if (selectedBrandValue === 'Sonstige') {
     if (customBrandContainer) customBrandContainer.classList.remove('hidden');
     if (customBrandInput) customBrandInput.required = true;
 
@@ -288,10 +423,25 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
   }
 
   // Sowohl Marke als auch Kategorie sind ausgewählt
-  const allBrandModels = brandModels[selectedBrand] || [];
+  const allBrandModels = Object.prototype.hasOwnProperty.call(brandModels, selectedBrand)
+    ? brandModels[selectedBrand]
+    : [];
   const filteredModels = allBrandModels.filter(
     (m) => m.type === selectedCategory
   );
+  const knownModelNames = new Set(
+    filteredModels.map((model) => model.name.toLocaleLowerCase())
+  );
+  const customModels = skiCatalog.filter((item) => {
+    const key = item.model.toLocaleLowerCase();
+    if (
+      item.brand.toLocaleLowerCase() !== selectedBrand.toLocaleLowerCase() ||
+      item.type !== selectedCategory ||
+      knownModelNames.has(key)
+    ) return false;
+    knownModelNames.add(key);
+    return true;
+  });
 
   modelSelect.disabled = false;
   modelSelect.required = true;
@@ -302,7 +452,7 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
   };
   const categoryLabel = categoryLabels[selectedCategory] || selectedCategory;
   setModelHint(modelHint, 'newSki.modelsAvailable', {
-    count: filteredModels.length,
+    count: filteredModels.length + customModels.length,
     category: categoryLabel,
   });
 
@@ -338,6 +488,13 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
         .join('');
       optionsHtml += `</optgroup>`;
     });
+  }
+  if (customModels.length) {
+    optionsHtml += `<optgroup label="${escapeHtml(t('skiConfiguration.customEntries'))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+    customModels.forEach(({ model }) => {
+      optionsHtml += `<option value="saved:${escapeHtml(encodeURIComponent(model))}" data-model-name="${escapeHtml(model)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(model)}</option>`;
+    });
+    optionsHtml += '</optgroup>';
   }
   optionsHtml += `<option value="custom" class="bg-card-dark" data-i18n="newSki.enterOtherModel">${escapeHtml(t('newSki.enterOtherModel'))}</option>`;
   modelSelect.innerHTML = optionsHtml;
@@ -403,6 +560,12 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
     const typeSelect = document.getElementById('skiType');
     const modelSelect = document.getElementById('skiModelSelect');
     const customModelInput = document.getElementById('customModelInput');
+    const yearInput = document.getElementById('skiYear');
+    const lengthInput = document.getElementById('skiLength');
+    const stiffnessInput = document.getElementById('skiStiffness');
+    const tendencyInput = document.getElementById('skiTendency');
+    const baseNumberInput = document.getElementById('skiBaseNumber');
+    const constructionInput = document.getElementById('skiConstruction');
     const serialInput = document.getElementById('skiSerial');
     const grindSelect = document.getElementById('skiGrind');
     const athleteNameInput = document.getElementById('skiAthleteName');
@@ -411,13 +574,18 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
     const waxSelect = document.getElementById('skiWax');
     const tagsInput = document.getElementById('skiTags');
 
-    let brand = brandSelect?.value;
+    let brand = getBrandName(brandSelect?.selectedOptions[0]);
     if (!brand) {
       alert(t('newSki.alertSelectBrand'));
       return;
     }
-    if (brand === 'Sonstige') {
+    if (brandSelect?.value === 'Sonstige') {
       brand = customBrandInput?.value.trim() || t('newSki.otherBrandFallback');
+      const existingBrand = [...brandSelect.options].find(
+        (option) => option.value !== 'Sonstige' &&
+          getBrandName(option).toLocaleLowerCase() === brand.toLocaleLowerCase()
+      );
+      if (existingBrand) brand = getBrandName(existingBrand);
     }
 
     const type = typeSelect?.value;
@@ -430,7 +598,7 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
     if (brandSelect?.value === 'Sonstige' || modelSelect?.value === 'custom') {
       model = customModelInput?.value.trim();
     } else {
-      model = modelSelect?.value;
+      model = getModelName(modelSelect?.selectedOptions[0]);
     }
 
     if (!model) {
@@ -438,10 +606,24 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
       return;
     }
 
+    try {
+      skiCatalog = rememberSkiCatalogEntry(brand, model, type);
+    } catch (error) {
+      console.error('Skimarke und Modell konnten nicht gespeichert werden:', error);
+      alert(t('newSki.catalogSaveError'));
+      return;
+    }
+
     const fullName = model.toLowerCase().startsWith(brand.toLowerCase())
       ? model
       : `${brand} ${model}`;
 
+    const year = yearInput ? yearInput.value.trim() : '';
+    const length = lengthInput ? lengthInput.value.trim() : '';
+    const stiffness = stiffnessInput ? stiffnessInput.value.trim() : '';
+    const tendency = tendencyInput ? tendencyInput.value.trim() : '';
+    const baseNumber = baseNumberInput ? baseNumberInput.value.trim() : '';
+    const construction = constructionInput ? constructionInput.value.trim() : '';
     const serial = serialInput ? serialInput.value.trim() : '';
     const grind = grindSelect ? grindSelect.value : 'UN1';
     const athleteName = athleteNameInput ? athleteNameInput.value.trim() : '';
@@ -485,6 +667,12 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
       brand: brand,
       model: model,
       name: fullName,
+      year: year,
+      length: length,
+      stiffness: stiffness,
+      tendency: tendency,
+      baseNumber: baseNumber,
+      construction: construction,
       serial: serial,
       athleteName: athleteName,
       notes: notes,
@@ -502,6 +690,12 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
         brand,
         model,
         name: fullName,
+        year,
+        length,
+        stiffness,
+        tendency,
+        baseNumber,
+        construction,
         serial,
         athleteName,
         notes,
@@ -537,12 +731,21 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
  */
 export function initNewSkiPage() {
   const { ski: editingSki, fromPage } = getEditContext();
+  try {
+    skiCatalog = getSkiCatalog();
+    populateBrandSelect();
+  } catch (error) {
+    console.error('Skimarken und Modelle konnten nicht geladen werden:', error);
+    alert(t('newSki.catalogLoadError'));
+    skiCatalog = [];
+  }
   initBrandAndModelSelectors();
   updateModelsAndState();
   populateGrindSelect(false);
   populateEditForm(editingSki);
   initColorPicker(editingSki?.color || '');
   initEditMode(editingSki, fromPage);
+  initCustomGrindCreator();
   initFormSubmission(editingSki, fromPage);
 
   window.addEventListener('skibase:languagechange', () => {

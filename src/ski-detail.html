@@ -148,7 +148,7 @@ SOFTWARE.
             <a id="skiDetailActionLogBtn" href="#"
               class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-cyan-400 hover:border-white/40 hover:bg-white/5 active:scale-90 transition-all shadow-sm btn-pop-in shrink-0"
               title="Einsatz loggen" data-i18n-title="detail.logSession" data-i18n-aria-label="detail.logSession">
-              <span class="material-symbols-outlined text-[22px]">add_task</span>
+              <span class="material-symbols-outlined text-[22px]">note_add</span>
             </a>
 
             <div class="relative" id="headerMenuContainer">
@@ -223,6 +223,46 @@ SOFTWARE.
                   <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
                     data-i18n="newSki.modelLabel">Modell/Skiname</span>
                   <span id="skiDetailModel" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Baujahr -->
+                <div id="skiDetailYearRow" class="hidden flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.yearLabel">Baujahr</span>
+                  <span id="skiDetailYear" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Länge -->
+                <div id="skiDetailLengthRow" class="hidden flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.lengthLabel">Länge</span>
+                  <span id="skiDetailLength" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Steifigkeit -->
+                <div id="skiDetailStiffnessRow" class="hidden flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.stiffnessLabel">Steifigkeit</span>
+                  <span id="skiDetailStiffness" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <!-- Tendenz -->
+                <div id="skiDetailTendencyRow" class="hidden flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="newSki.tendencyLabel">Tendenz</span>
+                  <span id="skiDetailTendency" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <div id="skiDetailBaseNumberRow" class="hidden flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="detail.baseNumber">Belag Nr.</span>
+                  <span id="skiDetailBaseNumber" class="text-xs font-bold text-off-white text-right truncate">—</span>
+                </div>
+
+                <div id="skiDetailConstructionRow" class="hidden flex items-center justify-between gap-3">
+                  <span class="text-xs text-light-blue-info/75 font-medium shrink-0"
+                    data-i18n="detail.construction">Bauweise</span>
+                  <span id="skiDetailConstruction" class="text-xs font-bold text-off-white text-right truncate">—</span>
                 </div>
 
                 <!-- Schliff -->

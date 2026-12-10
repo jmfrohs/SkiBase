@@ -76,7 +76,7 @@ const GRIP_CATEGORIES = ['grip', 'klister'];
 function buildWaxSelectOptionsHtml(
   categories,
   placeholderKey,
-  customOptionKey
+  customOptionKey,
 ) {
   const groups = new Map();
   WAX_CATALOG.forEach((w) => {
@@ -105,7 +105,9 @@ function matchCatalogWax(waxId, waxLabel, categories) {
     const byId = getWaxById(waxId);
     if (byId && categories.includes(byId.category)) return byId;
   }
-  const cleanLabel = String(waxLabel || '').trim().toLowerCase();
+  const cleanLabel = String(waxLabel || '')
+    .trim()
+    .toLowerCase();
   if (!cleanLabel || cleanLabel === '—') return null;
 
   return (
@@ -114,7 +116,7 @@ function matchCatalogWax(waxId, waxLabel, categories) {
         categories.includes(w.category) &&
         (formatWaxLabel(w).toLowerCase() === cleanLabel ||
           w.name.toLowerCase() === cleanLabel ||
-          `${w.brand} ${w.series} ${w.name}`.toLowerCase() === cleanLabel)
+          `${w.brand} ${w.series} ${w.name}`.toLowerCase() === cleanLabel),
     ) || null
   );
 }
@@ -148,7 +150,7 @@ function applyWaxSelection(
   customInputId,
   waxId,
   waxLabel,
-  categories
+  categories,
 ) {
   const selectEl = $(selectId);
   const customInputEl = $(customInputId);
@@ -175,7 +177,7 @@ function populateConditionSelect(
   selectEl,
   placeholderKey,
   items,
-  preservedVal
+  preservedVal,
 ) {
   if (!selectEl) return;
   const prevVal =
@@ -187,7 +189,7 @@ function populateConditionSelect(
     items
       .map(
         (item) =>
-          `<option value="${escapeHtml(item.value)}" class="bg-card-dark">${escapeHtml(t(item.i18nKey))}</option>`
+          `<option value="${escapeHtml(item.value)}" class="bg-card-dark">${escapeHtml(t(item.i18nKey))}</option>`,
       )
       .join('');
   if (
@@ -211,10 +213,13 @@ function refreshOptions(preserveSkiVal = '', preserveConditions = {}) {
     selectEl.innerHTML = all
       .map(
         (s) =>
-          `<option value="${escapeHtml(s.id)}" class="bg-card-dark">${escapeHtml(formatSkiOptionLabel(s))}</option>`
+          `<option value="${escapeHtml(s.id)}" class="bg-card-dark">${escapeHtml(formatSkiOptionLabel(s))}</option>`,
       )
       .join('');
-    if (prevVal && [...selectEl.options].some((o) => o.value === String(prevVal))) {
+    if (
+      prevVal &&
+      [...selectEl.options].some((o) => o.value === String(prevVal))
+    ) {
       selectEl.value = String(prevVal);
     }
   }
@@ -232,7 +237,7 @@ function refreshOptions(preserveSkiVal = '', preserveConditions = {}) {
     glideSelectEl.innerHTML = buildWaxSelectOptionsHtml(
       GLIDE_CATEGORIES,
       'logbook.glideWaxSelectPlaceholder',
-      'logbook.customGlideWaxOption'
+      'logbook.customGlideWaxOption',
     );
     if (
       prevGlide &&
@@ -248,7 +253,7 @@ function refreshOptions(preserveSkiVal = '', preserveConditions = {}) {
     gripSelectEl.innerHTML = buildWaxSelectOptionsHtml(
       GRIP_CATEGORIES,
       'logbook.gripWaxSelectPlaceholder',
-      'logbook.customGripWaxOption'
+      'logbook.customGripWaxOption',
     );
     if (
       prevGrip &&
@@ -262,7 +267,7 @@ function refreshOptions(preserveSkiVal = '', preserveConditions = {}) {
     $('precipitationSelect'),
     'logbook.precipitationPlaceholder',
     PRECIPITATION_TYPES,
-    preserveConditions.precipitation
+    preserveConditions.precipitation,
   );
 
   const snowSelectEl = $('snowSelect');
@@ -298,7 +303,7 @@ function refreshOptions(preserveSkiVal = '', preserveConditions = {}) {
     $('trackConditionSelect'),
     'logbook.trackConditionPlaceholder',
     TRACK_CONDITION_TYPES,
-    preserveConditions.trackCondition
+    preserveConditions.trackCondition,
   );
 }
 
@@ -425,7 +430,9 @@ function updateSkiFields(autofill = false) {
   $('gripRatingWrap')?.classList.toggle('hidden', !classic);
 
   if (autofill) {
-    const glideIds = Array.isArray(ski.waxIds) ? ski.waxIds.filter(Boolean) : [];
+    const glideIds = Array.isArray(ski.waxIds)
+      ? ski.waxIds.filter(Boolean)
+      : [];
     const gripIds = Array.isArray(ski.gripWaxIds)
       ? ski.gripWaxIds.filter(Boolean)
       : [];
@@ -434,10 +441,10 @@ function updateSkiFields(autofill = false) {
       Boolean(ski.waxId) ||
       Boolean(
         ski.waxState &&
-          ski.waxState !== 'dry' &&
-          ski.waxState !== 'none' &&
-          ski.waxLabel &&
-          ski.waxLabel !== '—'
+        ski.waxState !== 'dry' &&
+        ski.waxState !== 'none' &&
+        ski.waxLabel &&
+        ski.waxLabel !== '—',
       );
     const singleGlideId =
       glideIds.length > 1 ? null : glideIds[0] || ski.waxId || null;
@@ -464,14 +471,14 @@ function updateSkiFields(autofill = false) {
       'customGlideWaxInput',
       hasRecordedGlide ? singleGlideId : null,
       hasRecordedGlide ? resolvedGlideLabel : '',
-      GLIDE_CATEGORIES
+      GLIDE_CATEGORIES,
     );
     applyWaxSelection(
       'gripWaxSelect',
       'customGripWaxInput',
       classic ? singleGripId : null,
       classic ? resolvedGripLabel : '',
-      GRIP_CATEGORIES
+      GRIP_CATEGORIES,
     );
   }
 }
@@ -497,7 +504,9 @@ function populateForm(initialSkiId = '', entry = null) {
   const initialPrecipitation = entry?.conditions?.precipitation || '';
   const initialTrackCondition = entry?.conditions?.trackCondition || '';
 
-  const targetSkiId = String(entry?.skiId || initialSkiId || allSkis[0]?.id || '');
+  const targetSkiId = String(
+    entry?.skiId || initialSkiId || allSkis[0]?.id || '',
+  );
   refreshOptions(targetSkiId, {
     snowType: initialSnow,
     precipitation: initialPrecipitation,
@@ -514,8 +523,9 @@ function populateForm(initialSkiId = '', entry = null) {
     deletedOpt.value = String(entry.skiId);
     deletedOpt.className = 'bg-card-dark';
     deletedOpt.textContent =
-      [entry.skiBrand, entry.skiModel || entry.skiName].filter(Boolean).join(' ') ||
-      t('logbook.deletedSki');
+      [entry.skiBrand, entry.skiModel || entry.skiName]
+        .filter(Boolean)
+        .join(' ') || t('logbook.deletedSki');
     $('skiSelect').prepend(deletedOpt);
     $('skiSelect').value = String(entry.skiId);
   }
@@ -525,7 +535,10 @@ function populateForm(initialSkiId = '', entry = null) {
   form.elements.time.value = entry?.time || '';
   form.elements.sessionType.value = entry?.sessionType || 'training';
   form.elements.location.value = entry?.location || '';
-  if (targetSkiId && [...$('skiSelect').options].some((o) => o.value === targetSkiId)) {
+  if (
+    targetSkiId &&
+    [...$('skiSelect').options].some((o) => o.value === targetSkiId)
+  ) {
     form.elements.skiId.value = targetSkiId;
   }
   if (form.elements.precipitation) {
@@ -543,14 +556,14 @@ function populateForm(initialSkiId = '', entry = null) {
       'customGlideWaxInput',
       entry.wax?.glideWaxId,
       entry.wax?.glideWaxLabel,
-      GLIDE_CATEGORIES
+      GLIDE_CATEGORIES,
     );
     applyWaxSelection(
       'gripWaxSelect',
       'customGripWaxInput',
       entry.wax?.gripWaxId,
       entry.wax?.gripWaxLabel,
-      GRIP_CATEGORIES
+      GRIP_CATEGORIES,
     );
   }
   form.elements.snowTemp.value = entry?.conditions?.snowTemp ?? '';
@@ -558,21 +571,20 @@ function populateForm(initialSkiId = '', entry = null) {
   form.elements.conditionNote.value = entry?.conditions?.conditionNote || '';
   form.elements.glideRating.value = clampRating(
     entry?.performance?.glideRating,
-    5
+    5,
   );
   form.elements.gripRating.value = clampRating(
     entry?.performance?.gripRating,
-    5
+    5,
   );
   form.elements.distanceKm.value = entry?.performance?.distanceKm ?? '';
   form.elements.notes.value = entry?.notes || '';
 
   const currentSki = allSkis.find(
-    (s) => String(s.id) === String($('skiSelect').value)
+    (s) => String(s.id) === String($('skiSelect').value),
   );
   form.elements.markUsed.checked =
-    !entry &&
-    ['fresh', 'scraped', 'waxed'].includes(currentSki?.waxState);
+    !entry && ['fresh', 'scraped', 'waxed'].includes(currentSki?.waxState);
 
   const formTitleEl = $('formTitle');
   if (formTitleEl) {
@@ -649,12 +661,16 @@ function save(keepOpen = false) {
     skiName: ski ? skiName(ski) : existingEntry.skiName,
     skiModel: ski ? ski.model || ski.name || '' : existingEntry.skiModel || '',
     skiBrand: ski ? ski.brand || '' : existingEntry.skiBrand || '',
-    skiSerial: ski ? ski.serial || ski.number || '' : existingEntry.skiSerial || '',
+    skiSerial: ski
+      ? ski.serial || ski.number || ''
+      : existingEntry.skiSerial || '',
     skiCategory: ski
       ? ski.type || ski.category || ''
       : existingEntry.skiCategory || '',
     skiGrind: ski ? ski.grind || '' : existingEntry.skiGrind || '',
-    skiColor: ski ? ski.color || '#22d3ee' : existingEntry.skiColor || '#22d3ee',
+    skiColor: ski
+      ? ski.color || '#22d3ee'
+      : existingEntry.skiColor || '#22d3ee',
     athleteName: ski
       ? ski.athleteName || ski.athlete || ''
       : existingEntry.athleteName || '',
@@ -662,16 +678,14 @@ function save(keepOpen = false) {
       glideWaxId: gw?.id || null,
       glideWaxLabel: glide,
       glideWaxColor:
-        gw?.color ||
-        (glide ? existingEntry?.wax?.glideWaxColor || '' : ''),
+        gw?.color || (glide ? existingEntry?.wax?.glideWaxColor || '' : ''),
       glideWaxTempRange:
         gw?.tempRange ||
         (glide ? existingEntry?.wax?.glideWaxTempRange || '' : ''),
       gripWaxId: gr?.id || null,
       gripWaxLabel: grip,
       gripWaxColor:
-        gr?.color ||
-        (grip ? existingEntry?.wax?.gripWaxColor || '' : ''),
+        gr?.color || (grip ? existingEntry?.wax?.gripWaxColor || '' : ''),
     },
     conditions: {
       snowTypes: String(fd.get('snowType') || '').trim()
@@ -738,7 +752,7 @@ function save(keepOpen = false) {
 
     $('formScrollContainer')?.scrollTo({ top: 0, behavior: 'smooth' });
     showSavedNextToast();
-  } else if (editingId && backHref.startsWith('log-detail.html')) {
+  } else if (editingId) {
     window.location.href = backHref;
   } else {
     window.location.href = 'logbook.html';
@@ -829,12 +843,10 @@ export function initNewLogEntryPage() {
   if (skiSelect) {
     skiSelect.addEventListener('change', () => {
       updateSkiFields(true);
-      const ski = skis().find(
-        (s) => String(s.id) === String(skiSelect.value)
-      );
+      const ski = skis().find((s) => String(s.id) === String(skiSelect.value));
       if (form && !editingId) {
         form.elements.markUsed.checked = ['fresh', 'scraped', 'waxed'].includes(
-          ski?.waxState
+          ski?.waxState,
         );
       }
     });

@@ -24,102 +24,201 @@ SOFTWARE.
 
 <!doctype html>
 <html lang="de">
+
 <head>
   <meta charset="utf-8" />
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title data-i18n="guiSettings.title">Benutzeroberfläche</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#12161a" />
   <link rel="stylesheet" href="css/tailwind.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+    rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="css/theme.css" />
   <script src="js/theme.js"></script>
   <style>
-    .material-symbols-outlined.fill-1 { font-variation-settings: "FILL" 1; }
-    .theme-switch { position: relative; display: inline-flex; align-items: center; min-height: 44px; flex-shrink: 0; cursor: pointer; }
-    .theme-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: "FILL" 1;
+    }
+
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-width: 56px;
+      min-height: 44px;
+      flex-shrink: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .theme-switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
     .theme-switch-track {
-      position: relative; width: 56px; height: 32px; border-radius: 9999px;
+      position: relative;
+      width: 56px;
+      height: 32px;
+      border-radius: 9999px;
       background: linear-gradient(135deg, #1d4ed8, #172554);
       transition: background 0.2s;
     }
+
     .theme-switch-thumb {
-      position: absolute; top: 3px; left: 3px; width: 26px; height: 26px;
-      display: grid; place-items: center; border-radius: 50%;
-      background: #dbeafe; color: #1e3a8a; transition: transform 0.2s, background 0.2s, color 0.2s;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: #1e3a8a;
+      transition: transform 0.2s, background 0.2s, color 0.2s;
     }
-    .theme-switch-thumb svg { width: 17px; height: 17px; }
-    .theme-switch .sun { display: none; }
-    .theme-switch input:checked + .theme-switch-track { background: linear-gradient(135deg, #fbbf24, #f97316); }
-    .theme-switch input:checked + .theme-switch-track .theme-switch-thumb {
-      transform: translateX(24px); background: #fffbeb; color: #c2410c;
+
+    .theme-switch-thumb svg {
+      width: 17px;
+      height: 17px;
     }
-    .theme-switch input:checked + .theme-switch-track .sun { display: block; }
-    .theme-switch input:checked + .theme-switch-track .moon { display: none; }
-    .theme-switch input:focus-visible + .theme-switch-track { outline: 3px solid #60a5fa; outline-offset: 3px; }
+
+    .theme-switch .sun {
+      display: none;
+    }
+
+    .theme-switch input:checked+.theme-switch-track {
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+    }
+
+    .theme-switch input:checked+.theme-switch-track .theme-switch-thumb {
+      transform: translateX(24px);
+      background: #fffbeb;
+      color: #c2410c;
+    }
+
+    .theme-switch input:checked+.theme-switch-track .sun {
+      display: block;
+    }
+
+    .theme-switch input:checked+.theme-switch-track .moon {
+      display: none;
+    }
+
+    .theme-switch input:focus-visible+.theme-switch-track {
+      outline: 3px solid #60a5fa;
+      outline-offset: 3px;
+    }
+
+    .layout-switch .theme-switch-track {
+      background: #475569;
+    }
+
+    .layout-switch .theme-switch-thumb {
+      background: #f8fafc;
+      color: #334155;
+    }
+
+    .layout-switch input:checked+.theme-switch-track {
+      background: #64748b;
+    }
+
+    .layout-switch input:checked+.theme-switch-track .theme-switch-thumb {
+      background: #fff;
+      color: #1e293b;
+    }
   </style>
 </head>
+
 <body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
-  <div id="app-container" class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+  <div id="app-container"
+    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
     <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
       <header class="px-6 pt-2 pb-4 shrink-0">
         <div class="flex items-center gap-4 min-w-0">
-          <a href="menu.html" class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0" data-i18n-title="common.back" data-i18n-aria-label="common.back">
+          <a href="menu.html"
+            class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+            data-i18n-title="common.back" data-i18n-aria-label="common.back">
             <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
           </a>
           <div class="space-y-0.5 min-w-0">
-            <h1 class="text-2xl font-bold tracking-tight text-off-white truncate" data-i18n="guiSettings.title">Benutzeroberfläche</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-off-white truncate" data-i18n="guiSettings.title">
+              Benutzeroberfläche</h1>
           </div>
         </div>
       </header>
       <main class="flex-1 overflow-y-auto px-6 py-2 space-y-6">
         <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="guiSettings.appearance">Darstellung</h2>
-          <div>
-            <p id="theme-label" class="text-sm font-semibold text-off-white" data-i18n="guiSettings.mode">Farbmodus</p>
-            <div class="flex items-center justify-between gap-4">
-              <p class="text-sm text-light-blue-info font-medium">
-                <span id="theme-dark-label" data-i18n="guiSettings.dark">Dunkel</span>
-                <span id="theme-light-label" hidden data-i18n="guiSettings.light">Hell</span>
-              </p>
+          <h2 id="theme-label" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+            data-i18n="guiSettings.appearance">Darstellung</h2>
+          <div class="flex items-center justify-between gap-4">
+            <p class="text-sm text-white-info font-medium">
+              <span id="theme-dark-label" data-i18n="guiSettings.dark">Dunkel</span>
+              <span id="theme-light-label" hidden data-i18n="guiSettings.light">Hell</span>
+            </p>
             <label class="theme-switch">
               <input id="theme-switch" type="checkbox" role="switch" aria-labelledby="theme-label" />
               <span class="theme-switch-track" aria-hidden="true">
                 <span class="theme-switch-thumb">
-                  <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.9 13A9 9 0 0 1 11 3.1a9 9 0 1 0 9.9 9.9Z" /></svg>
-                  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+                  <svg class="moon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.9 13A9 9 0 0 1 11 3.1a9 9 0 1 0 9.9 9.9Z" />
+                  </svg>
+                  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round">
+                    <circle cx="12" cy="12" r="4" />
+                    <path
+                      d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                  </svg>
                 </span>
               </span>
             </label>
+          </div>
+        </section>
+        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
+          <h2 id="layout-label" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+            data-i18n="guiSettings.layout">Layout</h2>
+          <div>
+            <div class="flex items-center justify-between gap-4 mt-2">
+              <p class="text-sm text-white-info font-medium">
+                <span id="layout-mobile-label" data-i18n="guiSettings.mobile">Mobil</span>
+                <span id="layout-desktop-label" hidden data-i18n="guiSettings.desktop">Desktop</span>
+              </p>
+              <label class="theme-switch layout-switch">
+                <input id="layout-switch" type="checkbox" role="switch" aria-labelledby="layout-label" />
+                <span class="theme-switch-track" aria-hidden="true">
+                  <span class="theme-switch-thumb">
+                    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="6" y="2" width="12" height="20" rx="2" />
+                      <path d="M11 18h2" />
+                    </svg>
+                    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="13" rx="2" />
+                      <path d="M8 21h8m-4-4v4" />
+                    </svg>
+                  </span>
+                </span>
+              </label>
             </div>
           </div>
         </section>
       </main>
     </div>
   </div>
-  <script type="module">
-    import { t } from "./js/lang/lang.js";
-
-    const themeSwitch = document.getElementById("theme-switch");
-    const darkLabel = document.getElementById("theme-dark-label");
-    const lightLabel = document.getElementById("theme-light-label");
-    function syncSwitch() {
-      const isLight = document.documentElement.dataset.theme === "light";
-      themeSwitch.checked = isLight;
-      darkLabel.hidden = isLight;
-      lightLabel.hidden = !isLight;
-    }
-    themeSwitch.addEventListener("change", () => {
-      if (!window.skiBaseTheme.set(themeSwitch.checked ? "light" : "dark")) {
-        alert(t("guiSettings.saveError"));
-      }
-      syncSwitch();
-    });
-    window.addEventListener("skibase:themechange", syncSwitch);
-    syncSwitch();
-  </script>
+  <script type="module" src="js/pages/gui-settings.js"></script>
 </body>
+
 </html>

@@ -23,6 +23,7 @@ SOFTWARE.
 */
 
 const THEME_STORAGE_KEY = "skibase_theme";
+const LAYOUT_STORAGE_KEY = "skibase_layout";
 
 function applyTheme(theme) {
   const isLight = theme === "light";
@@ -32,13 +33,24 @@ function applyTheme(theme) {
   if (themeColor) themeColor.content = isLight ? "#f1f5f9" : "#12161a";
 }
 
+function applyLayout(layout) {
+  document.documentElement.dataset.layout = layout === "desktop" ? "desktop" : "mobile";
+}
+
 let storedTheme;
+let storedLayout;
 try {
   storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
 } catch (error) {
   console.error("Could not read the saved color mode.", error);
 }
+try {
+  storedLayout = localStorage.getItem(LAYOUT_STORAGE_KEY);
+} catch (error) {
+  console.error("Could not read the saved layout mode.", error);
+}
 applyTheme(storedTheme);
+applyLayout(storedLayout);
 
 window.skiBaseTheme = {
   set(theme) {
@@ -53,9 +65,31 @@ window.skiBaseTheme = {
   },
 };
 
+window.skiBaseLayout = {
+  get() {
+    return document.documentElement.dataset.layout;
+  },
+  set(layout) {
+    const normalizedLayout = layout === "desktop" ? "desktop" : "mobile";
+    try {
+      localStorage.setItem(LAYOUT_STORAGE_KEY, normalizedLayout);
+    } catch (error) {
+      console.error("Could not save the layout mode.", error);
+      return false;
+    }
+    applyLayout(normalizedLayout);
+    window.dispatchEvent(new Event("skibase:layoutchange"));
+    return true;
+  },
+};
+
 window.addEventListener("storage", (event) => {
   if (event.key === THEME_STORAGE_KEY || event.key === null) {
     applyTheme(event.newValue);
     window.dispatchEvent(new Event("skibase:themechange"));
+  }
+  if (event.key === LAYOUT_STORAGE_KEY || event.key === null) {
+    applyLayout(event.newValue);
+    window.dispatchEvent(new Event("skibase:layoutchange"));
   }
 });

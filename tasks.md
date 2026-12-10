@@ -1,5 +1,5 @@
 # Tasks
 
 * Sucheingabe in index.html Vorschläge machen lassen
-
-* für base-cleaning auch flour entferner
+* Geeignete Bedingungen fixen in ski-detail
+* in new-log-entry wachs eingabe besser

@@ -24,324 +24,203 @@ SOFTWARE.
 
 <!doctype html>
 <html class="dark" lang="de">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-      name="viewport"
-    />
-    <title>SkiBase - Menü</title>
-    <link rel="manifest" href="manifest.json" />
 
-    <meta name="apple-mobile-web-app-capable" content="yes" />
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    name="viewport" />
+  <title>SkiBase - Menü</title>
+  <link rel="manifest" href="manifest.json" />
 
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
 
-    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
 
-    <meta name="theme-color" content="#12161a" />
+  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
 
-    <link rel="stylesheet" href="css/tailwind.css" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-      rel="stylesheet"
-    />
+  <meta name="theme-color" content="#12161a" />
 
-    <link rel="stylesheet" href="css/theme.css" />
-    <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tailwind.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet" />
 
-    <style>
-      .no-scrollbar::-webkit-scrollbar {
-        display: none;
-      }
+  <link rel="stylesheet" href="css/theme.css" />
+  <script src="js/theme.js"></script>
 
-      .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
 
-      .material-symbols-outlined {
-        font-variation-settings:
-          "FILL" 0,
-          "wght" 400,
-          "GRAD" 0,
-          "opsz" 24;
-      }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
 
-      .material-symbols-outlined.fill-1 {
-        font-variation-settings:
-          "FILL" 1,
-          "wght" 400,
-          "GRAD" 0,
-          "opsz" 24;
-      }
-    </style>
+    .material-symbols-outlined {
+      font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
+    }
 
-    <script type="module" src="js/lang/lang.js"></script>
-  </head>
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings:
+        "FILL" 1,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
+    }
+  </style>
 
-  <body
-    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
-  >
-    <div
-      id="app-container"
-      class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
-    >
-      <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
-        <!-- Header -->
-        <header class="px-6 pt-2 pb-4 shrink-0">
-          <div class="flex items-center justify-between">
-            <div class="space-y-0.5">
-              <h1
-                class="text-3xl font-bold tracking-tight text-off-white"
-                data-i18n="menu.title"
-              >
-                Menü
-              </h1>
-              <p
-                class="text-sm text-light-blue-info font-medium"
-                data-i18n="app.name"
-              >
-                SkiBase
-              </p>
-            </div>
+  <script type="module" src="js/lang/lang.js"></script>
+</head>
+
+<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+  <div id="app-container"
+    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+      <!-- Header -->
+      <header class="px-6 pt-2 pb-4 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="space-y-0.5">
+            <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="menu.title">
+              Menü
+            </h1>
+            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">
+              SkiBase
+            </p>
           </div>
-        </header>
-
-        <main class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-6">
-          <section class="space-y-2">
-            <h2
-              class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
-            >
-              Konto
-            </h2>
-            <div
-              class="bg-card-dark rounded-2xl border border-subtle overflow-hidden"
-            >
-              <a
-                href="profile.html"
-                class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left"
-              >
-                <span class="flex items-center gap-3">
-                  <span
-                    class="relative w-14 h-14 rounded-full bg-card-dark border border-subtle flex items-center justify-center overflow-hidden shrink-0"
-                  >
-                    <img
-                      id="menuProfileAvatar"
-                      class="absolute inset-0 w-full h-full object-cover hidden"
-                      alt=""
-                    />
-                    <span
-                      id="menuProfileAvatarFallback"
-                      class="material-symbols-outlined text-light-blue-info text-3xl"
-                      >account_circle</span
-                    >
-                  </span>
-                  <span class="flex flex-col">
-                    <span
-                      id="menuProfileName"
-                      class="text-off-white text-xl leading-tight font-light truncate max-w-[220px]"
-                      >Profil</span
-                    >
-                    <span class="text-xs text-light-blue-info/70"
-                      >Konto verwalten</span
-                    >
-                  </span>
-                </span>
-                <span class="material-symbols-outlined text-zinc-600"
-                  >chevron_right</span
-                >
-              </a>
-            </div>
-          </section>
-
-          <section class="space-y-2">
-            <h2
-              class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
-            >
-              Weitere
-            </h2>
-            <div
-              class="bg-card-dark divide-y divide-subtle rounded-2xl border border-subtle overflow-hidden"
-            >
-              <a
-                href="wax-library.html"
-                class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left"
-              >
-                <span class="flex items-center gap-3">
-                  <span class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-blue-400 text-xl">inventory_2</span>
-                  </span>
-                  <span class="flex flex-col">
-                    <span class="text-off-white font-medium">Wachsbibliothek</span>
-                    <span class="text-xs text-off-white/50">Wachse auswählen, die du besitzt</span>
-                  </span>
-                </span>
-                <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
-              </a>
-
-              <a
-                href="settings.html"
-                class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left"
-              >
-                <span class="flex items-center gap-3">
-                  <span
-                    class="w-8 h-8 rounded-lg bg-zinc-500/20 flex items-center justify-center"
-                  >
-                    <span
-                      class="material-symbols-outlined text-zinc-400 text-xl"
-                      >settings</span
-                    >
-                  </span>
-                  <span
-                    class="text-off-white font-medium"
-                    data-i18n="menu.generalSettings"
-                    >Allgemeine Einstellungen</span
-                  >
-                </span>
-                <span class="material-symbols-outlined text-zinc-600"
-                  >chevron_right</span
-                >
-              </a>
-
-              <a
-                href="gui-settings.html"
-                class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left"
-              >
-                <span class="flex items-center gap-3">
-                  <span
-                    class="w-8 h-8 rounded-lg bg-fuchsia-500/20 flex items-center justify-center"
-                  >
-                    <span
-                      class="material-symbols-outlined text-fuchsia-400 text-xl"
-                      >palette</span
-                    >
-                  </span>
-                  <span
-                    class="text-off-white font-medium"
-                    data-i18n="guiSettings.title"
-                    >Benutzeroberfläche</span
-                  >
-                </span>
-                <span class="material-symbols-outlined text-zinc-600"
-                  >chevron_right</span
-                >
-              </a>
-
-              <a
-                href="ski-configuration.html"
-                class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left"
-              >
-                <span class="flex items-center gap-3">
-                  <span
-                    class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center"
-                  >
-                    <span class="material-symbols-outlined text-sky-400 text-xl"
-                      >tune</span
-                    >
-                  </span>
-                  <span
-                    class="text-off-white font-medium"
-                    data-i18n="skiConfiguration.title"
-                    >Schliffe &amp; Strukturen</span
-                  >
-                </span>
-                <span class="material-symbols-outlined text-zinc-600"
-                  >chevron_right</span
-                >
-              </a>
-
-              <a
-                href="about.html"
-                class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left"
-              >
-                <span class="flex items-center gap-3">
-                  <span
-                    class="w-8 h-8 rounded-lg bg-slate-500/20 flex items-center justify-center"
-                  >
-                    <span
-                      class="material-symbols-outlined text-slate-400 text-xl"
-                      >info</span
-                    >
-                  </span>
-                  <span
-                    class="text-off-white font-medium"
-                    data-i18n="about.title"
-                    >Über &amp; Rechtliches</span
-                  >
-                </span>
-                <span class="material-symbols-outlined text-zinc-600"
-                  >chevron_right</span
-                >
-              </a>
-            </div>
-          </section>
-        </main>
-
-        <div
-          class="bg-card-dark/50 border-t border-b border-subtle py-1 text-center shrink-0"
-        >
-          <span
-            class="text-[10px] text-off-white/80 font-semibold tracking-wide"
-            >SkiBase - Version 0.1.0</span
-          >
         </div>
-      </div>
+      </header>
 
-      <nav
-        class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20"
-      >
-        <a
-          href="index.html"
-          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
-        >
-          <span class="material-symbols-outlined text-[22px]"
-            >downhill_skiing</span
-          >
-          <span class="text-[10px] font-semibold" data-i18n="nav.overview"
-            >Ski-Übersicht</span
-          >
-        </a>
-        <a
-          href="logbook.html"
-          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
-        >
-          <span class="material-symbols-outlined text-[22px]">menu_book</span>
-          <span class="text-[10px] font-semibold" data-i18n="nav.logbook"
-            >Logbuch</span
-          >
-        </a>
-        <a
-          href="wax-suggestions.html"
-          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
-        >
-          <span class="material-symbols-outlined text-[22px]">iron</span>
-          <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions"
-            >Wachs</span
-          >
-        </a>
-        <a
-          href="menu.html"
-          class="flex flex-col items-center gap-1 text-primary"
-        >
-          <span class="material-symbols-outlined text-[22px] fill-1"
-            >more_horiz</span
-          >
-          <span class="text-[10px] font-semibold" data-i18n="menu.title"
-            >Menü</span
-          >
-        </a>
-      </nav>
+      <main class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-6">
+        <section class="space-y-2">
+          <h2 class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70">
+            Konto
+          </h2>
+          <div class="bg-card-dark rounded-2xl border border-subtle overflow-hidden">
+            <a href="profile.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span
+                  class="relative w-14 h-14 rounded-full bg-card-dark border border-subtle flex items-center justify-center overflow-hidden shrink-0">
+                  <img id="menuProfileAvatar" class="absolute inset-0 w-full h-full object-cover hidden" alt="" />
+                  <span id="menuProfileAvatarFallback"
+                    class="material-symbols-outlined text-light-blue-info text-3xl">account_circle</span>
+                </span>
+                <span class="flex flex-col">
+                  <span id="menuProfileName"
+                    class="text-off-white text-xl leading-tight font-light truncate max-w-[220px]">Profil</span>
+                  <span class="text-xs text-light-blue-info/70">Konto verwalten</span>
+                </span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70">
+            Weitere
+          </h2>
+          <div class="bg-card-dark divide-y divide-subtle rounded-2xl border border-subtle overflow-hidden">
+            <a href="settings.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-zinc-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-zinc-400 text-xl">settings</span>
+                </span>
+                <span class="text-off-white font-medium" data-i18n="menu.generalSettings">Allgemeine
+                  Einstellungen</span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+
+            <a href="wax-library.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-blue-400 text-xl">inventory_2</span>
+                </span>
+                <span class="flex flex-col">
+                  <span class="text-off-white font-medium" data-i18n="menu.wax-library">Wachsbibliothek</span>
+                </span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+
+            <a href="ski-configuration.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-sky-400 text-xl">tune</span>
+                </span>
+                <span class="text-off-white font-medium" data-i18n="skiConfiguration.title">Schliffe &amp;
+                  Strukturen</span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+
+            <a href="gui-settings.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-fuchsia-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-fuchsia-400 text-xl">palette</span>
+                </span>
+                <span class="text-off-white font-medium" data-i18n="guiSettings.title">Benutzeroberfläche</span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+
+            <a href="about.html"
+              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-slate-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-slate-400 text-xl">info</span>
+                </span>
+                <span class="text-off-white font-medium" data-i18n="about.title">Über &amp; Rechtliches</span>
+              </span>
+              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <div class="bg-card-dark/50 border-t border-b border-subtle py-1 text-center shrink-0">
+        <span class="text-[10px] text-off-white/80 font-semibold tracking-wide">SkiBase - Version 0.1.0</span>
+      </div>
     </div>
-    <script type="module" src="js/pages/menu.js"></script>
-  </body>
+
+    <nav
+      class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
+      <a href="index.html"
+        class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
+        <span class="material-symbols-outlined text-[22px]">downhill_skiing</span>
+        <span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span>
+      </a>
+      <a href="logbook.html"
+        class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
+        <span class="material-symbols-outlined text-[22px]">menu_book</span>
+        <span class="text-[10px] font-semibold" data-i18n="nav.logbook">Logbuch</span>
+      </a>
+      <a href="wax-suggestions.html"
+        class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
+        <span class="material-symbols-outlined text-[22px]">iron</span>
+        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachs</span>
+      </a>
+      <a href="menu.html" class="flex flex-col items-center gap-1 text-primary">
+        <span class="material-symbols-outlined text-[22px] fill-1">more_horiz</span>
+        <span class="text-[10px] font-semibold" data-i18n="menu.title">Menü</span>
+      </a>
+    </nav>
+  </div>
+  <script type="module" src="js/pages/menu.js"></script>
+</body>
+
 </html>

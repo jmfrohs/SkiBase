@@ -199,9 +199,8 @@ export function createSkiCard(ski, onSelect, options = {}) {
             </div>
           </div>
 
-          ${
-            !isEditMode && typeof onSelect === 'function'
-              ? `
+          ${!isEditMode && typeof onSelect === 'function'
+      ? `
             <div class="pt-1.5 flex justify-end">
               <button
                 type="button"
@@ -213,8 +212,8 @@ export function createSkiCard(ski, onSelect, options = {}) {
               </button>
             </div>
           `
-              : ''
-          }
+      : ''
+    }
         </div>
       </div>
     </div>
