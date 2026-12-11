@@ -310,6 +310,22 @@ SOFTWARE.
                   <input id="customGrindInput" type="text" maxlength="80" autocomplete="off"
                     placeholder="z. B. V3 / Fein" data-i18n-placeholder="skiConfiguration.grindPlaceholder"
                     class="w-full rounded-xl bg-off-white/10 border border-subtle px-3 py-2.5 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+                  <fieldset class="min-w-0 space-y-2">
+                    <legend class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                      data-i18n="skiConfiguration.temperatureRangeLabel">Temperaturbereich (°C, optional)</legend>
+                    <div class="flex items-center gap-2">
+                      <input id="customGrindMinTemperature" type="number" step="any" inputmode="decimal" placeholder="-8"
+                        aria-label="Erste Temperatur in °C" data-i18n-aria-label="skiConfiguration.firstTemperature"
+                        class="min-w-0 flex-1 rounded-xl bg-off-white/10 border border-subtle px-3 py-2.5 text-center text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+                      <span class="shrink-0 text-sm font-medium text-light-blue-info" data-i18n="skiConfiguration.rangeTo">bis</span>
+                      <input id="customGrindMaxTemperature" type="number" step="any" inputmode="decimal" placeholder="0"
+                        aria-label="Zweite Temperatur in °C" data-i18n-aria-label="skiConfiguration.secondTemperature"
+                        class="min-w-0 flex-1 rounded-xl bg-off-white/10 border border-subtle px-3 py-2.5 text-center text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+                    </div>
+                    <p class="text-xs text-off-white/60" data-i18n="skiConfiguration.temperatureRangeHint">
+                      Beide Werte eingeben; die Reihenfolge ist egal.
+                    </p>
+                  </fieldset>
                   <div class="flex justify-end gap-2">
                     <button id="cancelCustomGrindBtn" type="button"
                       class="px-3 py-2 rounded-xl text-xs font-semibold text-off-white/60 hover:text-off-white hover:bg-off-white/5 transition-colors"

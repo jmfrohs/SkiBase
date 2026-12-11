@@ -27,40 +27,27 @@ import {
   getSkiById,
   deleteSkiById,
   deleteSkiWaxHistoryEntry,
-} from '../data/ski-storage.js';
+} from "../data/ski-storage.js";
 import {
   getWaxStateVisuals,
   resolveSkiWaxSummary,
-} from '../components/wax-ski-card.js';
+} from "../components/wax-ski-card.js";
 import {
   getLogEntries,
   getLogStatsForSki,
   deleteLogEntry,
-} from '../data/logbook-storage.js';
-import { formatWaxDateTime, formatRelativeWaxAge } from '../utils/wax-time.js';
-import { escapeHtml } from '../utils/dom.js';
-import { normalizeHexColor } from '../utils/colors.js';
-import { t } from '../lang/lang.js';
-
-const DEFAULT_TAG_KEYS = {
-  'Kalter Pulver': 'tag.coldPowder',
-  'Cold Powder': 'tag.coldPowder',
-  Feinkörnig: 'tag.fineGrained',
-  'Fine-grained': 'tag.fineGrained',
-  Altschnee: 'tag.oldSnow',
-  'Old Snow': 'tag.oldSnow',
-  Universal: 'tag.universal',
-  'Nasser Schnee': 'tag.wetSnow',
-  'Wet Snow': 'tag.wetSnow',
-  Grobkörnig: 'tag.coarseGrained',
-  'Coarse-grained': 'tag.coarseGrained',
-};
+} from "../data/logbook-storage.js";
+import { getSuitableSkiConditions } from "../data/ski-condition-insights.js";
+import { formatWaxDateTime, formatRelativeWaxAge } from "../utils/wax-time.js";
+import { escapeHtml } from "../utils/dom.js";
+import { normalizeHexColor } from "../utils/colors.js";
+import { t } from "../lang/lang.js";
 
 const GRIND_I18N_KEYS = {
-  'C1-1': 'grind.c1_1',
-  UN1: 'grind.un1',
-  K2: 'grind.k2',
-  AM6: 'grind.am6',
+  "C1-1": "grind.c1_1",
+  UN1: "grind.un1",
+  K2: "grind.k2",
+  AM6: "grind.am6",
 };
 
 /**
@@ -81,14 +68,14 @@ function parseSkiColor(rawColor) {
 }
 
 let activeSkiId = null;
-let activeFromPage = 'overview';
+let activeFromPage = "overview";
 
 /**
  * Resolves the back navigation URL based on where the user opened Ski Details from.
  * @returns {string}
  */
 function getBackHref() {
-  return activeFromPage === 'wax-status' ? 'wax-status.html' : 'index.html';
+  return activeFromPage === "wax-status" ? "wax-status.html" : "index.html";
 }
 
 /**
@@ -97,13 +84,13 @@ function getBackHref() {
  * @param {'fresh'|'waxed'|'scraped'|'used'|'dry'} [initialState='fresh']
  * @returns {string}
  */
-export function buildNewWaxEntryUrl(skiId, initialState = 'fresh') {
+export function buildNewWaxEntryUrl(skiId, initialState = "fresh") {
   const params = new URLSearchParams();
-  params.set('skiId', String(skiId));
+  params.set("skiId", String(skiId));
   if (initialState) {
-    params.set('state', initialState);
+    params.set("state", initialState);
   }
-  params.set('detailFrom', activeFromPage);
+  params.set("detailFrom", activeFromPage);
   return `new-wax-entry.html?${params.toString()}`;
 }
 
@@ -114,38 +101,38 @@ export function buildNewWaxEntryUrl(skiId, initialState = 'fresh') {
  */
 function buildNewLogEntryUrl(skiId) {
   const params = new URLSearchParams();
-  params.set('skiId', String(skiId));
-  params.set('from', 'ski-detail');
-  if (activeFromPage === 'wax-status') {
-    params.set('detailFrom', 'wax-status');
+  params.set("skiId", String(skiId));
+  params.set("from", "ski-detail");
+  if (activeFromPage === "wax-status") {
+    params.set("detailFrom", "wax-status");
   }
   return `new-log-entry.html?${params.toString()}`;
 }
 
-function formatLogDate(date, time = '') {
+function formatLogDate(date, time = "") {
   if (!date) return time;
   const parsed = new Date(`${date}T12:00:00`);
   const formattedDate = Number.isNaN(parsed.getTime())
     ? date
     : new Intl.DateTimeFormat(undefined, {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
       }).format(parsed);
-  return [formattedDate, time].filter(Boolean).join(' · ');
+  return [formattedDate, time].filter(Boolean).join(" · ");
 }
 
 function compareLogEntries(a, b) {
-  const aValue = `${a.date || ''} ${a.time || ''}`;
-  const bValue = `${b.date || ''} ${b.time || ''}`;
+  const aValue = `${a.date || ""} ${a.time || ""}`;
+  const bValue = `${b.date || ""} ${b.time || ""}`;
   const dateComparison = bValue.localeCompare(aValue);
   if (dateComparison !== 0) return dateComparison;
-  return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
 }
 
 function renderSkiLogbook(skiId) {
-  const countEl = document.getElementById('skiLogbookCount');
-  const listEl = document.getElementById('skiLogbookList');
+  const countEl = document.getElementById("skiLogbookCount");
+  const listEl = document.getElementById("skiLogbookList");
   if (!countEl || !listEl) return;
 
   const entries = getLogEntries()
@@ -153,49 +140,49 @@ function renderSkiLogbook(skiId) {
     .sort(compareLogEntries);
 
   countEl.textContent = entries.length
-    ? t('waxDetail.entriesCount', { count: entries.length })
-    : '';
+    ? t("waxDetail.entriesCount", { count: entries.length })
+    : "";
 
   if (entries.length === 0) {
     listEl.innerHTML = `
       <div class="rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3.5 text-xs text-off-white/45 text-center">
-        ${escapeHtml(t('logbook.noSkiEntries'))}
+        ${escapeHtml(t("logbook.noSkiEntries"))}
       </div>
     `;
     return;
   }
 
   const detailParams = new URLSearchParams();
-  detailParams.set('from', 'ski-detail');
-  detailParams.set('skiId', String(skiId));
-  if (activeFromPage === 'wax-status') {
-    detailParams.set('detailFrom', 'wax-status');
+  detailParams.set("from", "ski-detail");
+  detailParams.set("skiId", String(skiId));
+  if (activeFromPage === "wax-status") {
+    detailParams.set("detailFrom", "wax-status");
   }
 
   listEl.innerHTML = entries
     .map((entry) => {
       const sessionKey =
-        entry.sessionType === 'race' || entry.sessionType === 'test'
+        entry.sessionType === "race" || entry.sessionType === "test"
           ? entry.sessionType
-          : 'training';
+          : "training";
       const sessionLabel = t(`logbook.${sessionKey}`);
       const sessionClasses =
-        sessionKey === 'race'
-          ? 'bg-rose-500/15 text-rose-300 border-rose-400/25'
-          : sessionKey === 'test'
-            ? 'bg-violet-500/15 text-violet-300 border-violet-400/25'
-            : 'bg-sky-500/15 text-sky-300 border-sky-400/25';
+        sessionKey === "race"
+          ? "bg-rose-500/15 text-rose-300 border-rose-400/25"
+          : sessionKey === "test"
+            ? "bg-violet-500/15 text-violet-300 border-violet-400/25"
+            : "bg-sky-500/15 text-sky-300 border-sky-400/25";
       const distance =
         entry.performance?.distanceKm !== null &&
         entry.performance?.distanceKm !== undefined &&
-        entry.performance?.distanceKm !== ''
+        entry.performance?.distanceKm !== ""
           ? `${entry.performance.distanceKm} km`
-          : '';
+          : "";
       const glideRating = Number(entry.performance?.glideRating);
-      const rating = glideRating > 0 ? `★ ${glideRating}/10` : '';
+      const rating = glideRating > 0 ? `★ ${glideRating}/10` : "";
       const detailUrl = `log-detail.html?id=${encodeURIComponent(String(entry.id))}&${detailParams.toString()}`;
       const editParams = new URLSearchParams(detailParams);
-      editParams.set('editId', String(entry.id));
+      editParams.set("editId", String(entry.id));
       const editUrl = `new-log-entry.html?${editParams.toString()}`;
 
       return `
@@ -212,38 +199,38 @@ function renderSkiLogbook(skiId) {
             </div>
             <div class="flex items-center justify-between gap-3">
               <span class="min-w-0 flex-1 truncate text-xs font-semibold text-off-white">
-                ${escapeHtml(entry.location || t('logbook.noLocation'))}
+                ${escapeHtml(entry.location || t("logbook.noLocation"))}
               </span>
               <span class="material-symbols-outlined text-[17px] text-off-white/35 shrink-0">chevron_right</span>
             </div>
             <div class="flex items-center justify-between gap-2 text-[11px] text-off-white/55">
-              <span class="truncate">${escapeHtml(entry.wax?.glideWaxLabel || '—')}</span>
+              <span class="truncate">${escapeHtml(entry.wax?.glideWaxLabel || "—")}</span>
               <span class="flex items-center gap-2 shrink-0">
-                ${distance ? `<span>${escapeHtml(distance)}</span>` : ''}
-                ${rating ? `<span class="font-semibold text-amber-300">${escapeHtml(rating)}</span>` : ''}
+                ${distance ? `<span>${escapeHtml(distance)}</span>` : ""}
+                ${rating ? `<span class="font-semibold text-amber-300">${escapeHtml(rating)}</span>` : ""}
               </span>
             </div>
           </a>
           <div class="flex items-center justify-end gap-1 px-3 py-2 border-t border-subtle/70 bg-black/10">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">
               <span class="material-symbols-outlined text-[15px]">edit</span>
-              <span>${escapeHtml(t('logbook.editEntry'))}</span>
+              <span>${escapeHtml(t("logbook.editEntry"))}</span>
             </a>
             <button type="button" data-delete-log-entry="${escapeHtml(String(entry.id))}"
               class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/10">
               <span class="material-symbols-outlined text-[15px]">delete</span>
-              <span>${escapeHtml(t('logbook.delete'))}</span>
+              <span>${escapeHtml(t("logbook.delete"))}</span>
             </button>
           </div>
         </div>
       `;
     })
-    .join('');
+    .join("");
 
-  listEl.querySelectorAll('[data-delete-log-entry]').forEach((button) => {
-    button.addEventListener('click', () => {
-      if (!confirm(t('logbook.confirmDelete'))) return;
-      deleteLogEntry(button.getAttribute('data-delete-log-entry'));
+  listEl.querySelectorAll("[data-delete-log-entry]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!confirm(t("logbook.confirmDelete"))) return;
+      deleteLogEntry(button.getAttribute("data-delete-log-entry"));
       renderSkiDetail(skiId);
     });
   });
@@ -255,56 +242,56 @@ function renderSkiLogbook(skiId) {
  */
 export function renderSkiDetail(skiId) {
   const ski = skiId ? getSkiById(skiId) : null;
-  const emptyStateEl = document.getElementById('skiDetailEmptyState');
-  const contentEl = document.getElementById('skiDetailContent');
-  const headerRewaxBtn = document.getElementById('skiDetailActionRewaxBtn');
-  const headerLogBtn = document.getElementById('skiDetailActionLogBtn');
+  const emptyStateEl = document.getElementById("skiDetailEmptyState");
+  const contentEl = document.getElementById("skiDetailContent");
+  const headerRewaxBtn = document.getElementById("skiDetailActionRewaxBtn");
+  const headerLogBtn = document.getElementById("skiDetailActionLogBtn");
 
   if (!ski) {
     activeSkiId = null;
-    if (emptyStateEl) emptyStateEl.classList.remove('hidden');
-    if (contentEl) contentEl.classList.add('hidden');
-    if (headerRewaxBtn) headerRewaxBtn.classList.add('hidden');
-    if (headerLogBtn) headerLogBtn.classList.add('hidden');
+    if (emptyStateEl) emptyStateEl.classList.remove("hidden");
+    if (contentEl) contentEl.classList.add("hidden");
+    if (headerRewaxBtn) headerRewaxBtn.classList.add("hidden");
+    if (headerLogBtn) headerLogBtn.classList.add("hidden");
     return;
   }
 
   activeSkiId = ski.id;
 
-  if (emptyStateEl) emptyStateEl.classList.add('hidden');
-  if (contentEl) contentEl.classList.remove('hidden');
-  if (headerRewaxBtn) headerRewaxBtn.classList.remove('hidden');
-  if (headerLogBtn) headerLogBtn.classList.remove('hidden');
+  if (emptyStateEl) emptyStateEl.classList.add("hidden");
+  if (contentEl) contentEl.classList.remove("hidden");
+  if (headerRewaxBtn) headerRewaxBtn.classList.remove("hidden");
+  if (headerLogBtn) headerLogBtn.classList.remove("hidden");
 
   // Hero Card Color Theme
-  const heroCardEl = document.getElementById('skiDetailHeroSection');
+  const heroCardEl = document.getElementById("skiDetailHeroSection");
   const parsedColor = parseSkiColor(ski.color);
   if (heroCardEl) {
     if (parsedColor) {
-      heroCardEl.classList.add('ski-card--colored');
-      heroCardEl.style.setProperty('--ski-rgb', parsedColor.rgb);
-      heroCardEl.style.setProperty('--ski-hex', parsedColor.hex);
+      heroCardEl.classList.add("ski-card--colored");
+      heroCardEl.style.setProperty("--ski-rgb", parsedColor.rgb);
+      heroCardEl.style.setProperty("--ski-hex", parsedColor.hex);
     } else {
-      heroCardEl.classList.remove('ski-card--colored');
-      heroCardEl.style.removeProperty('--ski-rgb');
-      heroCardEl.style.removeProperty('--ski-hex');
+      heroCardEl.classList.remove("ski-card--colored");
+      heroCardEl.style.removeProperty("--ski-rgb");
+      heroCardEl.style.removeProperty("--ski-hex");
     }
   }
 
   // Category Badge
-  const categoryBadgeEl = document.getElementById('skiDetailCategoryBadge');
+  const categoryBadgeEl = document.getElementById("skiDetailCategoryBadge");
   if (categoryBadgeEl) {
-    let typeLabel = t('category.skating');
+    let typeLabel = t("category.skating");
     let typeBadgeClass =
-      'bg-blue-500/20 text-blue-400 border border-blue-500/30';
-    if (ski.type === 'classic') {
-      typeLabel = t('category.classic');
+      "bg-blue-500/20 text-blue-400 border border-blue-500/30";
+    if (ski.type === "classic") {
+      typeLabel = t("category.classic");
       typeBadgeClass =
-        'bg-amber-500/20 text-amber-400 border border-amber-500/30';
-    } else if (ski.type === 'double-poling') {
-      typeLabel = t('category.doublePoling');
+        "bg-amber-500/20 text-amber-400 border border-amber-500/30";
+    } else if (ski.type === "double-poling") {
+      typeLabel = t("category.doublePoling");
       typeBadgeClass =
-        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
     }
     categoryBadgeEl.innerHTML = `
       <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${typeBadgeClass}">
@@ -314,108 +301,115 @@ export function renderSkiDetail(skiId) {
   }
 
   // Stammdaten
-  const rawName = (ski.name || '').trim();
+  const rawName = (ski.name || "").trim();
   const brandName = (
     ski.brand ||
-    rawName.split(' ')[0] ||
-    t('common.unknown')
+    rawName.split(" ")[0] ||
+    t("common.unknown")
   ).trim();
-  let skiModelName = (ski.model || '').trim();
+  let skiModelName = (ski.model || "").trim();
   if (!skiModelName && rawName) {
     skiModelName = rawName
       .toLowerCase()
-      .startsWith(brandName.toLowerCase() + ' ')
+      .startsWith(brandName.toLowerCase() + " ")
       ? rawName.slice(brandName.length).trim()
       : rawName;
   } else if (
     skiModelName &&
     brandName &&
-    skiModelName.toLowerCase().startsWith(brandName.toLowerCase() + ' ')
+    skiModelName.toLowerCase().startsWith(brandName.toLowerCase() + " ")
   ) {
     skiModelName = skiModelName.slice(brandName.length).trim();
   }
 
-  const rawGrind = String(ski.grind || '').trim();
+  const rawGrind = String(ski.grind || "").trim();
   const grindDisplay = rawGrind
     ? GRIND_I18N_KEYS[rawGrind]
       ? t(GRIND_I18N_KEYS[rawGrind])
       : rawGrind
-    : t('color.default');
+    : t("color.default");
 
-  const skiNumber = String(ski.serial || ski.number || '').trim();
-  const athleteName = String(ski.athleteName || ski.athlete || '').trim();
+  const skiNumber = String(ski.serial || ski.number || "").trim();
+  const athleteName = String(ski.athleteName || ski.athlete || "").trim();
   const optionalDetails = [
     {
-      rowId: 'skiDetailYearRow',
-      valueId: 'skiDetailYear',
-      value: String(ski.year || ski.buildYear || '').trim(),
+      rowId: "skiDetailYearRow",
+      valueId: "skiDetailYear",
+      value: String(ski.year || ski.buildYear || "").trim(),
     },
     {
-      rowId: 'skiDetailLengthRow',
-      valueId: 'skiDetailLength',
-      value: String(ski.length || '').trim(),
-      suffix: ' cm',
+      rowId: "skiDetailLengthRow",
+      valueId: "skiDetailLength",
+      value: String(ski.length || "").trim(),
+      suffix: " cm",
     },
     {
-      rowId: 'skiDetailStiffnessRow',
-      valueId: 'skiDetailStiffness',
-      value: String(ski.stiffness || '').trim(),
+      rowId: "skiDetailStiffnessRow",
+      valueId: "skiDetailStiffness",
+      value: String(ski.stiffness || "").trim(),
     },
     {
-      rowId: 'skiDetailTendencyRow',
-      valueId: 'skiDetailTendency',
-      value: String(ski.tendency || '').trim(),
+      rowId: "skiDetailTendencyRow",
+      valueId: "skiDetailTendency",
+      value: String(ski.tendency || "").trim(),
     },
     {
-      rowId: 'skiDetailBaseNumberRow',
-      valueId: 'skiDetailBaseNumber',
-      value: String(ski.baseNumber || '').trim(),
+      rowId: "skiDetailBaseNumberRow",
+      valueId: "skiDetailBaseNumber",
+      value: String(ski.baseNumber || "").trim(),
     },
     {
-      rowId: 'skiDetailConstructionRow',
-      valueId: 'skiDetailConstruction',
-      value: String(ski.construction || '').trim(),
+      rowId: "skiDetailConstructionRow",
+      valueId: "skiDetailConstruction",
+      value: String(ski.construction || "").trim(),
     },
   ];
 
-  const brandEl = document.getElementById('skiDetailBrand');
-  const modelEl = document.getElementById('skiDetailModel');
-  const grindEl = document.getElementById('skiDetailGrind');
-  const serialEl = document.getElementById('skiDetailSerial');
-  const athleteEl = document.getElementById('skiDetailAthlete');
+  const brandEl = document.getElementById("skiDetailBrand");
+  const modelEl = document.getElementById("skiDetailModel");
+  const grindEl = document.getElementById("skiDetailGrind");
+  const serialEl = document.getElementById("skiDetailSerial");
+  const athleteEl = document.getElementById("skiDetailAthlete");
 
-  if (brandEl) brandEl.textContent = brandName || t('common.unknown');
-  if (modelEl) modelEl.textContent = skiModelName || rawName || '—';
+  if (brandEl) brandEl.textContent = brandName || t("common.unknown");
+  if (modelEl) modelEl.textContent = skiModelName || rawName || "—";
   if (grindEl) grindEl.textContent = grindDisplay;
-  if (serialEl) serialEl.textContent = skiNumber || '—';
-  if (athleteEl) athleteEl.textContent = athleteName || '—';
+  if (serialEl) serialEl.textContent = skiNumber || "—";
+  if (athleteEl) athleteEl.textContent = athleteName || "—";
 
-  optionalDetails.forEach(({ rowId, valueId, value, suffix = '' }) => {
+  optionalDetails.forEach(({ rowId, valueId, value, suffix = "" }) => {
     const rowEl = document.getElementById(rowId);
     const valueEl = document.getElementById(valueId);
     if (!rowEl || !valueEl) return;
 
     const isVisible = Boolean(value);
     valueEl.textContent = isVisible
-      ? `${value}${suffix && !value.toLowerCase().includes(suffix.trim().toLowerCase()) ? suffix : ''}`
-      : '—';
-    rowEl.classList.toggle('hidden', !isVisible);
+      ? `${value}${suffix && !value.toLowerCase().includes(suffix.trim().toLowerCase()) ? suffix : ""}`
+      : "—";
+    rowEl.classList.toggle("hidden", !isVisible);
   });
 
   // Tags (Geeignete Bedingungen)
-  const tagsListEl = document.getElementById('skiDetailTagsList');
+  const tagsListEl = document.getElementById("skiDetailTagsList");
   if (tagsListEl) {
-    tagsListEl.innerHTML = '';
-    const allTags = (ski.tags || []).map((tag) =>
-      DEFAULT_TAG_KEYS[tag] ? t(DEFAULT_TAG_KEYS[tag]) : tag,
-    );
-    if (allTags.length === 0) {
-      tagsListEl.innerHTML = `<span class="text-xs text-off-white/40 italic">Keine Bedingungen hinterlegt</span>`;
+    tagsListEl.innerHTML = "";
+    const conditions = getSuitableSkiConditions(getLogEntries(), ski.id);
+    const tendency = String(ski.tendency || "").trim();
+    const tags = conditions.length
+      ? conditions.map((condition) =>
+          condition.i18nKey ? t(condition.i18nKey) : condition.label,
+        )
+      : tendency
+        ? [tendency]
+        : [];
+
+    if (tags.length === 0) {
+      tagsListEl.innerHTML = `<span class="text-xs text-off-white/40 italic">${escapeHtml(t("detail.noSuitableConditions"))}</span>`;
     } else {
-      allTags.forEach((tagText) => {
-        const span = document.createElement('span');
+      tags.forEach((tagText) => {
+        const span = document.createElement("span");
         span.className =
-          'px-2.5 py-1 rounded-full bg-off-white/10 text-xs text-off-white font-medium border border-subtle';
+          "px-2.5 py-1 rounded-full bg-off-white/10 text-xs text-off-white font-medium border border-subtle";
         span.textContent = tagText;
         tagsListEl.appendChild(span);
       });
@@ -423,14 +417,14 @@ export function renderSkiDetail(skiId) {
   }
 
   // Bemerkungen
-  const notesRowEl = document.getElementById('skiDetailNotesRow');
-  const notesTextEl = document.getElementById('skiDetailNotesText');
+  const notesRowEl = document.getElementById("skiDetailNotesRow");
+  const notesTextEl = document.getElementById("skiDetailNotesText");
   if (notesRowEl && notesTextEl) {
     if (ski.notes && ski.notes.trim()) {
       notesTextEl.textContent = ski.notes.trim();
-      notesRowEl.classList.remove('hidden');
+      notesRowEl.classList.remove("hidden");
     } else {
-      notesRowEl.classList.add('hidden');
+      notesRowEl.classList.add("hidden");
     }
   }
 
@@ -438,8 +432,8 @@ export function renderSkiDetail(skiId) {
   const waxSummary = resolveSkiWaxSummary(ski);
   const visuals = getWaxStateVisuals(waxSummary.stateKey);
 
-  const statusBadgeEl = document.getElementById('skiDetailWaxStatusBadge');
-  const statusDescEl = document.getElementById('skiDetailWaxStatusDesc');
+  const statusBadgeEl = document.getElementById("skiDetailWaxStatusBadge");
+  const statusDescEl = document.getElementById("skiDetailWaxStatusDesc");
   if (statusBadgeEl) {
     statusBadgeEl.innerHTML = `
       <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${visuals.badgeClass}">
@@ -449,28 +443,28 @@ export function renderSkiDetail(skiId) {
     `;
   }
   if (statusDescEl) {
-    statusDescEl.textContent = visuals.description || '—';
+    statusDescEl.textContent = visuals.description || "—";
   }
 
   // Gleitwachs
-  const currentWaxEl = document.getElementById('skiDetailCurrentWax');
+  const currentWaxEl = document.getElementById("skiDetailCurrentWax");
   if (currentWaxEl) {
     const isMutedWax =
-      waxSummary.stateKey === 'none' ||
-      waxSummary.stateKey === 'dry' ||
+      waxSummary.stateKey === "none" ||
+      waxSummary.stateKey === "dry" ||
       waxSummary.waxItems.length === 0;
 
     if (!isMutedWax && waxSummary.waxItems.length > 1) {
       currentWaxEl.className =
-        'w-full min-h-[46px] flex flex-col justify-center gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+        "w-full min-h-[46px] flex flex-col justify-center gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white";
       currentWaxEl.innerHTML = waxSummary.waxItems
         .map((item) => {
           const swatch = item.color
             ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(item.color)};"></span>`
-            : '';
+            : "";
           const temp = item.tempRange
             ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(item.tempRange)}</span>`
-            : '';
+            : "";
           return `
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -481,20 +475,20 @@ export function renderSkiDetail(skiId) {
             </div>
           `;
         })
-        .join('');
+        .join("");
     } else {
       currentWaxEl.className =
-        'w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+        "w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white";
       const swatch = waxSummary.waxColor
         ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(waxSummary.waxColor)};"></span>`
-        : '';
+        : "";
       const temp = waxSummary.waxTempRange
         ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(waxSummary.waxTempRange)}</span>`
-        : '';
+        : "";
       currentWaxEl.innerHTML = `
         <div class="flex items-center gap-2.5 min-w-0">
           ${swatch}
-          <span class="${isMutedWax ? 'text-off-white/50' : 'font-medium text-off-white'} truncate">${escapeHtml(waxSummary.waxLabel)}</span>
+          <span class="${isMutedWax ? "text-off-white/50" : "font-medium text-off-white"} truncate">${escapeHtml(waxSummary.waxLabel)}</span>
         </div>
         ${temp}
       `;
@@ -502,24 +496,24 @@ export function renderSkiDetail(skiId) {
   }
 
   // Steigzone (Klassisch – optional)
-  const gripRowEl = document.getElementById('skiDetailGripRow');
-  const currentGripEl = document.getElementById('skiDetailCurrentGrip');
+  const gripRowEl = document.getElementById("skiDetailGripRow");
+  const currentGripEl = document.getElementById("skiDetailCurrentGrip");
   if (gripRowEl && currentGripEl) {
-    const isClassic = ski.type === 'classic' || ski.category === 'classic';
+    const isClassic = ski.type === "classic" || ski.category === "classic";
     const hasGripWax = Boolean(waxSummary.gripWaxLabel);
     if (isClassic || hasGripWax) {
-      gripRowEl.classList.remove('hidden');
+      gripRowEl.classList.remove("hidden");
       if (hasGripWax && waxSummary.gripWaxItems.length > 1) {
         currentGripEl.className =
-          'w-full min-h-[46px] flex flex-col justify-center gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+          "w-full min-h-[46px] flex flex-col justify-center gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white";
         currentGripEl.innerHTML = waxSummary.gripWaxItems
           .map((item) => {
             const swatch = item.color
               ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(item.color)};"></span>`
-              : '';
+              : "";
             const temp = item.tempRange
               ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(item.tempRange)}</span>`
-              : '';
+              : "";
             return `
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -530,17 +524,17 @@ export function renderSkiDetail(skiId) {
               </div>
             `;
           })
-          .join('');
+          .join("");
       } else if (hasGripWax) {
         currentGripEl.className =
-          'w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+          "w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white";
         const firstGrip = waxSummary.gripWaxItems[0];
         const gripSwatch = waxSummary.gripWaxColor
           ? `<span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 shadow-sm" style="background-color: ${escapeHtml(waxSummary.gripWaxColor)};"></span>`
-          : '';
+          : "";
         const gripTemp = firstGrip?.tempRange
           ? `<span class="text-xs text-off-white/50 font-medium shrink-0">${escapeHtml(firstGrip.tempRange)}</span>`
-          : '';
+          : "";
         currentGripEl.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-0">
             ${gripSwatch}
@@ -550,86 +544,86 @@ export function renderSkiDetail(skiId) {
         `;
       } else {
         currentGripEl.className =
-          'w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white';
+          "w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white";
         currentGripEl.innerHTML = `<span class="text-off-white/45">—</span>`;
       }
     } else {
-      gripRowEl.classList.add('hidden');
+      gripRowEl.classList.add("hidden");
     }
   }
 
   // Base-Cleaning (optional)
-  const baseCleaningRowEl = document.getElementById('skiDetailBaseCleaningRow');
-  const baseCleaningEl = document.getElementById('skiDetailBaseCleaning');
+  const baseCleaningRowEl = document.getElementById("skiDetailBaseCleaningRow");
+  const baseCleaningEl = document.getElementById("skiDetailBaseCleaning");
   if (baseCleaningRowEl && baseCleaningEl) {
     if (waxSummary.baseCleaningLabel) {
-      baseCleaningRowEl.classList.remove('hidden');
+      baseCleaningRowEl.classList.remove("hidden");
       baseCleaningEl.innerHTML = `
         <span class="font-medium text-off-white truncate">${escapeHtml(waxSummary.baseCleaningLabel)}</span>
       `;
     } else {
-      baseCleaningRowEl.classList.add('hidden');
+      baseCleaningRowEl.classList.add("hidden");
     }
   }
 
   // Handstruktur (optional)
   const handStructureRowEl = document.getElementById(
-    'skiDetailHandStructureRow',
+    "skiDetailHandStructureRow",
   );
-  const handStructureEl = document.getElementById('skiDetailHandStructure');
+  const handStructureEl = document.getElementById("skiDetailHandStructure");
   if (handStructureRowEl && handStructureEl) {
     if (waxSummary.handStructureLabel) {
-      handStructureRowEl.classList.remove('hidden');
+      handStructureRowEl.classList.remove("hidden");
       handStructureEl.innerHTML = `
         <span class="font-medium text-off-white truncate">${escapeHtml(waxSummary.handStructureLabel)}</span>
       `;
     } else {
-      handStructureRowEl.classList.add('hidden');
+      handStructureRowEl.classList.add("hidden");
     }
   }
 
   // Letzter Eintrag
-  const waxAgeEl = document.getElementById('skiDetailWaxAge');
-  const waxDateEl = document.getElementById('skiDetailWaxDate');
+  const waxAgeEl = document.getElementById("skiDetailWaxAge");
+  const waxDateEl = document.getElementById("skiDetailWaxDate");
   if (waxAgeEl && waxDateEl) {
     if (waxSummary.updatedAt) {
       waxAgeEl.textContent = formatRelativeWaxAge(waxSummary.updatedAt);
-      waxAgeEl.className = 'font-semibold text-light-blue-info';
+      waxAgeEl.className = "font-semibold text-light-blue-info";
       waxDateEl.textContent = formatWaxDateTime(waxSummary.updatedAt);
     } else {
-      waxAgeEl.textContent = t('waxTime.never');
-      waxAgeEl.className = 'text-off-white/45';
-      waxDateEl.textContent = '';
+      waxAgeEl.textContent = t("waxTime.never");
+      waxAgeEl.className = "text-off-white/45";
+      waxDateEl.textContent = "";
     }
   }
 
   // Notiz zum Wachs-Eintrag
-  const waxNoteTextEl = document.getElementById('skiDetailWaxNoteText');
+  const waxNoteTextEl = document.getElementById("skiDetailWaxNoteText");
   if (waxNoteTextEl) {
-    const cleanNote = String(ski.waxNote || '').trim();
-    waxNoteTextEl.textContent = cleanNote || '—';
-    waxNoteTextEl.classList.toggle('text-off-white/45', !cleanNote);
-    waxNoteTextEl.classList.toggle('text-off-white', Boolean(cleanNote));
+    const cleanNote = String(ski.waxNote || "").trim();
+    waxNoteTextEl.textContent = cleanNote || "—";
+    waxNoteTextEl.classList.toggle("text-off-white/45", !cleanNote);
+    waxNoteTextEl.classList.toggle("text-off-white", Boolean(cleanNote));
   }
 
   // Wachs-Verlauf (integriert aus wax-detail)
-  const historyCountEl = document.getElementById('waxHistoryCount');
-  const historyListEl = document.getElementById('waxHistoryList');
+  const historyCountEl = document.getElementById("waxHistoryCount");
+  const historyListEl = document.getElementById("waxHistoryList");
   if (historyListEl && historyCountEl) {
     const history = Array.isArray(ski.waxHistory) ? ski.waxHistory : [];
     historyCountEl.textContent =
       history.length > 0
-        ? t('waxDetail.entriesCount', { count: history.length })
-        : '';
+        ? t("waxDetail.entriesCount", { count: history.length })
+        : "";
 
     if (history.length === 0) {
       historyListEl.innerHTML = `
         <div class="rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3.5 text-xs text-off-white/45 text-center">
-          ${escapeHtml(t('waxDetail.emptyHistory'))}
+          ${escapeHtml(t("waxDetail.emptyHistory"))}
         </div>
       `;
     } else {
-      historyListEl.innerHTML = '';
+      historyListEl.innerHTML = "";
       history.forEach((entry, historyIndex) => {
         const entrySummary = resolveSkiWaxSummary(entry);
         const entryVis = getWaxStateVisuals(entry.state);
@@ -637,29 +631,29 @@ export function renderSkiDetail(skiId) {
         const exactDate = formatWaxDateTime(entry.timestamp);
         const waxDisplay = entrySummary.waxLabel;
         const dotHtml =
-          entry.state !== 'dry' && entrySummary.waxColors.length > 1
+          entry.state !== "dry" && entrySummary.waxColors.length > 1
             ? `<span class="flex items-center -space-x-1 shrink-0">${entrySummary.waxColors
                 .slice(0, 4)
                 .map(
                   (c) =>
                     `<span class="w-2.5 h-2.5 rounded-full border border-white/35" style="background-color: ${escapeHtml(c)};"></span>`,
                 )
-                .join('')}</span>`
-            : entry.state !== 'dry' && entrySummary.waxColor
+                .join("")}</span>`
+            : entry.state !== "dry" && entrySummary.waxColor
               ? `<span class="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(entrySummary.waxColor)};"></span>`
-              : '';
+              : "";
         const gripLine = entrySummary.gripWaxLabel
-          ? `<div class="text-[11px] text-amber-300/85 truncate">+ ${escapeHtml(t('wax.gripShort'))}: ${escapeHtml(entrySummary.gripWaxLabel)}</div>`
-          : '';
+          ? `<div class="text-[11px] text-amber-300/85 truncate">+ ${escapeHtml(t("wax.gripShort"))}: ${escapeHtml(entrySummary.gripWaxLabel)}</div>`
+          : "";
         const baseCleaningLine = entrySummary.baseCleaningLabel
-          ? `<div class="flex items-center gap-1.5 text-[11px] text-cyan-300/85 truncate"><span class="truncate">${escapeHtml(t('waxDetail.baseCleaning'))}: ${escapeHtml(entrySummary.baseCleaningLabel)}</span></div>`
-          : '';
+          ? `<div class="flex items-center gap-1.5 text-[11px] text-cyan-300/85 truncate"><span class="truncate">${escapeHtml(t("waxDetail.baseCleaning"))}: ${escapeHtml(entrySummary.baseCleaningLabel)}</span></div>`
+          : "";
         const handStructureLine = entrySummary.handStructureLabel
-          ? `<div class="flex items-center gap-1.5 text-[11px] text-sky-300/85 truncate"><span class="truncate">${escapeHtml(t('waxDetail.handStructure'))}: ${escapeHtml(entrySummary.handStructureLabel)}</span></div>`
-          : '';
+          ? `<div class="flex items-center gap-1.5 text-[11px] text-sky-300/85 truncate"><span class="truncate">${escapeHtml(t("waxDetail.handStructure"))}: ${escapeHtml(entrySummary.handStructureLabel)}</span></div>`
+          : "";
         const noteLine = entry.note
           ? `<div class="text-xs text-off-white/65 italic pt-0.5">"${escapeHtml(entry.note)}"</div>`
-          : '';
+          : "";
         const entryReference = entry.id || `index:${historyIndex}`;
         const editParams = new URLSearchParams({
           skiId: String(ski.id),
@@ -668,9 +662,9 @@ export function renderSkiDetail(skiId) {
         });
         const editUrl = `new-wax-entry.html?${editParams.toString()}`;
 
-        const itemEl = document.createElement('div');
+        const itemEl = document.createElement("div");
         itemEl.className =
-          'rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3 space-y-1.5';
+          "rounded-2xl bg-off-white/[0.04] border border-subtle px-4 py-3 space-y-1.5";
         itemEl.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${entryVis.badgeClass}">
@@ -693,20 +687,20 @@ export function renderSkiDetail(skiId) {
           <div class="flex items-center justify-end gap-1 pt-2 border-t border-subtle/70">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">
               <span class="material-symbols-outlined text-[15px]">edit</span>
-              <span>${escapeHtml(t('waxDetail.editEntry'))}</span>
+              <span>${escapeHtml(t("waxDetail.editEntry"))}</span>
             </a>
             <button type="button" data-delete-wax-entry="${escapeHtml(String(entryReference))}"
               class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/10">
               <span class="material-symbols-outlined text-[15px]">delete</span>
-              <span>${escapeHtml(t('logbook.delete'))}</span>
+              <span>${escapeHtml(t("logbook.delete"))}</span>
             </button>
           </div>
         `;
         historyListEl.appendChild(itemEl);
-        const deleteButton = itemEl.querySelector('[data-delete-wax-entry]');
+        const deleteButton = itemEl.querySelector("[data-delete-wax-entry]");
         if (deleteButton) {
-          deleteButton.addEventListener('click', () => {
-            if (!confirm(t('waxDetail.confirmDeleteEntry'))) return;
+          deleteButton.addEventListener("click", () => {
+            if (!confirm(t("waxDetail.confirmDeleteEntry"))) return;
             deleteSkiWaxHistoryEntry(ski.id, entryReference);
             renderSkiDetail(ski.id);
           });
@@ -719,41 +713,41 @@ export function renderSkiDetail(skiId) {
 
   // Laufleistung & Bewertung
   const stats = getLogStatsForSki(ski.id);
-  const mileageEl = document.getElementById('skiDetailMileage');
-  const ratingEl = document.getElementById('skiDetailRating');
+  const mileageEl = document.getElementById("skiDetailMileage");
+  const ratingEl = document.getElementById("skiDetailRating");
   if (mileageEl) {
     mileageEl.textContent = stats.sessionCount
-      ? `${stats.totalKm.toFixed(1)} km (${stats.sessionCount} ${stats.sessionCount === 1 ? 'Einsatz' : 'Einsätze'})`
-      : 'Noch keine Einsätze';
+      ? `${stats.totalKm.toFixed(1)} km (${stats.sessionCount} ${stats.sessionCount === 1 ? "Einsatz" : "Einsätze"})`
+      : "Noch keine Einsätze";
   }
   if (ratingEl) {
     ratingEl.textContent = stats.averageGlideRating
       ? `★ ${Math.min(10, stats.averageGlideRating).toFixed(1)} / 10`
-      : '—';
+      : "—";
   }
 
   // Update Action Links
-  const defaultWaxState = ski.waxState === 'waxed' ? 'waxed' : 'fresh';
+  const defaultWaxState = ski.waxState === "waxed" ? "waxed" : "fresh";
   const logUrl = buildNewLogEntryUrl(ski.id);
   const rewaxUrl = buildNewWaxEntryUrl(ski.id, defaultWaxState);
   const editParams = new URLSearchParams({
-    edit: '1',
+    edit: "1",
     skiId: String(ski.id),
     from: activeFromPage,
   });
   const editUrl = `new-ski.html?${editParams.toString()}`;
 
-  const menuEditBtn = document.getElementById('menuEditSkiBtn');
-  const menuLogBtn = document.getElementById('menuLogSessionBtn');
-  const menuRewaxBtn = document.getElementById('menuRewaxBtn');
-  const actionLogBtn = document.getElementById('skiDetailActionLogBtn');
-  const actionRewaxBtn = document.getElementById('skiDetailActionRewaxBtn');
+  const menuEditBtn = document.getElementById("menuEditSkiBtn");
+  const menuLogBtn = document.getElementById("menuLogSessionBtn");
+  const menuRewaxBtn = document.getElementById("menuRewaxBtn");
+  const actionLogBtn = document.getElementById("skiDetailActionLogBtn");
+  const actionRewaxBtn = document.getElementById("skiDetailActionRewaxBtn");
 
-  if (menuEditBtn) menuEditBtn.setAttribute('href', editUrl);
-  if (menuLogBtn) menuLogBtn.setAttribute('href', logUrl);
-  if (menuRewaxBtn) menuRewaxBtn.setAttribute('href', rewaxUrl);
-  if (actionLogBtn) actionLogBtn.setAttribute('href', logUrl);
-  if (actionRewaxBtn) actionRewaxBtn.setAttribute('href', rewaxUrl);
+  if (menuEditBtn) menuEditBtn.setAttribute("href", editUrl);
+  if (menuLogBtn) menuLogBtn.setAttribute("href", logUrl);
+  if (menuRewaxBtn) menuRewaxBtn.setAttribute("href", rewaxUrl);
+  if (actionLogBtn) actionLogBtn.setAttribute("href", logUrl);
+  if (actionRewaxBtn) actionRewaxBtn.setAttribute("href", rewaxUrl);
 }
 
 let isMenuOpen = false;
@@ -764,16 +758,16 @@ let isMenuOpen = false;
  */
 function setMenuOpen(open) {
   isMenuOpen = Boolean(open);
-  const menuEl = document.getElementById('headerDropdownMenu');
-  const openMenuBtn = document.getElementById('openMenuBtn');
+  const menuEl = document.getElementById("headerDropdownMenu");
+  const openMenuBtn = document.getElementById("openMenuBtn");
 
   if (menuEl) {
-    menuEl.classList.toggle('hidden', !isMenuOpen);
+    menuEl.classList.toggle("hidden", !isMenuOpen);
   }
   if (openMenuBtn) {
-    openMenuBtn.setAttribute('aria-expanded', String(isMenuOpen));
-    openMenuBtn.classList.toggle('border-white/50', isMenuOpen);
-    openMenuBtn.classList.toggle('border-white/20', !isMenuOpen);
+    openMenuBtn.setAttribute("aria-expanded", String(isMenuOpen));
+    openMenuBtn.classList.toggle("border-white/50", isMenuOpen);
+    openMenuBtn.classList.toggle("border-white/20", !isMenuOpen);
   }
 }
 
@@ -781,19 +775,19 @@ function setMenuOpen(open) {
  * Initializes button listeners for delete, navigation, language change, and the more_horiz menu.
  */
 function initListeners() {
-  const openMenuBtn = document.getElementById('openMenuBtn');
-  const menuEl = document.getElementById('headerDropdownMenu');
-  const headerMenuContainer = document.getElementById('headerMenuContainer');
+  const openMenuBtn = document.getElementById("openMenuBtn");
+  const menuEl = document.getElementById("headerDropdownMenu");
+  const headerMenuContainer = document.getElementById("headerMenuContainer");
 
   if (openMenuBtn) {
-    openMenuBtn.addEventListener('click', (e) => {
+    openMenuBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       setMenuOpen(!isMenuOpen);
     });
   }
 
   // Close dropdown on click outside
-  document.addEventListener('click', (e) => {
+  document.addEventListener("click", (e) => {
     if (
       isMenuOpen &&
       headerMenuContainer &&
@@ -804,28 +798,28 @@ function initListeners() {
   });
 
   // Close on Escape
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isMenuOpen) {
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isMenuOpen) {
       setMenuOpen(false);
     }
   });
 
   // Close menu when clicking an item
   if (menuEl) {
-    menuEl.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => {
+    menuEl.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
         setMenuOpen(false);
       });
     });
   }
 
-  const deleteBtn = document.getElementById('skiDetailDeleteBtn');
+  const deleteBtn = document.getElementById("skiDetailDeleteBtn");
   if (deleteBtn) {
-    deleteBtn.addEventListener('click', () => {
+    deleteBtn.addEventListener("click", () => {
       if (!activeSkiId) return;
       const confirmed = window.confirm(
-        t('detail.confirmDelete') ||
-          'Möchtest du diesen Ski wirklich aus deiner Liste löschen?',
+        t("detail.confirmDelete") ||
+          "Möchtest du diesen Ski wirklich aus deiner Liste löschen?",
       );
       if (confirmed) {
         deleteSkiById(activeSkiId);
@@ -834,7 +828,7 @@ function initListeners() {
     });
   }
 
-  window.addEventListener('skibase:languagechange', () => {
+  window.addEventListener("skibase:languagechange", () => {
     if (activeSkiId) {
       renderSkiDetail(activeSkiId);
     }
@@ -853,21 +847,21 @@ export function initSkiDetailPage() {
 
   try {
     const params = new URLSearchParams(window.location.search);
-    targetSkiId = params.get('skiId') || params.get('id');
-    const openWaxParam = params.get('openWax');
-    openWax = openWaxParam === '1' || openWaxParam === 'true';
-    fromPage = params.get('from');
+    targetSkiId = params.get("skiId") || params.get("id");
+    const openWaxParam = params.get("openWax");
+    openWax = openWaxParam === "1" || openWaxParam === "true";
+    fromPage = params.get("from");
   } catch {
     // Ignore URL parsing errors
   }
 
-  activeFromPage = fromPage === 'wax-status' ? 'wax-status' : 'overview';
+  activeFromPage = fromPage === "wax-status" ? "wax-status" : "overview";
 
   const backHref = getBackHref();
-  const backLinkEl = document.getElementById('skiDetailBackLink');
-  const emptyBackLinkEl = document.getElementById('skiDetailEmptyBackLink');
-  if (backLinkEl) backLinkEl.setAttribute('href', backHref);
-  if (emptyBackLinkEl) emptyBackLinkEl.setAttribute('href', backHref);
+  const backLinkEl = document.getElementById("skiDetailBackLink");
+  const emptyBackLinkEl = document.getElementById("skiDetailEmptyBackLink");
+  if (backLinkEl) backLinkEl.setAttribute("href", backHref);
+  if (emptyBackLinkEl) emptyBackLinkEl.setAttribute("href", backHref);
 
   if (!targetSkiId) {
     const allSkis = getStoredSkis();
@@ -878,10 +872,10 @@ export function initSkiDetailPage() {
 
   if (openWax && targetSkiId) {
     const redirectParams = new URLSearchParams();
-    redirectParams.set('skiId', String(targetSkiId));
-    redirectParams.set('detailFrom', activeFromPage);
-    if (activeFromPage === 'overview') {
-      redirectParams.set('from', 'overview');
+    redirectParams.set("skiId", String(targetSkiId));
+    redirectParams.set("detailFrom", activeFromPage);
+    if (activeFromPage === "overview") {
+      redirectParams.set("from", "overview");
     }
     window.location.replace(`new-wax-entry.html?${redirectParams.toString()}`);
     return;

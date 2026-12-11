@@ -46,6 +46,8 @@ const configs = [
     update: updateCustomGrind,
     remove: removeCustomGrind,
     placeholderKey: "skiConfiguration.grindPlaceholder",
+    minTemperatureId: "grindMinTemperature",
+    maxTemperatureId: "grindMaxTemperature",
   },
   {
     key: "handStructures",
@@ -100,7 +102,19 @@ function renderConfig(config) {
         .map(
           (item) => `
             <li class="flex items-center gap-2 rounded-2xl border border-subtle bg-off-white/5 p-2.5 pl-4">
-              <span class="min-w-0 flex-1 truncate text-sm font-medium text-off-white">${escapeHtml(item.name)}</span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium text-off-white">${escapeHtml(item.name)}</p>
+                ${
+                  config.key === "grinds" &&
+                  Number.isFinite(item.minTemperature) &&
+                  Number.isFinite(item.maxTemperature)
+                    ? `<p class="mt-0.5 text-xs text-light-blue-info">${escapeHtml(t("skiConfiguration.temperatureRange", {
+                        min: item.minTemperature,
+                        max: item.maxTemperature,
+                      }))}</p>`
+                    : ""
+                }
+              </div>
               <button type="button" data-config-action="edit" data-config-id="${escapeHtml(item.id)}"
                 class="w-9 h-9 rounded-xl text-light-blue-info hover:bg-primary/15 hover:text-primary transition-colors"
                 aria-label="${escapeHtml(t("skiConfiguration.edit"))}">
@@ -119,6 +133,10 @@ function renderConfig(config) {
   const activeItem = items.find((item) => item.id === editing.get(config.key));
   if (activeItem) {
     input.value = activeItem.name;
+    const minTemperature = document.getElementById(config.minTemperatureId);
+    const maxTemperature = document.getElementById(config.maxTemperatureId);
+    if (minTemperature) minTemperature.value = activeItem.minTemperature ?? "";
+    if (maxTemperature) maxTemperature.value = activeItem.maxTemperature ?? "";
   }
   const submit = document.querySelector(
     `#${config.formId} [data-config-submit]`,
@@ -134,6 +152,10 @@ function resetEditor(config) {
   editing.delete(config.key);
   const input = document.getElementById(config.inputId);
   if (input) input.value = "";
+  const minTemperature = document.getElementById(config.minTemperatureId);
+  const maxTemperature = document.getElementById(config.maxTemperatureId);
+  if (minTemperature) minTemperature.value = "";
+  if (maxTemperature) maxTemperature.value = "";
   renderConfig(config);
 }
 
@@ -150,9 +172,18 @@ function initConfig(config) {
     const activeId = editing.get(config.key);
     try {
       if (activeId) {
-        config.update(activeId, input.value);
+        config.update(
+          activeId,
+          input.value,
+          document.getElementById(config.minTemperatureId)?.value ?? "",
+          document.getElementById(config.maxTemperatureId)?.value ?? "",
+        );
       } else {
-        config.add(input.value);
+        config.add(
+          input.value,
+          document.getElementById(config.minTemperatureId)?.value ?? "",
+          document.getElementById(config.maxTemperatureId)?.value ?? "",
+        );
       }
       resetEditor(config);
       showStatus(t("skiConfiguration.saved"));
@@ -164,6 +195,8 @@ function initConfig(config) {
       showStatus(
         error.message === "Item already exists."
           ? t("skiConfiguration.duplicate")
+          : error.message === "Invalid temperature range."
+            ? t("skiConfiguration.temperatureRangeError")
           : t("skiConfiguration.saveError"),
         true,
       );

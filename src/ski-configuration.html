@@ -88,16 +88,30 @@ SOFTWARE.
             <label for="grindInput" class="text-sm font-semibold text-off-white" data-i18n="skiConfiguration.grinds">
               Eigene Schliffe
             </label>
-            <p class="text-sm text-light-blue-info font-medium" data-i18n="skiConfiguration.grindsHint">
-              Für neue und bestehende Ski
-            </p>
           </div>
-          <form id="grindForm" class="flex flex-col gap-2 sm:flex-row">
+          <form id="grindForm" class="flex flex-col gap-2">
             <input id="grindInput" type="text" required maxlength="80" autocomplete="off" placeholder="z. B. V3 / Fein"
               data-i18n-placeholder="skiConfiguration.grindPlaceholder"
-              class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+              class="w-full min-w-0 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+            <fieldset class="w-full min-w-0 space-y-2">
+              <legend class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                data-i18n="skiConfiguration.temperatureRangeLabel">Temperaturbereich (°C, optional)</legend>
+              <div class="flex items-center gap-2">
+                <input id="grindMinTemperature" type="number" step="any" inputmode="decimal" placeholder="-8"
+                  aria-label="Erste Temperatur in °C" data-i18n-aria-label="skiConfiguration.firstTemperature"
+                  class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-3 py-3 text-center text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+                <span class="shrink-0 text-sm font-medium text-light-blue-info"
+                  data-i18n="skiConfiguration.rangeTo">bis</span>
+                <input id="grindMaxTemperature" type="number" step="any" inputmode="decimal" placeholder="0"
+                  aria-label="Zweite Temperatur in °C" data-i18n-aria-label="skiConfiguration.secondTemperature"
+                  class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-3 py-3 text-center text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+              </div>
+              <p class="text-xs text-off-white/60" data-i18n="skiConfiguration.temperatureRangeHint">
+                Beide Werte eingeben; die Reihenfolge ist egal.
+              </p>
+            </fieldset>
             <button type="submit" data-config-submit
-              class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform">
+              class="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform">
               <span class="material-symbols-outlined text-[19px]">add</span>
               <span data-i18n="skiConfiguration.add">Hinzufügen</span>
             </button>

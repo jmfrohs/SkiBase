@@ -221,7 +221,12 @@ function populateGrindSelect(preserveSelection = true) {
     if (customGrinds.length) {
       html += `<optgroup label="${escapeHtml(t('skiConfiguration.customEntries'))}" class="bg-card-dark font-semibold text-light-blue-info">`;
       customGrinds.forEach((grind) => {
-        html += `<option value="${escapeHtml(grind.name)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(grind.name)}</option>`;
+        const range =
+          Number.isFinite(grind.minTemperature) &&
+          Number.isFinite(grind.maxTemperature)
+            ? ` · ${grind.minTemperature} bis ${grind.maxTemperature} °C`
+            : '';
+        html += `<option value="${escapeHtml(grind.name)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(grind.name + range)}</option>`;
       });
       html += '</optgroup>';
     }
@@ -246,6 +251,8 @@ function initCustomGrindCreator() {
   const openButton = document.getElementById('openCustomGrindBtn');
   const container = document.getElementById('customGrindContainer');
   const input = document.getElementById('customGrindInput');
+  const minTemperatureInput = document.getElementById('customGrindMinTemperature');
+  const maxTemperatureInput = document.getElementById('customGrindMaxTemperature');
   const saveButton = document.getElementById('saveCustomGrindBtn');
   const cancelButton = document.getElementById('cancelCustomGrindBtn');
   const status = document.getElementById('customGrindStatus');
@@ -269,6 +276,8 @@ function initCustomGrindCreator() {
     status.classList.add('hidden');
     status.textContent = '';
     input.value = '';
+    if (minTemperatureInput) minTemperatureInput.value = '';
+    if (maxTemperatureInput) maxTemperatureInput.value = '';
   };
 
   const showEditor = () => {
@@ -294,8 +303,21 @@ function initCustomGrindCreator() {
       return;
     }
 
+    if (
+      minTemperatureInput?.validity?.badInput ||
+      maxTemperatureInput?.validity?.badInput
+    ) {
+      status.textContent = t('skiConfiguration.temperatureRangeError');
+      status.classList.remove('hidden');
+      return;
+    }
+
     try {
-      addCustomGrind(name);
+      addCustomGrind(
+        name,
+        minTemperatureInput?.value ?? '',
+        maxTemperatureInput?.value ?? '',
+      );
       populateGrindSelect(false);
       select.value = name;
       previousSelection = name;
@@ -305,6 +327,8 @@ function initCustomGrindCreator() {
       status.textContent = t(
         error.message === 'Item already exists.'
           ? 'skiConfiguration.duplicate'
+          : error.message === 'Invalid temperature range.'
+            ? 'skiConfiguration.temperatureRangeError'
           : 'skiConfiguration.saveError'
       );
       status.classList.remove('hidden');

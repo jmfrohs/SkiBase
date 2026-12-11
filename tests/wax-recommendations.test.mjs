@@ -9,6 +9,127 @@ import {
   groupEquivalentWaxRecommendations,
   parseWaxTemperatureRange,
 } from "../src/js/data/wax-recommendations.js";
+import {
+  getSkiConditionProfile,
+  getSkiRecommendations,
+} from "../src/js/data/ski-recommendations.js";
+import {
+  addCustomGrind,
+  getGrindTemperatureRange,
+  updateCustomGrind,
+} from "../src/js/data/ski-configuration-storage.js";
+
+test("recommends a stored ski whose grind matches the snow profile", () => {
+  const skis = [
+    { id: "wet", model: "Wet Ski", grind: "K2", condition: "nass" },
+    { id: "cold", model: "Cold Ski", grind: "C1-1", condition: "neuschnee" },
+    {
+      id: "universal",
+      model: "Universal Ski",
+      grind: "UN1",
+      condition: "altschnee",
+    },
+  ];
+
+  assert.equal(getSkiConditionProfile(-12), "cold");
+  assert.equal(getSkiConditionProfile(2), "wet");
+  assert.equal(getSkiRecommendations(skis, -12)[0].ski.id, "cold");
+  assert.equal(
+    getSkiRecommendations(skis, 2, { precipitation: "Regen" })[0].ski.id,
+    "wet",
+  );
+  assert.deepEqual(
+    getSkiRecommendations(skis, -4, {}, { preferredType: "classic" }),
+    [],
+  );
+  assert.equal(getSkiRecommendations(skis, -4)[0].ski.id, "universal");
+});
+
+test("uses grind temperature ranges before descriptive condition tags", () => {
+  const skis = [
+    {
+      id: "warm",
+      model: "Warm Ski",
+      grind: "K2",
+      condition: "warm",
+    },
+    {
+      id: "universal",
+      model: "Universal Ski",
+      grind: "UN1",
+      condition: "altschnee",
+    },
+    {
+      id: "cold",
+      model: "Cold Ski",
+      grind: "C1-1",
+      condition: "neuschnee",
+    },
+  ];
+
+  assert.equal(getSkiRecommendations(skis, -4)[0].ski.id, "universal");
+  assert.equal(getSkiRecommendations(skis, -12)[0].ski.id, "cold");
+  assert.equal(getSkiRecommendations(skis, 2)[0].ski.id, "warm");
+});
+
+test("custom grinds can store and update a temperature range", () => {
+  const previousStorage = globalThis.localStorage;
+  const values = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+
+  try {
+    const [grind] = addCustomGrind("P11-2", -10, 0);
+    assert.deepEqual(getGrindTemperatureRange("P11-2"), {
+      min: -10,
+      max: 0,
+    });
+
+    updateCustomGrind(grind.id, "P11-2", -6, 1);
+    assert.deepEqual(getGrindTemperatureRange("P11-2"), {
+      min: -6,
+      max: 1,
+    });
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});
+
+test("accepts either temperature order and rejects incomplete ranges", () => {
+  const previousStorage = globalThis.localStorage;
+  const values = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+
+  try {
+    const [grind] = addCustomGrind("P11-2", "1.2", "-8.7");
+    assert.deepEqual(getGrindTemperatureRange("P11-2"), {
+      min: -8.7,
+      max: 1.2,
+    });
+    updateCustomGrind(grind.id, "P11-2", "0", "-6.3");
+    assert.deepEqual(getGrindTemperatureRange("P11-2"), {
+      min: -6.3,
+      max: 0,
+    });
+    assert.throws(() => addCustomGrind("Incomplete", "", "-5"), /Invalid temperature range/);
+    assert.throws(() => updateCustomGrind(grind.id, "P11-2", "-5", ""), /Invalid temperature range/);
+    assert.deepEqual(getGrindTemperatureRange("P11-2"), {
+      min: -6.3,
+      max: 0,
+    });
+    updateCustomGrind(grind.id, "P11-2", "", "");
+    assert.equal(getGrindTemperatureRange("P11-2"), null);
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});
 
 test("calculates a weighted trend from recent complete weather days", () => {
   const trend = calculateRecentWeatherTrend(

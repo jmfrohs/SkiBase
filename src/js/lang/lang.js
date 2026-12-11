@@ -56,7 +56,19 @@ export const translations = {
     "skiConfiguration.description":
       "Ergänze eigene Schliffe und Handstrukturen. Sie stehen anschließend in den passenden Auswahlfeldern zur Verfügung.",
     "skiConfiguration.grinds": "Eigene Schliffe",
-    "skiConfiguration.grindsHint": "Für neue und bestehende Ski",
+    "skiConfiguration.grindsHint":
+      "Für neue und bestehende Ski. Der Temperaturbereich ist optional und verbessert die Wachsempfehlung.",
+    "skiConfiguration.minTemperature": "Min. °C",
+    "skiConfiguration.maxTemperature": "Max. °C",
+    "skiConfiguration.temperatureRangeLabel": "Temperaturbereich (°C, optional)",
+    "skiConfiguration.firstTemperature": "Erste Temperatur in °C",
+    "skiConfiguration.secondTemperature": "Zweite Temperatur in °C",
+    "skiConfiguration.rangeTo": "bis",
+    "skiConfiguration.temperatureRangeHint":
+      "Beide Werte eingeben; die Reihenfolge ist egal.",
+    "skiConfiguration.temperatureRange": "{min} bis {max} °C",
+    "skiConfiguration.temperatureRangeError":
+      "Bitte beide Temperaturen gültig eingeben oder beide Felder leer lassen.",
     "skiConfiguration.handStructures": "Eigene Handstrukturen",
     "skiConfiguration.handStructuresHint": "Für den Wachs-Eintrag",
     "skiConfiguration.grindPlaceholder": "z. B. V3 / Fein",
@@ -219,6 +231,7 @@ export const translations = {
     "detail.totalMileage": "Laufstrecke gesamt",
     "detail.glideRating": "Gleitbewertung",
     "detail.suitableConditions": "Geeignete Bedingungen",
+    "detail.noSuitableConditions": "Keine Bedingungen oder Tendenz hinterlegt",
     "detail.rewax": "Neu wachsen",
     "detail.editSki": "Ski bearbeiten",
     "detail.waxUpdateFeature": "Wachs-Aktualisierung",
@@ -503,8 +516,18 @@ export const translations = {
     "waxSuggestions.disclaimer":
       "Wetterdaten sind Schätzungen. Manuelle Schnee- und Streckenangaben haben Vorrang.",
     "waxSuggestions.locationTitle": "Standort auswählen",
+    "waxSuggestions.confirmLocationSelection": "Auswahl übernehmen",
     "waxSuggestions.locationHint":
       "Suche einen Ort, nutze deinen Standort oder tippe einen Punkt auf der Karte an.",
+    "waxSuggestions.weatherDate": "Datum",
+    "waxSuggestions.weatherTimeInput": "Uhrzeit am Ort",
+    "waxSuggestions.weatherSelectionHint":
+      "Die Uhrzeit wird auf die nächste volle Stunde gerundet. Schneeart und Loipenzustand kannst du manuell ergänzen.",
+    "waxSuggestions.forecastFor": "Vorhersage für {time} (Ortszeit)",
+    "waxSuggestions.forecastDetails":
+      "Luft {temperature} °C · Niederschlag {precipitation} mm · Neuschnee {snowfall} cm",
+    "waxSuggestions.forecastUnavailable":
+      "Für {time} ist keine stündliche Vorhersage verfügbar. Wähle einen Zeitpunkt innerhalb der Vorhersage.",
     "waxSuggestions.locationPlaceholder": "Ort suchen...",
     "waxSuggestions.search": "Suchen",
     "waxSuggestions.useLocation": "Meinen Standort verwenden",
@@ -543,7 +566,15 @@ export const translations = {
     "waxSuggestions.recommendationInfo": "Informationen zur Empfehlung",
     "waxSuggestions.adjustConditions": "Bedingungen anpassen",
     "waxSuggestions.applyConditions": "Wachsvorschläge aktualisieren",
-    "waxSuggestions.recommendedWax": "Empfohlen",
+    "waxSuggestions.recommendedWax": "Empfohlenes Wachs",
+    "waxSuggestions.recommendedSki": "Empfohlener Ski",
+    "waxSuggestions.selectedSki": "Ausgewählter Ski",
+    "waxSuggestions.skiReasonCold":
+      "Schliff und Ski-Profil passen bei {temperature} zu kalten, feinkörnigen Bedingungen.",
+    "waxSuggestions.skiReasonWet":
+      "Schliff und Ski-Profil passen bei {temperature} zu nassen oder grobkörnigen Bedingungen.",
+    "waxSuggestions.skiReasonUniversal":
+      "Schliff und Ski-Profil passen bei {temperature} besonders gut zu wechselnden Bedingungen.",
     "waxSuggestions.alternativeWax": "Alternative",
     "waxSuggestions.alsoWorks": "Weitere passende Wachse",
     "waxSuggestions.temperatureRange": "Temperatur & Wachsbereich",
@@ -614,7 +645,7 @@ export const translations = {
       "Für einen Temperaturabgleich bitte Schneetemperatur oder Lufttemperatur eingeben.",
     "waxSuggestions.conditionContext": "Bedingungen",
     "waxSuggestions.noMatchingWax":
-      "Kein {kind} im Katalog deckt {temperature} °C ab.",
+      "Kein ausgewähltes {kind} in deiner Wachsbibliothek deckt {temperature} °C ab.",
     "waxSuggestions.bestMatch": "Passend",
     "waxSuggestions.nearestRange": "Nächster Bereich",
     "waxSuggestions.searchingTrails": "Suche Loipen bei {location}...",
@@ -802,7 +833,19 @@ export const translations = {
     "skiConfiguration.description":
       "Add your own grinds and hand structures. They will then be available in the corresponding selection fields.",
     "skiConfiguration.grinds": "Custom grinds",
-    "skiConfiguration.grindsHint": "For new and existing skis",
+    "skiConfiguration.grindsHint":
+      "For new and existing skis. The optional temperature range improves wax recommendations.",
+    "skiConfiguration.minTemperature": "Min. °C",
+    "skiConfiguration.maxTemperature": "Max. °C",
+    "skiConfiguration.temperatureRangeLabel": "Temperature range (°C, optional)",
+    "skiConfiguration.firstTemperature": "First temperature in °C",
+    "skiConfiguration.secondTemperature": "Second temperature in °C",
+    "skiConfiguration.rangeTo": "to",
+    "skiConfiguration.temperatureRangeHint":
+      "Enter both values; the order does not matter.",
+    "skiConfiguration.temperatureRange": "{min} to {max} °C",
+    "skiConfiguration.temperatureRangeError":
+      "Enter both valid temperatures or leave both fields blank.",
     "skiConfiguration.handStructures": "Custom hand structures",
     "skiConfiguration.handStructuresHint": "For wax entries",
     "skiConfiguration.grindPlaceholder": "e.g. V3 / Fine",
@@ -959,6 +1002,7 @@ export const translations = {
     "detail.totalMileage": "Total Mileage",
     "detail.glideRating": "Glide Rating",
     "detail.suitableConditions": "Suitable Conditions",
+    "detail.noSuitableConditions": "No conditions or tendency recorded",
     "detail.rewax": "Re-wax",
     "detail.editSki": "Edit ski",
     "detail.waxUpdateFeature": "Wax Update",
@@ -1238,8 +1282,18 @@ export const translations = {
     "waxSuggestions.disclaimer":
       "Weather data is estimated. Manually entered snow and trail conditions take priority.",
     "waxSuggestions.locationTitle": "Choose location",
+    "waxSuggestions.confirmLocationSelection": "Apply selection",
     "waxSuggestions.locationHint":
       "Search for a place, use your location, or tap a point on the map.",
+    "waxSuggestions.weatherDate": "Date",
+    "waxSuggestions.weatherTimeInput": "Local time",
+    "waxSuggestions.weatherSelectionHint":
+      "The time is rounded to the nearest hour. Snow type and trail condition can be added manually.",
+    "waxSuggestions.forecastFor": "Forecast for {time} (local time)",
+    "waxSuggestions.forecastDetails":
+      "Air {temperature} °C · Precipitation {precipitation} mm · New snow {snowfall} cm",
+    "waxSuggestions.forecastUnavailable":
+      "No hourly forecast is available for {time}. Choose a time within the forecast period.",
     "waxSuggestions.locationPlaceholder": "Search place...",
     "waxSuggestions.search": "Search",
     "waxSuggestions.useLocation": "Use my location",
@@ -1277,7 +1331,15 @@ export const translations = {
     "waxSuggestions.recommendationInfo": "Information about the recommendation",
     "waxSuggestions.adjustConditions": "Adjust conditions",
     "waxSuggestions.applyConditions": "Update wax suggestions",
-    "waxSuggestions.recommendedWax": "Recommended",
+    "waxSuggestions.recommendedWax": "Recommended Wax",
+    "waxSuggestions.recommendedSki": "Recommended ski",
+    "waxSuggestions.selectedSki": "Selected ski",
+    "waxSuggestions.skiReasonCold":
+      "The grind and ski profile suit cold, fine-grained conditions at {temperature}.",
+    "waxSuggestions.skiReasonWet":
+      "The grind and ski profile suit wet or coarse-grained conditions at {temperature}.",
+    "waxSuggestions.skiReasonUniversal":
+      "The grind and ski profile suit changing conditions at {temperature}.",
     "waxSuggestions.alternativeWax": "Alternative",
     "waxSuggestions.alsoWorks": "Other matching waxes",
     "waxSuggestions.temperatureRange": "Temperature & wax range",
@@ -1347,7 +1409,7 @@ export const translations = {
       "Enter snow or air temperature to compare temperature ranges.",
     "waxSuggestions.conditionContext": "Conditions",
     "waxSuggestions.noMatchingWax":
-      "No {kind} in the catalog covers {temperature} °C.",
+      "No selected {kind} in your wax library covers {temperature} °C.",
     "waxSuggestions.bestMatch": "Best match",
     "waxSuggestions.nearestRange": "Nearest range",
     "waxSuggestions.searchingTrails": "Searching for trails near {location}...",

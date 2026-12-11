@@ -23,10 +23,10 @@ SOFTWARE.
 */
 
 export const STANDARD_GRINDS = [
-  { value: "C1-1", i18nKey: "grind.c1_1" },
-  { value: "UN1", i18nKey: "grind.un1" },
-  { value: "K2", i18nKey: "grind.k2" },
-  { value: "AM6", i18nKey: "grind.am6" },
+  { value: "C1-1", i18nKey: "grind.c1_1", minTemperature: -30, maxTemperature: -8 },
+  { value: "UN1", i18nKey: "grind.un1", minTemperature: -10, maxTemperature: 0 },
+  { value: "K2", i18nKey: "grind.k2", minTemperature: -2, maxTemperature: 10 },
+  { value: "AM6", i18nKey: "grind.am6", minTemperature: -10, maxTemperature: 2 },
 ];
 
 const STORAGE_KEY = "skibase_ski_configuration";
@@ -42,7 +42,18 @@ function normalizeItems(items) {
     const key = name.toLocaleLowerCase();
     if (!id || !name || seen.has(key)) return result;
     seen.add(key);
-    result.push({ id, name });
+    const minTemperature = Number(item?.minTemperature);
+    const maxTemperature = Number(item?.maxTemperature);
+    const normalized = { id, name };
+    if (
+      Number.isFinite(minTemperature) &&
+      Number.isFinite(maxTemperature) &&
+      minTemperature <= maxTemperature
+    ) {
+      normalized.minTemperature = minTemperature;
+      normalized.maxTemperature = maxTemperature;
+    }
+    result.push(normalized);
     return result;
   }, []);
 }
@@ -80,7 +91,24 @@ function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function addItem(collection, name) {
+function validateTemperatureRange(minTemperature, maxTemperature) {
+  const first = String(minTemperature ?? "").trim();
+  const second = String(maxTemperature ?? "").trim();
+  if (!first && !second) return {};
+  if (!first || !second) throw new Error("Invalid temperature range.");
+
+  const firstValue = Number(first);
+  const secondValue = Number(second);
+  if (!Number.isFinite(firstValue) || !Number.isFinite(secondValue)) {
+    throw new Error("Invalid temperature range.");
+  }
+  return {
+    minTemperature: Math.min(firstValue, secondValue),
+    maxTemperature: Math.max(firstValue, secondValue),
+  };
+}
+
+function addItem(collection, name, temperatureRange = {}) {
   const items = getItems(collection);
   const normalizedName = String(name || "").trim();
   const duplicate = items.some(
@@ -93,11 +121,20 @@ function addItem(collection, name) {
 
   return saveItems(collection, [
     ...items,
-    { id: createId(collection), name: normalizedName },
+    {
+      id: createId(collection),
+      name: normalizedName,
+      ...(collection === "grinds"
+        ? validateTemperatureRange(
+            temperatureRange.minTemperature ?? "",
+            temperatureRange.maxTemperature ?? "",
+          )
+        : {}),
+    },
   ]);
 }
 
-function updateItem(collection, id, name) {
+function updateItem(collection, id, name, temperatureRange = {}) {
   const items = getItems(collection);
   const normalizedName = String(name || "").trim();
   const normalizedId = String(id || "");
@@ -116,7 +153,24 @@ function updateItem(collection, id, name) {
   return saveItems(
     collection,
     items.map((item) =>
-      item.id === normalizedId ? { ...item, name: normalizedName } : item,
+      item.id === normalizedId
+        ? {
+            ...item,
+            name: normalizedName,
+            ...(collection === "grinds" &&
+            (temperatureRange.minTemperature !== undefined ||
+              temperatureRange.maxTemperature !== undefined)
+              ? {
+                  minTemperature: undefined,
+                  maxTemperature: undefined,
+                  ...validateTemperatureRange(
+                    temperatureRange.minTemperature ?? "",
+                    temperatureRange.maxTemperature ?? "",
+                  ),
+                }
+              : {}),
+          }
+        : item,
     ),
   );
 }
@@ -137,16 +191,21 @@ export function getCustomHandStructures() {
   return getItems("handStructures");
 }
 
-export function addCustomGrind(name) {
-  return addItem("grinds", name);
+export function addCustomGrind(name, minTemperature = "", maxTemperature = "") {
+  return addItem("grinds", name, { minTemperature, maxTemperature });
 }
 
 export function addCustomHandStructure(name) {
   return addItem("handStructures", name);
 }
 
-export function updateCustomGrind(id, name) {
-  return updateItem("grinds", id, name);
+export function updateCustomGrind(
+  id,
+  name,
+  minTemperature,
+  maxTemperature,
+) {
+  return updateItem("grinds", id, name, { minTemperature, maxTemperature });
 }
 
 export function updateCustomHandStructure(id, name) {
@@ -159,4 +218,38 @@ export function removeCustomGrind(id) {
 
 export function removeCustomHandStructure(id) {
   return removeItem("handStructures", id);
+}
+
+export function getGrindTemperatureRange(name) {
+  const normalizedName = String(name || "").trim().toLocaleLowerCase();
+  if (!normalizedName) return null;
+
+  const standard = STANDARD_GRINDS.find(
+    (grind) => grind.value.toLocaleLowerCase() === normalizedName,
+  );
+  if (standard) {
+    return {
+      min: standard.minTemperature,
+      max: standard.maxTemperature,
+    };
+  }
+
+  try {
+    const custom = getCustomGrinds().find(
+      (grind) => grind.name.toLocaleLowerCase() === normalizedName,
+    );
+    if (
+      Number.isFinite(custom?.minTemperature) &&
+      Number.isFinite(custom?.maxTemperature)
+    ) {
+      return {
+        min: custom.minTemperature,
+        max: custom.maxTemperature,
+      };
+    }
+  } catch (error) {
+    return null;
+  }
+
+  return null;
 }
