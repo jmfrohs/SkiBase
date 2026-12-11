@@ -74,17 +74,14 @@ export function calculateRecentWeatherTrend(daily, currentTime, maxDays = 3) {
 
   const weightTotal = (days.length * (days.length + 1)) / 2;
   const weightedTemperature =
-    days.reduce(
-      (sum, day, index) => sum + day.temperature * (index + 1),
-      0,
-    ) / weightTotal;
+    days.reduce((sum, day, index) => sum + day.temperature * (index + 1), 0) /
+    weightTotal;
   const temperatureChange =
     days.length > 1
       ? days[days.length - 1].temperature - days[0].temperature
       : 0;
   const snowfall = days.reduce(
-    (sum, day) =>
-      sum + (Number.isFinite(day.snowfall) ? day.snowfall : 0),
+    (sum, day) => sum + (Number.isFinite(day.snowfall) ? day.snowfall : 0),
     0,
   );
 
@@ -118,6 +115,53 @@ export function applyWeatherTrendToAirEstimate(
   return Math.round((temperature + recentDifference * weight) * 10) / 10;
 }
 
+export function applyWaxConditionsToTemperature(
+  snowTemperature,
+  { snowType = "", precipitation = "", trackCondition = "" } = {},
+) {
+  const temperature = Number(snowTemperature);
+  if (!Number.isFinite(temperature)) return temperature;
+
+  let adjustment = 0;
+  if (
+    [
+      "Grober nasser Pulverschnee",
+      "Wechselschnee",
+      "Nasser Schnee",
+      "Grober und nasser Schnee",
+    ].includes(snowType)
+  ) {
+    adjustment += 1;
+  }
+  if (["Übergang zu faulem Schnee", "Sehr fauler Schnee"].includes(snowType)) {
+    adjustment += 1.5;
+  }
+  if (["Polar- / Kaltschnee", "Eisig"].includes(snowType)) {
+    adjustment -= 0.5;
+  }
+
+  if (precipitation === "Regen") adjustment += 1.5;
+  else if (
+    ["Mäßiger Niederschlag", "Starker Niederschlag"].includes(precipitation)
+  ) {
+    adjustment += 0.5;
+  }
+
+  if (
+    ["Feucht bis nasse Strecke", "Schmutzige Strecke"].includes(trackCondition)
+  ) {
+    adjustment += 1;
+  } else if (trackCondition === "Sehr schlechte und schmutzige Strecke") {
+    adjustment += 1.5;
+  } else if (trackCondition === "Hart oder vereiste Strecke") {
+    adjustment -= 0.5;
+  }
+
+  return (
+    Math.round((temperature + Math.min(3, Math.max(-1, adjustment))) * 10) / 10
+  );
+}
+
 export function getWaxRecommendations(
   snowTemperature,
   limit = 3,
@@ -140,32 +184,24 @@ export function getWaxRecommendations(
     wax,
     index,
     range: parseWaxTemperatureRange(wax.tempRange),
-  }))
-    .filter(
-      ({ wax, range }) =>
-        categories.includes(wax.category) &&
-        (ownedWaxIds === null || ownedWaxIds.includes(wax.id)) &&
-        range &&
-        !/cleaner|reinigungs|base prep|base binder/i.test(wax.name),
-    );
+  })).filter(
+    ({ wax, range }) =>
+      categories.includes(wax.category) &&
+      (ownedWaxIds === null || ownedWaxIds.includes(wax.id)) &&
+      range &&
+      !/cleaner|reinigungs|base prep|base binder/i.test(wax.name),
+  );
   const exactMatches = candidates.filter(
     ({ range }) => temperature >= range.min && temperature <= range.max,
   );
-  const matches = exactMatches.length || !allowNearest ? exactMatches : candidates;
+  const matches =
+    exactMatches.length || !allowNearest ? exactMatches : candidates;
 
   return matches
     .sort(
       (a, b) =>
-        Math.max(
-          0,
-          a.range.min - temperature,
-          temperature - a.range.max,
-        ) -
-          Math.max(
-            0,
-            b.range.min - temperature,
-            temperature - b.range.max,
-          ) ||
+        Math.max(0, a.range.min - temperature, temperature - a.range.max) -
+          Math.max(0, b.range.min - temperature, temperature - b.range.max) ||
         Math.abs(temperature - (a.range.min + a.range.max) / 2) -
           Math.abs(temperature - (b.range.min + b.range.max) / 2) ||
         a.range.max - a.range.min - (b.range.max - b.range.min) ||
@@ -217,9 +253,7 @@ export function groupEquivalentWaxRecommendations(waxes) {
   const groups = new Map();
 
   waxes.forEach((wax) => {
-    const code = String(wax.name || "").match(
-      /\b[A-Z]{1,4}(\d+)[A-Z0-9]*\b/i,
-    );
+    const code = String(wax.name || "").match(/\b[A-Z]{1,4}(\d+)[A-Z0-9]*\b/i);
     const range = parseWaxTemperatureRange(wax.tempRange);
     const key = code
       ? [wax.brand, code[1], range?.min, range?.max].join(":")

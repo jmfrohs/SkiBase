@@ -10,9 +10,10 @@ const requiredElementIds = [
   "locationMap",
   "mapStatus",
   "locationStatus",
-  "weatherSummary",
-  "weatherUpdatedAt",
   "locationLoader",
+  "recommendationConditionsModal",
+  "closeConditionsModalBtn",
+  "applyConditionsBtn",
 ];
 
 class FakeClassList {
@@ -94,8 +95,20 @@ test("wax suggestions page provides all controls expected by its module", async 
   assert.doesNotMatch(html, /id="recommendationUncertainty"/);
   assert.doesNotMatch(html, /id="recommendationBasis"/);
   assert.doesNotMatch(html, /id="recommendWaxesBtn"/);
+  assert.doesNotMatch(html, /id="weatherSummary"/);
+  assert.doesNotMatch(html, /id="weatherUpdatedAt"/);
   assert.match(html, /id="recommendationList"/);
   assert.match(html, /class="location-loader-spinner"/);
+  assert.match(
+    html,
+    /<main[^>]*class="relative[^"]*"[\s\S]*?id="locationLoader"[\s\S]*?<\/main>/,
+  );
+  assert.match(
+    html,
+    /id="toggleDetailsBtn"[^>]+aria-controls="recommendationConditionsModal"/s,
+  );
+  assert.match(html, /id="recommendationConditionsModal"[^>]+role="dialog"/s);
+  assert.doesNotMatch(html, /id="entryConditionNote"/);
 });
 
 test("uses manual snow first and labels air-only recommendations as estimates", async () => {
@@ -184,12 +197,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
       key === "skibase_owned_waxes_version"
         ? "2"
         : key === "skibase_owned_waxes"
-          ? JSON.stringify([
-              "swix-ps6",
-              "swix-ps7",
-              "swix-ps8",
-              "swix-hs7",
-            ])
+          ? JSON.stringify(["swix-ps6", "swix-ps7", "swix-ps8", "swix-hs7"])
           : null,
     removeItem() {},
     setItem() {},
@@ -263,12 +271,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
               current: { temperature_2m: -3, time: "2026-01-01T10:00" },
               hourly: { time: ["2026-01-01T10:00"] },
               daily: {
-                time: [
-                  "2025-12-29",
-                  "2025-12-30",
-                  "2025-12-31",
-                  "2026-01-01",
-                ],
+                time: ["2025-12-29", "2025-12-30", "2025-12-31", "2026-01-01"],
                 temperature_2m_mean: [-9, -7, -5, -3],
                 snowfall_sum: [1, 0, 2, 0],
               },
@@ -284,7 +287,10 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   airInput.value = "-3";
   airInput.dispatch("input");
   assert.match(elements.get("recommendationList").innerHTML, /Swix|Toko/);
-  assert.match(elements.get("recommendationList").innerHTML, /temperature-chart/);
+  assert.match(
+    elements.get("recommendationList").innerHTML,
+    /temperature-chart/,
+  );
   assert.match(
     elements.get("recommendationList").innerHTML,
     /temperature-current-label/,
@@ -299,7 +305,10 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
 
   snowInput.value = "-6";
   snowInput.dispatch("input");
-  assert.match(elements.get("recommendationList").innerHTML, /temperature-chart/);
+  assert.match(
+    elements.get("recommendationList").innerHTML,
+    /temperature-chart/,
+  );
 
   snowInput.value = "";
   airInput.value = "";
@@ -307,13 +316,12 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
 
   mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
   await waitFor(() =>
-    elements.get("weatherUpdatedAt").textContent.includes("Kartenpunkt"),
+    elements.get("locationStatus").textContent.includes("Kartenpunkt"),
   );
   assert.match(
-    elements.get("weatherSummary").innerHTML,
-    /Neuschnee \(3 Tage\)/,
+    elements.get("recommendationList").innerHTML,
+    /temperature-chart/,
   );
-  assert.match(elements.get("recommendationList").innerHTML, /temperature-chart/);
   const weatherRequest = requests.find((url) =>
     url.includes("api.open-meteo.com"),
   );

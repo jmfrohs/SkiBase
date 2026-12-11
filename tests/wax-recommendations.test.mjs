@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyWeatherTrendToAirEstimate,
+  applyWaxConditionsToTemperature,
   calculateRecentWeatherTrend,
   getWaxRecommendationSets,
   getWaxRecommendations,
@@ -41,6 +42,32 @@ test("uses recent weather only for air estimates and limits its influence", () =
   assert.ok(Number.isNaN(applyWeatherTrendToAirEstimate(Number.NaN, trend)));
 });
 
+test("adjusts recommendations only from wax-relevant structured conditions", () => {
+  assert.equal(
+    applyWaxConditionsToTemperature(-4, {
+      snowType: "Nasser Schnee",
+      precipitation: "Regen",
+      trackCondition: "Schmutzige Strecke",
+    }),
+    -1,
+  );
+  assert.equal(
+    applyWaxConditionsToTemperature(-4, {
+      snowType: "Eisig",
+      trackCondition: "Hart oder vereiste Strecke",
+    }),
+    -5,
+  );
+  assert.equal(
+    applyWaxConditionsToTemperature(-4, {
+      snowType: "",
+      precipitation: "",
+      trackCondition: "",
+    }),
+    -4,
+  );
+});
+
 test("parses temperature intervals independently of their written order", () => {
   assert.deepEqual(parseWaxTemperatureRange("-14°C bis -32°C"), {
     min: -32,
@@ -62,12 +89,7 @@ test("ignores catalog entries without a numeric interval", () => {
 });
 
 test("returns only glide waxes whose catalog interval covers the temperature", () => {
-  const recommendations = getWaxRecommendations(
-    -6,
-    3,
-    ["glide"],
-    null,
-  );
+  const recommendations = getWaxRecommendations(-6, 3, ["glide"], null);
 
   assert.ok(recommendations.length > 0);
   assert.ok(recommendations.length <= 3);
@@ -79,10 +101,7 @@ test("returns only glide waxes whose catalog interval covers the temperature", (
     }),
   );
   assert.deepEqual(getWaxRecommendations(-50, 3, ["glide"], null), []);
-  assert.deepEqual(
-    getWaxRecommendations(Number.NaN, 3, ["glide"], null),
-    [],
-  );
+  assert.deepEqual(getWaxRecommendations(Number.NaN, 3, ["glide"], null), []);
 });
 
 test("ranks waxes by how centrally the temperature sits in their range", () => {
@@ -113,10 +132,7 @@ test("ranks waxes by how centrally the temperature sits in their range", () => {
 test("falls back to the nearest owned wax only for uncertain estimates", () => {
   const ownedWaxIds = ["swix-ps6", "swix-ps8"];
 
-  assert.deepEqual(
-    getWaxRecommendations(-13, 2, ["glide"], ownedWaxIds),
-    [],
-  );
+  assert.deepEqual(getWaxRecommendations(-13, 2, ["glide"], ownedWaxIds), []);
   assert.deepEqual(
     getWaxRecommendations(-13, 2, ["glide"], ownedWaxIds, true).map(
       (wax) => wax.id,
@@ -133,18 +149,8 @@ test("falls back to the nearest owned wax only for uncertain estimates", () => {
 });
 
 test("supports the selectable glide and grip catalog categories", () => {
-  const glide = getWaxRecommendations(
-    -5,
-    6,
-    ["glide", "liquid"],
-    null,
-  );
-  const grip = getWaxRecommendations(
-    -5,
-    6,
-    ["grip", "klister"],
-    null,
-  );
+  const glide = getWaxRecommendations(-5, 6, ["glide", "liquid"], null);
+  const grip = getWaxRecommendations(-5, 6, ["grip", "klister"], null);
 
   assert.ok(glide.length > 0);
   assert.ok(glide.every((wax) => ["glide", "liquid"].includes(wax.category)));
@@ -159,12 +165,7 @@ test("creates four glide cards for skating", () => {
   });
 
   test("groups equivalent PS, HS and TS wax numbers", () => {
-    const recommendations = getWaxRecommendations(
-      2.5,
-      30,
-      ["glide"],
-      null,
-    );
+    const recommendations = getWaxRecommendations(2.5, 30, ["glide"], null);
     const groups = groupEquivalentWaxRecommendations(recommendations);
     const redGroup = groups.find((group) =>
       group.variants.some((wax) => wax.name === "PS8 Red"),
