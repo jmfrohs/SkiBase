@@ -42,6 +42,7 @@ import {
 import { getStoredSkis } from "./data/ski-storage.js";
 import { getSkiRecommendations } from "./data/ski-recommendations.js";
 import { escapeHtml } from "./utils/dom.js";
+import { getCachedSubscription, getSubscription } from "./data/subscription.js";
 
 const DEFAULT_MAP_CENTER = [50.5, 10.5];
 const RAIN_WEATHER_CODES = new Set([
@@ -667,6 +668,7 @@ function renderSkiRecommendation(recommendation, { isSelected = false } = {}) {
 }
 
 function renderRecommendations() {
+  const subscription = getCachedSubscription();
   const selectedTime = getSelectedWeatherTime();
   const selectedWeather = getSelectedHourlyWeather(selectedTime);
   const snowTemperatureInput = $("entrySnowTemp");
@@ -735,14 +737,37 @@ function renderRecommendations() {
       classic: isClassic,
       preferredGripCategory: prefersKlister() ? "klister" : "grip",
       allowNearest: usesAirEstimate,
-      limit: 24,
+      limit: subscription.entitlements.maxWaxRecommendations,
     });
 
   if (
     !glideRecommendations.length ||
     (isClassic && !gripRecommendations.length)
   ) {
-    recommendationList.innerHTML = `${forecastContext}<p class="text-xs text-amber-200/80">${escapeHtml(t("waxSuggestions.noMatchingWax", { temperature, kind: getRecommendationKindLabel(isClassic) }))}</p>`;
+    recommendationList.innerHTML = `
+      ${forecastContext}
+      <section class="rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 space-y-3">
+        <div class="flex items-start gap-3">
+          <span class="material-symbols-outlined shrink-0 text-amber-200">inventory_2</span>
+          <div>
+            <h2 class="text-sm font-bold text-off-white">${escapeHtml(t("waxSuggestions.noMatchingTitle"))}</h2>
+            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(t("waxSuggestions.noMatchingWax", { temperature, kind: getRecommendationKindLabel(isClassic) }))}</p>
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed text-off-white/55">${escapeHtml(t("waxSuggestions.noMatchingHint"))}</p>
+        <div class="grid grid-cols-1 gap-2">
+          <a href="wax-library.html" class="flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20">
+            <span class="material-symbols-outlined text-[19px]">inventory_2</span>
+            <span>${escapeHtml(t("waxSuggestions.openWaxLibrary"))}</span>
+          </a>
+          <button id="reviewConditionsBtn" type="button" class="rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-bold text-off-white/75">
+            ${escapeHtml(t("waxSuggestions.reviewConditions"))}
+          </button>
+        </div>
+      </section>`;
+    $("reviewConditionsBtn")?.addEventListener("click", () => {
+      $("toggleDetailsBtn")?.click();
+    });
     return;
   }
 
@@ -798,7 +823,13 @@ function renderRecommendations() {
           ${renderTemperatureChart(waxes, temperature)}
         </div>`,
       )
-      .join("");
+      .join("") +
+    (subscription.plan === "pro"
+      ? ""
+      : `<a href="profile.html" class="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4">
+          <span class="material-symbols-outlined text-amber-300">workspace_premium</span>
+          <span class="text-xs leading-relaxed text-off-white/60">${escapeHtml(t("subscription.suggestionLimited"))}</span>
+        </a>`);
 }
 
 async function resolveLocationName(latitude, longitude, fallbackLabel) {
@@ -1084,7 +1115,7 @@ function initListeners() {
   }
 }
 
-function initWaxSuggestionsPage() {
+async function initWaxSuggestionsPage() {
   initI18n();
   refreshSkiOptions();
   setSnowTypeOptions($("snowSelect"));
@@ -1100,6 +1131,7 @@ function initWaxSuggestionsPage() {
   );
   initializeMap();
   initListeners();
+  await getSubscription();
   renderRecommendations();
   window.addEventListener("skibase:languagechange", () => {
     refreshSkiOptions();

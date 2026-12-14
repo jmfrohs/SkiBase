@@ -24,120 +24,325 @@ SOFTWARE.
 
 <!doctype html>
 <html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <meta
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <title data-i18n="about.pageTitle">SkiBase - Über &amp; Rechtliches</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#12161a" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
 
-<head>
-  <meta charset="utf-8" />
-  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    name="viewport" />
-  <title data-i18n="about.pageTitle">SkiBase - Über &amp; Rechtliches</title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#12161a" />
-  <link rel="stylesheet" href="css/tailwind.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
-    rel="stylesheet" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css" />
-  <script src="js/theme.js"></script>
-  <style>
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
 
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
 
-    .material-symbols-outlined {
-      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-    }
+      .material-symbols-outlined.fill-1 {
+        font-variation-settings:
+          "FILL" 1,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
+    </style>
+  </head>
 
-    .material-symbols-outlined.fill-1 {
-      font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
-    }
-  </style>
-</head>
-
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
-  <div id="app-container"
-    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
-    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
-      <header class="px-6 pt-2 pb-4 shrink-0">
-        <div class="flex items-center gap-4 min-w-0">
-          <a href="menu.html"
-            class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
-            data-i18n-title="common.back" data-i18n-aria-label="common.back" aria-label="Zurück">
-            <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
-          </a>
-          <h1 class="text-2xl font-bold tracking-tight text-off-white" data-i18n="about.title">
-            Über &amp; Rechtliches
-          </h1>
-        </div>
-      </header>
-
-      <main class="flex-1 overflow-y-auto px-6 py-2 pb-6 no-scrollbar space-y-6">
-        <section class="flex flex-col items-center text-center pt-6 pb-2">
-          <img src="assets/logo.jpg" alt="SkiBase" class="w-20 h-20 rounded-3xl object-cover shadow-xl" />
-          <h2 class="mt-4 text-2xl font-bold tracking-tight text-off-white">SkiBase</h2>
-          <p class="mt-1 text-sm text-off-white/60">Version 0.1.0</p>
-        </section>
-
-        <section class="space-y-2">
-          <h2 class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
-            data-i18n="about.developers">Entwickler</h2>
-          <div class="bg-card-dark rounded-2xl border border-subtle p-4 text-sm text-off-white">
-            Julius Frohs &amp; Lorenz Bader
+  <body
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+        <header class="px-6 pt-2 pb-4 shrink-0">
+          <div class="flex items-center gap-4 min-w-0">
+            <a
+              href="menu.html"
+              class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+              data-i18n-title="common.back"
+              data-i18n-aria-label="common.back"
+              aria-label="Zurück"
+            >
+              <span class="material-symbols-outlined text-[26px]"
+                >arrow_back_ios_new</span
+              >
+            </a>
+            <h1
+              class="text-2xl font-bold tracking-tight text-off-white"
+              data-i18n="about.title"
+            >
+              Über &amp; Rechtliches
+            </h1>
           </div>
-        </section>
+        </header>
 
-        <section class="space-y-2">
-          <h2 class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
-            data-i18n="about.privacy">Datenschutzerklärung</h2>
-          <div class="bg-card-dark rounded-2xl border border-subtle p-4 text-sm text-off-white/70"
-            data-i18n="about.privacyPlaceholder">
-            Die Datenschutzerklärung wird hier später ergänzt.
-          </div>
-        </section>
+        <main
+          class="flex-1 overflow-y-auto px-6 py-2 pb-6 no-scrollbar space-y-6"
+        >
+          <section class="flex flex-col items-center text-center pt-6 pb-2">
+            <img
+              src="assets/logo.jpg"
+              alt="SkiBase"
+              class="w-20 h-20 rounded-3xl object-cover shadow-xl"
+            />
+            <h2 class="mt-4 text-2xl font-bold tracking-tight text-off-white">
+              SkiBase
+            </h2>
+            <p class="mt-1 text-sm text-off-white/60">Version 1.0</p>
+          </section>
 
-        <section class="space-y-2">
-          <h2 class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
-            data-i18n="about.acknowledgements">Danksagung</h2>
-          <div class="bg-card-dark rounded-2xl border border-subtle p-4 text-sm text-off-white/70"
-            data-i18n="about.acknowledgementsPlaceholder">
-            Die Danksagung wird hier später ergänzt.
-          </div>
-        </section>
-      </main>
+          <section class="space-y-2">
+            <h2
+              class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
+              data-i18n="about.developers"
+            >
+              Entwickler
+            </h2>
+            <div
+              class="bg-card-dark rounded-2xl border border-subtle p-4 text-sm leading-relaxed text-off-white"
+            >
+              Julius Frohs (<a
+                href="mailto:jmfrohs@gmail.com"
+                class="text-light-blue-info underline decoration-light-blue-info/40 underline-offset-2 hover:text-light-blue-info/80"
+                >jmfrohs@gmail.com</a
+              >)<br />
+              Lorenz Bader
+            </div>
+          </section>
+
+          <section class="space-y-2">
+            <h2
+              class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
+              data-i18n="about.privacy"
+            >
+              Datenschutzerklärung
+            </h2>
+            <div
+              class="bg-card-dark rounded-2xl border border-subtle p-4 text-sm leading-relaxed text-off-white/70 space-y-4 [&_h3]:font-semibold [&_h3]:text-off-white"
+              data-i18n="[html]about.privacyText"
+            >
+              <p>Stand: 14. Dezember 2026</p>
+              <h3>1. Verantwortliche Stelle</h3>
+              <p>
+                Verantwortlich für die Verarbeitung personenbezogener Daten ist
+                der jeweilige Betreiber der SkiBase-Instanz. Bei der
+                bereitgestellten Projektversion sind dies die Entwickler Julius
+                Frohs und Lorenz Bader. Betreibst du eine eigene Instanz, bist
+                du für deren technische Verarbeitung selbst verantwortlich.
+              </p>
+
+              <h3>2. Lokal im Browser gespeicherte Daten</h3>
+              <p>
+                Ski- und Logbuchdaten werden grundsätzlich im lokalen Speicher
+                deines Browsers verarbeitet. Dazu können Skimodelle,
+                Seriennummern, Athletennamen, Wachseinträge, Trainingsdaten,
+                Orte, Bedingungen, Bewertungen und benutzerdefinierte
+                Einstellungen gehören. Diese Daten werden nicht automatisch auf
+                den SkiBase-Server übertragen oder mit einem Konto
+                synchronisiert.
+              </p>
+              <p>
+                Außerdem speichert SkiBase deine Auswahl für Sprache,
+                Darstellung, Layout, Farben, persönliche Wachsbestände und
+                Ski-Konfigurationen lokal. Die Daten bleiben bis zur Löschung
+                über die App, den Browser-Cache bzw. die Website-Daten des
+                Browsers erhalten.
+              </p>
+
+              <h3>3. Optionales Benutzerkonto</h3>
+              <p>
+                Wenn du ein Konto erstellst oder dich anmeldest, werden
+                E-Mail-Adresse, Vorname, Nachname und gegebenenfalls ein
+                Profilbild gespeichert. Passwörter werden nur als gesalzener
+                Hash gespeichert. Bei einer Passkey-Anmeldung werden die
+                erforderlichen öffentlichen Anmeldedaten und bei der Anmeldung
+                über Google oder Apple die jeweilige Anbieterkennung
+                gespeichert.
+              </p>
+              <p>
+                Für den 14-tägigen Testzeitraum und den gewählten Tarif
+                speichert SkiBase am Konto Plan, Trial-Startdatum und die
+                Entscheidung für Free. Ohne Konto wird nur das lokale
+                Trial-Startdatum im Browser gespeichert. SkiBase erhebt derzeit
+                keine Zahlungsdaten.
+              </p>
+              <p>
+                Wenn du einen Pro-Geschenkcode einlöst, speichern wir den
+                Einlösungszeitpunkt und eine interne Kennung des verwendeten
+                Codes am Konto. Der eingegebene Klartext-Code wird nicht
+                gespeichert.
+              </p>
+              <p>
+                Zur Anmeldung setzt SkiBase notwendige Session-Cookies.
+                Sitzungen sind standardmäßig acht Stunden und mit „angemeldet
+                bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für
+                höchstens zehn Minuten dazu, die Anmeldung über Google oder
+                Apple abzusichern. Kontodaten können im Profil geändert und das
+                Konto dort gelöscht werden.
+              </p>
+
+              <h3>4. Technische Daten und Sicherheit</h3>
+              <p>
+                Beim Aufruf der Anwendung verarbeitet der Server technisch
+                erforderliche Verbindungsdaten, insbesondere IP-Adresse,
+                Zeitpunkt, angeforderte Seite bzw. API-Pfad und HTTP-Methode.
+                Diese Daten dienen dem sicheren Betrieb, der Fehleranalyse und
+                dem Schutz vor missbräuchlichen Anmeldeversuchen. Kontodaten und
+                Sitzungshashes werden in einer verschlüsselten Serverdatei
+                gespeichert.
+              </p>
+
+              <h3>5. Standort, Wetter und externe Dienste</h3>
+              <p>
+                Die Standortfreigabe wird nur für die aktuelle Position auf der
+                Seite „Wachsvorschläge“ angefordert. Ohne Zustimmung kannst du
+                einen Ort manuell suchen. Koordinaten bzw. Suchbegriffe werden
+                zur Bereitstellung der Funktion an Open-Meteo und an die
+                OpenStreetMap-Dienste Nominatim und Kartenkacheln übermittelt.
+                Der Anbieter verarbeitet dabei unter anderem deine IP-Adresse
+                und erhält technische Verbindungsdaten.
+              </p>
+              <p>
+                Schriften werden von Google Fonts geladen. Beim Aufruf kann
+                Google dabei technische Daten wie deine IP-Adresse erhalten.
+                Wenn du die Anmeldung über Google oder Apple auswählst, tauscht
+                SkiBase mit dem jeweiligen Anbieter nur die für diese Anmeldung
+                erforderlichen Daten aus. Dabei gelten zusätzlich die
+                Datenschutzbestimmungen dieser Anbieter.
+              </p>
+
+              <h3>6. Rechtsgrundlagen</h3>
+              <p>
+                Die Verarbeitung dient der Bereitstellung der Anwendung und
+                vertraglich angefragter Funktionen (Art. 6 Abs. 1 lit. b DSGVO),
+                dem berechtigten Interesse an einem sicheren und stabilen
+                Betrieb (Art. 6 Abs. 1 lit. f DSGVO) oder erfolgt auf Grundlage
+                deiner Einwilligung, etwa bei Standortzugriff und externen
+                Anmeldeanbietern (Art. 6 Abs. 1 lit. a DSGVO).
+              </p>
+
+              <h3>7. Speicherung und Löschung</h3>
+              <p>
+                Lokale Browserdaten bleiben auf deinem Gerät, bis du sie
+                entfernst. Kontodaten werden bis zur Löschung des Kontos
+                gespeichert; abgelaufene Sitzungen werden bei ihrer Prüfung
+                entfernt. Technische Protokolle werden nur so lange gespeichert,
+                wie sie für Betriebssicherheit und Fehleranalyse erforderlich
+                sind. Gesetzliche Aufbewahrungspflichten bleiben unberührt.
+              </p>
+
+              <h3>8. Deine Rechte und Kontakt</h3>
+              <p>
+                Du hast im gesetzlichen Rahmen das Recht auf Auskunft,
+                Berichtigung, Löschung, Einschränkung der Verarbeitung,
+                Datenübertragbarkeit und Widerspruch. Eine Einwilligung kannst
+                du mit Wirkung für die Zukunft widerrufen. Wende dich dazu an
+                den Betreiber der von dir verwendeten SkiBase-Instanz. Du kannst
+                dich außerdem bei einer zuständigen Datenschutzaufsichtsbehörde
+                beschweren.
+              </p>
+              <p>
+                SkiBase verwendet weder Analyse- noch Werbe-Cookies. Diese
+                Datenschutzerklärung wird bei Änderungen an Funktionen oder
+                Datenverarbeitung angepasst.
+              </p>
+            </div>
+          </section>
+
+          <section class="space-y-2">
+            <h2
+              class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70"
+              data-i18n="about.acknowledgements"
+            >
+              Danksagung
+            </h2>
+            <div
+              class="bg-card-dark rounded-2xl border border-subtle p-4 text-sm text-off-white/70"
+              data-i18n="about.acknowledgementsText"
+            >
+              Vielen Dank an alle, die uns Athleten unterstützen und die
+              Entwicklung von SkiBase ermöglicht haben.
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <nav
+        class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20"
+      >
+        <a
+          href="index.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]"
+            >downhill_skiing</span
+          >
+          <span class="text-[10px] font-semibold" data-i18n="nav.overview"
+            >Ski-Übersicht</span
+          >
+        </a>
+        <a
+          href="logbook.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]">menu_book</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.logbook"
+            >Logbuch</span
+          >
+        </a>
+        <a
+          href="wax-suggestions.html"
+          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]">iron</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions"
+            >Wachs</span
+          >
+        </a>
+        <a
+          href="menu.html"
+          class="flex flex-col items-center gap-1 text-primary"
+        >
+          <span class="material-symbols-outlined text-[22px] fill-1"
+            >more_horiz</span
+          >
+          <span class="text-[10px] font-semibold" data-i18n="menu.title"
+            >Menü</span
+          >
+        </a>
+      </nav>
     </div>
-
-    <nav
-      class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
-      <a href="index.html"
-        class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
-        <span class="material-symbols-outlined text-[22px]">downhill_skiing</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span>
-      </a>
-      <a href="logbook.html"
-        class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
-        <span class="material-symbols-outlined text-[22px]">menu_book</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.logbook">Logbuch</span>
-      </a>
-      <a href="wax-suggestions.html"
-        class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
-        <span class="material-symbols-outlined text-[22px]">iron</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachs</span>
-      </a>
-      <a href="menu.html" class="flex flex-col items-center gap-1 text-primary">
-        <span class="material-symbols-outlined text-[22px] fill-1">more_horiz</span>
-        <span class="text-[10px] font-semibold" data-i18n="menu.title">Menü</span>
-      </a>
-    </nav>
-  </div>
-  <script type="module" src="js/lang/lang.js"></script>
-</body>
-
+    <script type="module" src="js/lang/lang.js"></script>
+  </body>
 </html>

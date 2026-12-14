@@ -50,6 +50,14 @@ const avatarStatus = document.getElementById("avatarStatus");
 let currentUser = null;
 let statusTimeout;
 let pendingAvatar = "";
+const subscriptionStatus = document.getElementById("subscriptionStatus");
+const subscriptionHint = document.getElementById("subscriptionHint");
+const subscriptionUsage = document.getElementById("subscriptionUsage");
+const subscriptionAction = document.getElementById("subscriptionAction");
+const giftCodePanel = document.getElementById("giftCodePanel");
+const giftCodeInput = document.getElementById("giftCodeInput");
+const redeemGiftCode = document.getElementById("redeemGiftCode");
+const giftCodeStatus = document.getElementById("giftCodeStatus");
 
 async function api(path, options = {}) {
   const response = await fetch(`/api/auth${path}`, {
@@ -82,10 +90,12 @@ function currentPasswordFor(action) {
 function showStatus(message, isError = false) {
   window.clearTimeout(statusTimeout);
   status.textContent = message;
+  status.hidden = false;
   status.classList.toggle("text-red-300", isError);
   status.classList.toggle("text-emerald-400", !isError);
   statusTimeout = window.setTimeout(() => {
     status.textContent = "";
+    status.hidden = true;
   }, 4500);
 }
 
@@ -107,6 +117,35 @@ function fillForm(profile) {
   passkeyButton.textContent = profile.hasPasskey
     ? "Weiteren Passkey einrichten"
     : "Face ID / Passkey einrichten";
+  renderSubscription(profile.subscription);
+}
+
+function renderSubscription(subscription) {
+  if (!subscription) return;
+  const plan = subscription.plan || "free";
+  subscriptionStatus.textContent = t(
+    `profile.plan${plan[0].toUpperCase()}${plan.slice(1)}`,
+  );
+  subscriptionHint.textContent =
+    plan === "trial"
+      ? t("profile.planTrialHint", {
+          days: subscription.trialDaysRemaining ?? 14,
+        })
+      : plan === "pro"
+        ? t("profile.planProHint")
+        : t("profile.planFreeHint");
+  subscriptionUsage.textContent =
+    plan === "pro" ? t("profile.planProUsage") : t("profile.planLimitedUsage");
+  subscriptionAction.textContent =
+    plan === "trial" ? t("profile.chooseFree") : t("profile.subscriptionSoon");
+  subscriptionAction.disabled = plan !== "trial";
+  subscriptionAction.classList.toggle("opacity-50", plan !== "trial");
+  subscriptionAction.classList.toggle("cursor-not-allowed", plan !== "trial");
+  giftCodePanel.classList.toggle("hidden", plan === "pro");
+  if (plan === "pro") {
+    giftCodeInput.value = "";
+    giftCodeStatus.textContent = "";
+  }
 }
 
 function setAvatarBusy(busy) {
@@ -331,10 +370,58 @@ passkeyButton.addEventListener("click", async () => {
   }
 });
 
+subscriptionAction.addEventListener("click", async () => {
+  if (currentUser?.subscription?.plan !== "trial") return;
+  if (!window.confirm(t("profile.chooseFreeConfirm"))) return;
+  subscriptionAction.disabled = true;
+  try {
+    const { user } = await api("/subscription/free", {
+      method: "POST",
+      body: "{}",
+    });
+    currentUser = user;
+    renderSubscription(user.subscription);
+    showStatus(t("profile.planFreeSelected"));
+  } catch (error) {
+    showStatus(error.message || t("profile.saveError"), true);
+  } finally {
+    renderSubscription(currentUser?.subscription);
+  }
+});
+
+redeemGiftCode.addEventListener("click", async () => {
+  const code = giftCodeInput.value.trim();
+  if (!code) {
+    giftCodeStatus.textContent = t("profile.giftCodeRequired");
+    giftCodeStatus.className = "min-h-4 text-xs leading-relaxed text-red-300";
+    giftCodeInput.focus();
+    return;
+  }
+
+  redeemGiftCode.disabled = true;
+  giftCodeInput.disabled = true;
+  giftCodeStatus.textContent = "";
+  try {
+    const { user } = await api("/subscription/redeem", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+    currentUser = user;
+    renderSubscription(user.subscription);
+    showStatus(t("profile.giftCodeSuccess"));
+  } catch (error) {
+    giftCodeStatus.textContent = error.message;
+    giftCodeStatus.className = "min-h-4 text-xs leading-relaxed text-red-300";
+  } finally {
+    redeemGiftCode.disabled = false;
+    giftCodeInput.disabled = false;
+  }
+});
+
 document.getElementById("logoutProfile").addEventListener("click", async () => {
   try {
     await api("/logout", { method: "POST", body: "{}" });
-    window.location.assign("login.html");
+    window.location.assign("index.html");
   } catch (error) {
     showStatus(error.message, true);
   }
@@ -368,7 +455,7 @@ document.getElementById("deleteProfile").addEventListener("click", async () => {
       method: "DELETE",
       body: JSON.stringify({ currentPassword }),
     });
-    window.location.assign("login.html");
+    window.location.assign("index.html");
   } catch (error) {
     showStatus(error.message || t("profile.deleteError"), true);
   }
@@ -377,6 +464,7 @@ document.getElementById("deleteProfile").addEventListener("click", async () => {
 window.addEventListener("skibase:languagechange", () => {
   if (!firstName.value.trim() && !lastName.value.trim()) updatePreview();
   resetPasswordVisibility();
+  renderSubscription(currentUser?.subscription);
 });
 
 async function initialize() {

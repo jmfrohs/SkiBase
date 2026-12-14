@@ -66,6 +66,10 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: false }));
 
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "src", "index.html"));
+});
+
 // Connection logger
 const connectedIps = new Map();
 

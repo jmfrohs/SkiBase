@@ -250,6 +250,7 @@ SOFTWARE.
               class="min-h-5 text-center text-xs font-medium text-emerald-400"
               role="status"
               aria-live="polite"
+              hidden
             ></p>
           </form>
 
@@ -294,17 +295,18 @@ SOFTWARE.
                   Abonnement
                 </h2>
                 <p
+                  id="subscriptionStatus"
                   class="text-base font-semibold text-off-white"
                   data-i18n="profile.subscriptionStatus"
                 >
                   Bald verfügbar
                 </p>
                 <p
+                  id="subscriptionHint"
                   class="text-sm leading-relaxed text-off-white/50"
                   data-i18n="profile.subscriptionHint"
                 >
-                  Hier kannst du später deinen Plan und die Zahlungsdetails
-                  verwalten.
+                  Dein aktueller Plan und die enthaltenen Limits.
                 </p>
               </div>
               <span
@@ -316,14 +318,58 @@ SOFTWARE.
               </span>
             </div>
             <div class="px-5 pb-5">
+              <div
+                id="subscriptionUsage"
+                class="mb-4 rounded-2xl border border-subtle bg-off-white/[0.035] p-3 text-xs leading-relaxed text-off-white/60"
+              >
+                Bis zu 3 Ski · 3 Logbucheinträge pro Tag · 3 Wachseinträge pro
+                Tag · 1 Wachsvorschlag
+              </div>
               <button
+                id="subscriptionAction"
                 type="button"
-                disabled
-                class="w-full rounded-2xl border border-subtle bg-off-white/5 px-4 py-3 text-sm font-semibold text-off-white/35 cursor-not-allowed"
+                class="w-full rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3 text-sm font-semibold text-light-blue-info hover:bg-primary/15 transition-colors"
                 data-i18n="profile.subscriptionSoon"
               >
-                Abos werden später aktiviert
+                Pro-Abonnement folgt
               </button>
+              <div id="giftCodePanel" class="mt-4 space-y-2">
+                <label
+                  for="giftCodeInput"
+                  class="block text-xs font-semibold text-off-white/70"
+                  data-i18n="profile.giftCodeLabel"
+                >
+                  Pro-Code einlösen
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    id="giftCodeInput"
+                    type="text"
+                    inputmode="text"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    maxlength="64"
+                    placeholder="SKB-XXXX-XXXX-XXXX"
+                    class="min-w-0 flex-1 rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm uppercase text-off-white placeholder:text-off-white/25 focus:border-primary focus:ring-primary"
+                    data-i18n-placeholder="profile.giftCodePlaceholder"
+                  />
+                  <button
+                    id="redeemGiftCode"
+                    type="button"
+                    class="shrink-0 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-blue-500 active:scale-[0.99] transition-all"
+                    data-i18n="profile.redeemGiftCode"
+                  >
+                    Einlösen
+                  </button>
+                </div>
+                <p
+                  id="giftCodeStatus"
+                  class="min-h-4 text-xs leading-relaxed text-off-white/45"
+                  role="status"
+                  aria-live="polite"
+                ></p>
+              </div>
             </div>
           </section>
 

@@ -29,10 +29,18 @@ const profileAvatar = document.getElementById("menuProfileAvatar");
 const profileAvatarFallback = document.getElementById(
   "menuProfileAvatarFallback",
 );
+const profileLink = document.getElementById("menuProfileLink");
+const profileHint = document.getElementById("menuProfileHint");
 
 async function loadProfileName() {
   try {
     const response = await fetch("/api/auth/me");
+    if (response.status === 401) {
+      profileName.textContent = "Lokales Profil";
+      if (profileHint) profileHint.textContent = "Optionales Konto einrichten";
+      if (profileLink) profileLink.href = "login.html";
+      return;
+    }
     if (
       !response.ok ||
       !(response.headers.get("content-type") || "").includes("application/json")
@@ -43,9 +51,14 @@ async function loadProfileName() {
     const { user } = await response.json();
     const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
     profileName.textContent = fullName || user.email || "Profil";
+    if (profileHint) profileHint.textContent = "Konto verwalten";
+    if (profileLink) profileLink.href = "profile.html";
     renderAvatar(profileAvatar, profileAvatarFallback, user.avatar);
   } catch (error) {
-    console.error("Nutzername konnte nicht geladen werden:", error);
+    profileName.textContent = "Lokales Profil";
+    if (profileHint) profileHint.textContent = "Kein Konto erforderlich";
+    if (profileLink) profileLink.href = "login.html";
+    console.warn("Konto nicht angemeldet:", error.message);
   }
 }
 

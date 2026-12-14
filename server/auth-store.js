@@ -90,10 +90,11 @@ function decryptStore(raw, key) {
     decipher.final(),
   ]);
   const data = JSON.parse(plaintext.toString("utf8"));
-  if (Array.isArray(data)) return { users: data, sessions: [] };
+  if (Array.isArray(data)) return { users: data, sessions: [], giftCodes: [] };
   return {
     users: Array.isArray(data.users) ? data.users : [],
     sessions: Array.isArray(data.sessions) ? data.sessions : [],
+    giftCodes: Array.isArray(data.giftCodes) ? data.giftCodes : [],
   };
 }
 
@@ -102,9 +103,10 @@ class AuthStore {
     this.key = loadEncryptionKey();
     const data = fs.existsSync(STORE_PATH)
       ? decryptStore(fs.readFileSync(STORE_PATH, "utf8"), this.key)
-      : { users: [], sessions: [] };
+      : { users: [], sessions: [], giftCodes: [] };
     this.users = data.users;
     this.sessions = data.sessions;
+    this.giftCodes = data.giftCodes;
   }
 
   persist() {
@@ -112,7 +114,14 @@ class AuthStore {
     const temporaryPath = `${STORE_PATH}.${process.pid}.tmp`;
     fs.writeFileSync(
       temporaryPath,
-      encryptStore({ users: this.users, sessions: this.sessions }, this.key),
+      encryptStore(
+        {
+          users: this.users,
+          sessions: this.sessions,
+          giftCodes: this.giftCodes,
+        },
+        this.key,
+      ),
       {
         encoding: "utf8",
         mode: 0o600,
@@ -156,6 +165,91 @@ class AuthStore {
     if (!user) return null;
     Object.assign(user, changes);
     user.updatedAt = new Date().toISOString();
+    this.persist();
+    return user;
+  }
+
+  normalizeGiftCode(code) {
+    return String(code || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+  }
+
+  hashGiftCode(code) {
+    const normalized = this.normalizeGiftCode(code);
+    return normalized
+      ? crypto.createHash("sha256").update(normalized).digest("hex")
+      : "";
+  }
+
+  createGiftCode(note = "", now = Date.now()) {
+    let code = "";
+    let codeHash = "";
+    do {
+      const random = crypto.randomBytes(6).toString("hex").toUpperCase();
+      code = `SKB-${random.slice(0, 4)}-${random.slice(4, 8)}-${random.slice(8)}`;
+      codeHash = this.hashGiftCode(code);
+    } while (this.giftCodes.some((item) => item.codeHash === codeHash));
+
+    const giftCode = {
+      id: crypto.randomUUID(),
+      codeHash,
+      note: String(note || "")
+        .trim()
+        .slice(0, 120),
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
+      redeemedAt: null,
+      redeemedBy: null,
+    };
+    this.giftCodes.push(giftCode);
+    this.persist();
+    return { code, ...giftCode, codeHash: undefined };
+  }
+
+  listGiftCodes() {
+    const now = Date.now();
+    return this.giftCodes
+      .map(({ codeHash, ...giftCode }) => ({
+        ...giftCode,
+        status: giftCode.redeemedAt
+          ? "redeemed"
+          : Date.parse(giftCode.expiresAt) <= now
+            ? "expired"
+            : "active",
+      }))
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  }
+
+  removeGiftCode(id) {
+    const previousLength = this.giftCodes.length;
+    this.giftCodes = this.giftCodes.filter((item) => item.id !== id);
+    if (this.giftCodes.length === previousLength) return false;
+    this.persist();
+    return true;
+  }
+
+  redeemGiftCode(rawCode, userId) {
+    const codeHash = this.hashGiftCode(rawCode);
+    const giftCode = this.giftCodes.find((item) => item.codeHash === codeHash);
+    if (!giftCode) throw new Error("gift-code-invalid");
+    if (giftCode.redeemedAt) throw new Error("gift-code-used");
+    if (Date.parse(giftCode.expiresAt) <= Date.now())
+      throw new Error("gift-code-expired");
+
+    const user = this.findById(userId);
+    if (!user) throw new Error("gift-code-user-missing");
+    giftCode.redeemedAt = new Date().toISOString();
+    giftCode.redeemedBy = userId;
+    user.subscription = {
+      ...(user.subscription || {}),
+      plan: "pro",
+      source: "gift-code",
+      giftedAt: giftCode.redeemedAt,
+      giftCodeId: giftCode.id,
+    };
+    user.updatedAt = giftCode.redeemedAt;
     this.persist();
     return user;
   }

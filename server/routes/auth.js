@@ -42,8 +42,54 @@ const OAUTH_COOKIE_NAME = "skibase_oauth_state";
 const SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
 const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 const RECENT_AUTHENTICATION_MAX_AGE = 5 * 60 * 1000;
+const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 const appOrigin = process.env.APP_ORIGIN || "http://localhost:3001";
 const rpID = process.env.WEBAUTHN_RP_ID || new URL(appOrigin).hostname;
+
+function subscriptionFor(user) {
+  const isPro = user.subscription?.plan === "pro";
+  const storedStart = Date.parse(user.subscription?.trialStartedAt);
+  const trialStartedAt = Number.isFinite(storedStart)
+    ? storedStart
+    : Date.now();
+  const trialEndsAt = trialStartedAt + TRIAL_DURATION_MS;
+  return {
+    plan: isPro
+      ? "pro"
+      : !user.subscription?.freeSelectedAt && Date.now() < trialEndsAt
+        ? "trial"
+        : "free",
+    trialStartedAt: new Date(trialStartedAt).toISOString(),
+    trialEndsAt: new Date(trialEndsAt).toISOString(),
+    trialDaysRemaining:
+      !isPro && !user.subscription?.freeSelectedAt && Date.now() < trialEndsAt
+        ? Math.max(
+            1,
+            Math.ceil((trialEndsAt - Date.now()) / (24 * 60 * 60 * 1000)),
+          )
+        : 0,
+    limits: isPro
+      ? null
+      : {
+          maxSkis: 3,
+          maxLogEntriesPerDay: 3,
+          maxWaxEntriesPerDay: 3,
+          maxWaxRecommendations: 1,
+        },
+  };
+}
+
+function ensureSubscription(user) {
+  if (user.subscription?.trialStartedAt || user.subscription?.plan === "pro") {
+    return user;
+  }
+  return store.update(user.id, {
+    subscription: {
+      plan: "free",
+      trialStartedAt: new Date().toISOString(),
+    },
+  });
+}
 
 function publicUser(user) {
   return {
@@ -56,7 +102,23 @@ function publicUser(user) {
     hasPassword: Boolean(user.passwordHash),
     hasPasskey: Boolean(user.credentials?.length),
     createdAt: user.createdAt,
+    subscription: subscriptionFor(user),
   };
+}
+
+function requireGiftCodeAdmin(req, res, next) {
+  const configured = String(process.env.GIFT_CODE_ADMIN_SECRET || "");
+  const supplied = String(req.get("x-skibase-admin-secret") || "");
+  if (configured.length < 32) {
+    return res.status(503).json({
+      error:
+        "Die Code-Erstellung ist deaktiviert. Setze GIFT_CODE_ADMIN_SECRET mit mindestens 32 Zeichen.",
+    });
+  }
+  if (!safeEqual(configured, supplied)) {
+    return res.status(403).json({ error: "Ungültiger Admin-Zugang." });
+  }
+  next();
 }
 
 function setOAuthState(res, provider, nonce) {
@@ -95,21 +157,23 @@ function consumeOAuthState(req, res, provider) {
 }
 
 function oauthUser(provider, subject, email, firstName = "", lastName = "") {
-  let user = store.findByProvider(provider, subject);
-  if (!user) user = store.findByEmail(email);
+  const providerUser = store.findByProvider(provider, subject);
+  if (providerUser) return providerUser;
 
-  if (user) {
-    const providers = user.providers || [];
-    if (
-      !providers.some(
-        (account) =>
-          account.provider === provider && account.subject === subject,
-      )
-    ) {
-      providers.push({ provider, subject });
-      store.update(user.id, { providers });
+  const emailUser = store.findByEmail(email);
+  if (emailUser) {
+    if (emailUser.providers?.length) {
+      throw new Error(
+        "Dieses Konto ist bereits mit einem anderen Anmeldeanbieter verknüpft.",
+      );
     }
-    return user;
+
+    store.deleteUserSessions(emailUser.id);
+    return store.update(emailUser.id, {
+      passwordHash: null,
+      providers: [{ provider, subject }],
+      credentials: [],
+    });
   }
 
   const now = new Date().toISOString();
@@ -121,6 +185,10 @@ function oauthUser(provider, subject, email, firstName = "", lastName = "") {
     passwordHash: null,
     providers: [{ provider, subject }],
     credentials: [],
+    subscription: {
+      plan: "free",
+      trialStartedAt: now,
+    },
     createdAt: now,
     updatedAt: now,
   });
@@ -243,6 +311,11 @@ function getSession(req) {
   if (!token) return null;
   const session = store.findSession(hashSessionToken(token));
   return session ? { token, ...session } : null;
+}
+
+function getUserFromRequest(req) {
+  const session = getSession(req);
+  return session ? store.findById(session.userId) : null;
 }
 
 function requireUser(req, res, next) {
@@ -412,7 +485,89 @@ router.get("/config", (req, res) => {
 });
 
 router.get("/me", requireUser, (req, res) => {
+  req.authUser = ensureSubscription(req.authUser);
   res.json({ user: publicUser(req.authUser) });
+});
+
+router.post("/subscription/free", requireUser, (req, res) => {
+  if (req.authUser.subscription?.plan === "pro") {
+    return res.status(400).json({
+      error: "Ein dauerhaftes Pro-Geschenk kann nicht herabgestuft werden.",
+    });
+  }
+  const updated = store.update(req.authUser.id, {
+    subscription: {
+      ...(req.authUser.subscription || {}),
+      plan: "free",
+      trialStartedAt:
+        req.authUser.subscription?.trialStartedAt ||
+        new Date(Date.now() - TRIAL_DURATION_MS).toISOString(),
+      freeSelectedAt: new Date().toISOString(),
+    },
+  });
+  res.json({ user: publicUser(updated) });
+});
+
+router.post(
+  "/subscription/gift-codes",
+  checkRateLimit,
+  requireGiftCodeAdmin,
+  (req, res) => {
+    const giftCode = store.createGiftCode(req.body?.note);
+    res.status(201).json({ giftCode });
+  },
+);
+
+router.get(
+  "/subscription/gift-codes",
+  checkRateLimit,
+  requireGiftCodeAdmin,
+  (req, res) => {
+    res.json({ giftCodes: store.listGiftCodes() });
+  },
+);
+
+router.delete(
+  "/subscription/gift-codes/:id",
+  checkRateLimit,
+  requireGiftCodeAdmin,
+  (req, res) => {
+    if (!store.removeGiftCode(req.params.id)) {
+      return res
+        .status(404)
+        .json({ error: "Der Pro-Code wurde nicht gefunden." });
+    }
+    res.status(204).end();
+  },
+);
+
+router.post("/subscription/redeem", requireUser, checkRateLimit, (req, res) => {
+  if (req.authUser.subscription?.plan === "pro") {
+    return res
+      .status(409)
+      .json({ error: "Für dieses Konto ist Pro bereits aktiv." });
+  }
+  const code = String(req.body?.code || "");
+  if (!code || code.length > 64) {
+    return res
+      .status(400)
+      .json({ error: "Bitte gib einen gültigen Code ein." });
+  }
+  try {
+    const updated = store.redeemGiftCode(code, req.authUser.id);
+    res.json({ user: publicUser(updated) });
+  } catch (error) {
+    const messages = {
+      "gift-code-invalid": "Der Pro-Code ist ungültig.",
+      "gift-code-used": "Dieser Pro-Code wurde bereits verwendet.",
+      "gift-code-expired": "Dieser Pro-Code ist abgelaufen.",
+    };
+    res.status(400).json({
+      error:
+        messages[error.message] ||
+        "Der Pro-Code konnte nicht eingelöst werden.",
+    });
+  }
 });
 
 router.post("/register", checkRateLimit, validateProfile, (req, res) => {
@@ -437,6 +592,10 @@ router.post("/register", checkRateLimit, validateProfile, (req, res) => {
     passwordHash: hashPassword(password),
     providers: [],
     credentials: [],
+    subscription: {
+      plan: "free",
+      trialStartedAt: now,
+    },
     createdAt: now,
     updatedAt: now,
   });
@@ -806,3 +965,7 @@ router.post("/webauthn/login/verify", checkRateLimit, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.requireUser = requireUser;
+module.exports.requireSameOrigin = requireSameOrigin;
+module.exports.getUserFromRequest = getUserFromRequest;
+module.exports.oauthUser = oauthUser;

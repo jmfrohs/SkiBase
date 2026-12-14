@@ -664,16 +664,43 @@ export function renderSkis() {
   // If no skis exist at all
   if (skis.length === 0) {
     skiContainer.innerHTML = `
-      <div class="flex flex-col items-center justify-center py-16 px-4 text-center space-y-4">
+      <div class="flex flex-col items-center justify-center py-5 px-1 space-y-5">
         <div class="w-16 h-16 rounded-3xl bg-card-dark border border-subtle flex items-center justify-center text-primary shadow-inner">
           <span class="material-symbols-outlined text-[36px]">downhill_skiing</span>
         </div>
-        <div class="space-y-1.5 max-w-[280px]">
-          <h3 class="text-base font-bold text-off-white" data-i18n="overview.emptyTitle">${escapeHtml(t('overview.emptyTitle'))}</h3>
+        <div class="space-y-1.5 max-w-[300px] text-center">
+          <h3 class="text-xl font-bold text-off-white">${escapeHtml(t('overview.welcomeTitle'))}</h3>
+          <p class="text-sm leading-relaxed text-off-white/60">${escapeHtml(t('overview.welcomeHint'))}</p>
+        </div>
+        <ol class="w-full space-y-2.5 text-left">
+          <li class="flex gap-3 rounded-2xl border border-subtle bg-card-dark p-3.5">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary">1</span>
+            <span>
+              <span class="block text-sm font-bold text-off-white">${escapeHtml(t('overview.setupStepSkiTitle'))}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-off-white/50">${escapeHtml(t('overview.setupStepSkiHint'))}</span>
+            </span>
+          </li>
+          <li class="flex gap-3 rounded-2xl border border-subtle bg-card-dark p-3.5">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary">2</span>
+            <span>
+              <span class="block text-sm font-bold text-off-white">${escapeHtml(t('overview.setupStepWaxTitle'))}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-off-white/50">${escapeHtml(t('overview.setupStepWaxHint'))}</span>
+            </span>
+          </li>
+          <li class="flex gap-3 rounded-2xl border border-subtle bg-card-dark p-3.5">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary">3</span>
+            <span>
+              <span class="block text-sm font-bold text-off-white">${escapeHtml(t('overview.setupStepUseTitle'))}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-off-white/50">${escapeHtml(t('overview.setupStepUseHint'))}</span>
+            </span>
+          </li>
+        </ol>
+        <div class="w-full rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.05] px-4 py-3 text-left">
+          <p class="text-xs leading-relaxed text-emerald-100/75">${escapeHtml(t('overview.localDataHint'))}</p>
         </div>
         <a
           href="new-ski.html"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-primary text-white text-xs font-bold shadow-lg shadow-primary/25 active:scale-95 transition-all hover:bg-primary/90 mt-2"
+          class="inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-primary text-white text-sm font-bold shadow-lg shadow-primary/25 active:scale-95 transition-all hover:bg-primary/90"
         >
           <span class="material-symbols-outlined text-[18px]">add</span>
           <span data-i18n="overview.addFirstSki">${escapeHtml(t('overview.addFirstSki'))}</span>

@@ -22,53 +22,63 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { brandModels } from '../data/ski-models.js';
-import {
-  addSki,
-  getSkiById,
-  updateSkiById,
-} from '../data/ski-storage.js';
+import { brandModels } from "../data/ski-models.js";
+import { addSki, getSkiById, updateSkiById } from "../data/ski-storage.js";
 import {
   getSkiCatalog,
   rememberSkiCatalogEntry,
-} from '../data/custom-ski-catalog.js';
+} from "../data/custom-ski-catalog.js";
 import {
   initColorPicker,
   getSelectedColorInfo,
-} from '../components/color-picker.js';
-import { t } from '../lang/lang.js';
-import { escapeHtml } from '../utils/dom.js';
+} from "../components/color-picker.js";
+import { t } from "../lang/lang.js";
+import { escapeHtml } from "../utils/dom.js";
 import {
   STANDARD_GRINDS,
   addCustomGrind,
   getCustomGrinds,
-} from '../data/ski-configuration-storage.js';
+} from "../data/ski-configuration-storage.js";
+import {
+  canAddSki,
+  getSubscription,
+  showPlanLimit,
+} from "../data/subscription.js";
 
-const ADD_GRIND_VALUE = '__add_custom_grind__';
+const ADD_GRIND_VALUE = "__add_custom_grind__";
 let skiCatalog = [];
 
 function getBrandName(option) {
-  return option?.dataset.brandName || option?.value || '';
+  return option?.dataset.brandName || option?.value || "";
 }
 
 function getModelName(option) {
-  return option?.dataset.modelName || option?.value || '';
+  return option?.dataset.modelName || option?.value || "";
 }
 
 function populateBrandSelect() {
-  const select = document.getElementById('skiBrand');
+  const select = document.getElementById("skiBrand");
   if (!select) return;
 
   const existingBrands = new Set(
-    [...select.options].map((option) => getBrandName(option).toLocaleLowerCase())
+    [...select.options].map((option) =>
+      getBrandName(option).toLocaleLowerCase(),
+    ),
   );
-  const otherOption = [...select.options].find((option) => option.value === 'Sonstige');
+  const otherOption = [...select.options].find(
+    (option) => option.value === "Sonstige",
+  );
   skiCatalog.forEach(({ brand }) => {
     const key = brand.toLocaleLowerCase();
-    if (existingBrands.has(key) && key !== 'sonstige') return;
-    if ([...select.options].some((option) => option.dataset.brandName?.toLocaleLowerCase() === key)) return;
+    if (existingBrands.has(key) && key !== "sonstige") return;
+    if (
+      [...select.options].some(
+        (option) => option.dataset.brandName?.toLocaleLowerCase() === key,
+      )
+    )
+      return;
     const option = new Option(brand, `saved:${encodeURIComponent(brand)}`);
-    option.className = 'bg-card-dark';
+    option.className = "bg-card-dark";
     option.dataset.brandName = brand;
     select.add(option, otherOption || null);
     existingBrands.add(key);
@@ -77,82 +87,86 @@ function populateBrandSelect() {
 
 function buildSkiDetailUrl(skiId, fromPage) {
   const params = new URLSearchParams({ skiId: String(skiId) });
-  if (fromPage === 'wax-status') {
-    params.set('from', 'wax-status');
+  if (fromPage === "wax-status") {
+    params.set("from", "wax-status");
   }
   return `ski-detail.html?${params.toString()}`;
 }
 
 function getEditContext() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('edit') !== '1') {
-    return { ski: null, fromPage: 'overview' };
+  if (params.get("edit") !== "1") {
+    return { ski: null, fromPage: "overview" };
   }
 
   return {
-    ski: getSkiById(params.get('skiId') || params.get('id')),
-    fromPage: params.get('from') === 'wax-status' ? 'wax-status' : 'overview',
+    ski: getSkiById(params.get("skiId") || params.get("id")),
+    fromPage: params.get("from") === "wax-status" ? "wax-status" : "overview",
   };
 }
 
 function populateEditForm(ski) {
   if (!ski) return;
 
-  const brandSelect = document.getElementById('skiBrand');
-  const customBrandInput = document.getElementById('customBrandInput');
-  const typeSelect = document.getElementById('skiType');
-  const modelSelect = document.getElementById('skiModelSelect');
-  const customModelInput = document.getElementById('customModelInput');
+  const brandSelect = document.getElementById("skiBrand");
+  const customBrandInput = document.getElementById("customBrandInput");
+  const typeSelect = document.getElementById("skiType");
+  const modelSelect = document.getElementById("skiModelSelect");
+  const customModelInput = document.getElementById("customModelInput");
 
   const knownBrand = [...(brandSelect?.options || [])].find(
-    (option) => option.value !== 'Sonstige' &&
-      getBrandName(option).toLocaleLowerCase() === String(ski.brand || '').toLocaleLowerCase()
+    (option) =>
+      option.value !== "Sonstige" &&
+      getBrandName(option).toLocaleLowerCase() ===
+        String(ski.brand || "").toLocaleLowerCase(),
   );
 
   if (brandSelect) {
-    brandSelect.value = knownBrand ? knownBrand.value : 'Sonstige';
+    brandSelect.value = knownBrand ? knownBrand.value : "Sonstige";
   }
   if (typeSelect) {
-    typeSelect.value = ski.type || '';
+    typeSelect.value = ski.type || "";
   }
   if (!knownBrand && customBrandInput) {
-    customBrandInput.value = ski.brand || '';
+    customBrandInput.value = ski.brand || "";
   }
 
   updateModelsAndState();
 
-  const knownModel = modelSelect &&
-    [...modelSelect.options].find((option) =>
-      option.value !== 'custom' && getModelName(option) === ski.model
+  const knownModel =
+    modelSelect &&
+    [...modelSelect.options].find(
+      (option) =>
+        option.value !== "custom" && getModelName(option) === ski.model,
     );
   if (knownModel && modelSelect) {
     modelSelect.value = knownModel.value;
     handleModelSelection(knownModel.value);
   } else if (customModelInput) {
     if (modelSelect && !modelSelect.disabled) {
-      modelSelect.value = 'custom';
+      modelSelect.value = "custom";
     }
-    customModelInput.value = ski.model || ski.name || '';
-    handleModelSelection('custom');
+    customModelInput.value = ski.model || ski.name || "";
+    handleModelSelection("custom");
   }
 
   const values = {
-    skiYear: ski.year ?? '',
-    skiLength: ski.length ?? '',
-    skiStiffness: ski.stiffness || '',
-    skiTendency: ski.tendency || '',
-    skiBaseNumber: ski.baseNumber || '',
-    skiConstruction: ski.construction || '',
-    skiSerial: ski.serial || '',
-    skiGrind: ski.grind || '',
-    skiAthleteName: ski.athleteName || '',
-    skiNotes: ski.notes || '',
+    skiYear: ski.year ?? "",
+    skiLength: ski.length ?? "",
+    skiStiffness: ski.stiffness || "",
+    skiTendency: ski.tendency || "",
+    skiBaseNumber: ski.baseNumber || "",
+    skiConstruction: ski.construction || "",
+    skiSerial: ski.serial || "",
+    skiGrind: ski.grind || "",
+    skiAthleteName: ski.athleteName || "",
+    skiNotes: ski.notes || "",
   };
   Object.entries(values).forEach(([id, value]) => {
     const field = document.getElementById(id);
     if (!field) return;
     if (
-      id === 'skiGrind' &&
+      id === "skiGrind" &&
       value &&
       ![...field.options].some((option) => option.value === value)
     ) {
@@ -166,22 +180,22 @@ function initEditMode(ski, fromPage) {
   if (!ski) return;
 
   const detailUrl = buildSkiDetailUrl(ski.id, fromPage);
-  const backLink = document.getElementById('newSkiBackLink');
-  const heading = document.getElementById('newSkiPageHeading');
-  const submitLabel = document.getElementById('newSkiSubmitLabel');
-  const documentTitle = document.getElementById('newSkiDocumentTitle');
-  if (backLink) backLink.setAttribute('href', detailUrl);
+  const backLink = document.getElementById("newSkiBackLink");
+  const heading = document.getElementById("newSkiPageHeading");
+  const submitLabel = document.getElementById("newSkiSubmitLabel");
+  const documentTitle = document.getElementById("newSkiDocumentTitle");
+  if (backLink) backLink.setAttribute("href", detailUrl);
   if (heading) {
-    heading.setAttribute('data-i18n', 'newSki.editTitle');
-    heading.textContent = t('newSki.editTitle');
+    heading.setAttribute("data-i18n", "newSki.editTitle");
+    heading.textContent = t("newSki.editTitle");
   }
   if (submitLabel) {
-    submitLabel.setAttribute('data-i18n', 'newSki.saveChanges');
-    submitLabel.textContent = t('newSki.saveChanges');
+    submitLabel.setAttribute("data-i18n", "newSki.saveChanges");
+    submitLabel.textContent = t("newSki.saveChanges");
   }
   if (documentTitle) {
-    documentTitle.setAttribute('data-i18n', 'newSki.editPageTitle');
-    documentTitle.textContent = t('newSki.editPageTitle');
+    documentTitle.setAttribute("data-i18n", "newSki.editPageTitle");
+    documentTitle.textContent = t("newSki.editPageTitle");
   }
 }
 
@@ -190,27 +204,27 @@ function initEditMode(ski, fromPage) {
  * @param {string} selectedModel
  */
 function handleModelSelection(selectedModel) {
-  const customModelContainer = document.getElementById('customModelContainer');
-  const customModelInput = document.getElementById('customModelInput');
+  const customModelContainer = document.getElementById("customModelContainer");
+  const customModelInput = document.getElementById("customModelInput");
 
-  if (selectedModel === 'custom') {
-    if (customModelContainer) customModelContainer.classList.remove('hidden');
+  if (selectedModel === "custom") {
+    if (customModelContainer) customModelContainer.classList.remove("hidden");
     if (customModelInput) {
       customModelInput.required = true;
       customModelInput.focus();
     }
   } else {
-    if (customModelContainer) customModelContainer.classList.add('hidden');
+    if (customModelContainer) customModelContainer.classList.add("hidden");
     if (customModelInput) customModelInput.required = false;
   }
 }
 
 function populateGrindSelect(preserveSelection = true) {
-  const select = document.getElementById('skiGrind');
+  const select = document.getElementById("skiGrind");
   if (!select) return;
 
-  const previousValue = preserveSelection ? select.value : '';
-  let html = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t('newSki.grindPlaceholder'))}</option>`;
+  const previousValue = preserveSelection ? select.value : "";
+  let html = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t("newSki.grindPlaceholder"))}</option>`;
 
   STANDARD_GRINDS.forEach((grind) => {
     html += `<option value="${escapeHtml(grind.value)}" class="bg-card-dark">${escapeHtml(t(grind.i18nKey))}</option>`;
@@ -219,22 +233,22 @@ function populateGrindSelect(preserveSelection = true) {
   try {
     const customGrinds = getCustomGrinds();
     if (customGrinds.length) {
-      html += `<optgroup label="${escapeHtml(t('skiConfiguration.customEntries'))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+      html += `<optgroup label="${escapeHtml(t("skiConfiguration.customEntries"))}" class="bg-card-dark font-semibold text-light-blue-info">`;
       customGrinds.forEach((grind) => {
         const range =
           Number.isFinite(grind.minTemperature) &&
           Number.isFinite(grind.maxTemperature)
             ? ` · ${grind.minTemperature} bis ${grind.maxTemperature} °C`
-            : '';
+            : "";
         html += `<option value="${escapeHtml(grind.name)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(grind.name + range)}</option>`;
       });
-      html += '</optgroup>';
+      html += "</optgroup>";
     }
   } catch (error) {
-    console.error('Eigene Schliffe konnten nicht geladen werden:', error);
+    console.error("Eigene Schliffe konnten nicht geladen werden:", error);
   }
 
-  html += `<option value="${ADD_GRIND_VALUE}" class="bg-card-dark text-primary font-semibold">${escapeHtml(t('newSki.addGrindOption'))}</option>`;
+  html += `<option value="${ADD_GRIND_VALUE}" class="bg-card-dark text-primary font-semibold">${escapeHtml(t("newSki.addGrindOption"))}</option>`;
 
   select.innerHTML = html;
   if (
@@ -247,15 +261,19 @@ function populateGrindSelect(preserveSelection = true) {
 }
 
 function initCustomGrindCreator() {
-  const select = document.getElementById('skiGrind');
-  const openButton = document.getElementById('openCustomGrindBtn');
-  const container = document.getElementById('customGrindContainer');
-  const input = document.getElementById('customGrindInput');
-  const minTemperatureInput = document.getElementById('customGrindMinTemperature');
-  const maxTemperatureInput = document.getElementById('customGrindMaxTemperature');
-  const saveButton = document.getElementById('saveCustomGrindBtn');
-  const cancelButton = document.getElementById('cancelCustomGrindBtn');
-  const status = document.getElementById('customGrindStatus');
+  const select = document.getElementById("skiGrind");
+  const openButton = document.getElementById("openCustomGrindBtn");
+  const container = document.getElementById("customGrindContainer");
+  const input = document.getElementById("customGrindInput");
+  const minTemperatureInput = document.getElementById(
+    "customGrindMinTemperature",
+  );
+  const maxTemperatureInput = document.getElementById(
+    "customGrindMaxTemperature",
+  );
+  const saveButton = document.getElementById("saveCustomGrindBtn");
+  const cancelButton = document.getElementById("cancelCustomGrindBtn");
+  const status = document.getElementById("customGrindStatus");
 
   if (
     !select ||
@@ -272,34 +290,34 @@ function initCustomGrindCreator() {
   let previousSelection = select.value;
 
   const hideEditor = () => {
-    container.classList.add('hidden');
-    status.classList.add('hidden');
-    status.textContent = '';
-    input.value = '';
-    if (minTemperatureInput) minTemperatureInput.value = '';
-    if (maxTemperatureInput) maxTemperatureInput.value = '';
+    container.classList.add("hidden");
+    status.classList.add("hidden");
+    status.textContent = "";
+    input.value = "";
+    if (minTemperatureInput) minTemperatureInput.value = "";
+    if (maxTemperatureInput) maxTemperatureInput.value = "";
   };
 
   const showEditor = () => {
-    container.classList.remove('hidden');
-    status.classList.add('hidden');
-    status.textContent = '';
+    container.classList.remove("hidden");
+    status.classList.add("hidden");
+    status.textContent = "";
     window.setTimeout(() => input.focus(), 0);
   };
 
   const saveGrind = () => {
     const name = input.value.trim();
     const isStandardGrind = STANDARD_GRINDS.some(
-      (grind) => grind.value.toLocaleLowerCase() === name.toLocaleLowerCase()
+      (grind) => grind.value.toLocaleLowerCase() === name.toLocaleLowerCase(),
     );
 
     if (!name || isStandardGrind) {
       status.textContent = t(
         isStandardGrind
-          ? 'skiConfiguration.duplicate'
-          : 'skiConfiguration.saveError'
+          ? "skiConfiguration.duplicate"
+          : "skiConfiguration.saveError",
       );
-      status.classList.remove('hidden');
+      status.classList.remove("hidden");
       return;
     }
 
@@ -307,47 +325,47 @@ function initCustomGrindCreator() {
       minTemperatureInput?.validity?.badInput ||
       maxTemperatureInput?.validity?.badInput
     ) {
-      status.textContent = t('skiConfiguration.temperatureRangeError');
-      status.classList.remove('hidden');
+      status.textContent = t("skiConfiguration.temperatureRangeError");
+      status.classList.remove("hidden");
       return;
     }
 
     try {
       addCustomGrind(
         name,
-        minTemperatureInput?.value ?? '',
-        maxTemperatureInput?.value ?? '',
+        minTemperatureInput?.value ?? "",
+        maxTemperatureInput?.value ?? "",
       );
       populateGrindSelect(false);
       select.value = name;
       previousSelection = name;
       hideEditor();
     } catch (error) {
-      console.error('Eigener Schliff konnte nicht gespeichert werden:', error);
+      console.error("Eigener Schliff konnte nicht gespeichert werden:", error);
       status.textContent = t(
-        error.message === 'Item already exists.'
-          ? 'skiConfiguration.duplicate'
-          : error.message === 'Invalid temperature range.'
-            ? 'skiConfiguration.temperatureRangeError'
-          : 'skiConfiguration.saveError'
+        error.message === "Item already exists."
+          ? "skiConfiguration.duplicate"
+          : error.message === "Invalid temperature range."
+            ? "skiConfiguration.temperatureRangeError"
+            : "skiConfiguration.saveError",
       );
-      status.classList.remove('hidden');
+      status.classList.remove("hidden");
     }
   };
 
-  select.addEventListener('change', () => {
+  select.addEventListener("change", () => {
     if (select.value === ADD_GRIND_VALUE) {
-      select.value = previousSelection || '';
+      select.value = previousSelection || "";
       showEditor();
       return;
     }
     previousSelection = select.value;
   });
-  openButton.addEventListener('click', showEditor);
-  saveButton.addEventListener('click', saveGrind);
-  cancelButton.addEventListener('click', hideEditor);
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
+  openButton.addEventListener("click", showEditor);
+  saveButton.addEventListener("click", saveGrind);
+  cancelButton.addEventListener("click", hideEditor);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
     event.preventDefault();
     saveGrind();
   });
@@ -362,10 +380,10 @@ function initCustomGrindCreator() {
 function setModelHint(el, key, params) {
   if (!el) return;
   if (params) {
-    el.removeAttribute('data-i18n');
+    el.removeAttribute("data-i18n");
     el.textContent = t(key, params);
   } else {
-    el.setAttribute('data-i18n', key);
+    el.setAttribute("data-i18n", key);
     el.textContent = t(key);
   }
 }
@@ -375,53 +393,53 @@ function setModelHint(el, key, params) {
  * @param {{ preserveSelection?: boolean }} [options]
  */
 function updateModelsAndState({ preserveSelection = false } = {}) {
-  const brandSelect = document.getElementById('skiBrand');
-  const customBrandContainer = document.getElementById('customBrandContainer');
-  const customBrandInput = document.getElementById('customBrandInput');
-  const typeSelect = document.getElementById('skiType');
-  const modelSelect = document.getElementById('skiModelSelect');
-  const modelHint = document.getElementById('modelHint');
-  const customModelContainer = document.getElementById('customModelContainer');
-  const customModelInput = document.getElementById('customModelInput');
+  const brandSelect = document.getElementById("skiBrand");
+  const customBrandContainer = document.getElementById("customBrandContainer");
+  const customBrandInput = document.getElementById("customBrandInput");
+  const typeSelect = document.getElementById("skiType");
+  const modelSelect = document.getElementById("skiModelSelect");
+  const modelHint = document.getElementById("modelHint");
+  const customModelContainer = document.getElementById("customModelContainer");
+  const customModelInput = document.getElementById("customModelInput");
 
   if (!brandSelect || !typeSelect || !modelSelect) return;
 
-  const previousModelVal = preserveSelection ? modelSelect.value : '';
+  const previousModelVal = preserveSelection ? modelSelect.value : "";
   const previousCustomModelVal = preserveSelection
-    ? customModelInput?.value || ''
-    : '';
+    ? customModelInput?.value || ""
+    : "";
 
   const selectedBrandValue = brandSelect.value;
   const selectedBrand = getBrandName(brandSelect.selectedOptions[0]);
   const selectedCategory = typeSelect.value;
 
   // "Sonstige" Marke
-  if (selectedBrandValue === 'Sonstige') {
-    if (customBrandContainer) customBrandContainer.classList.remove('hidden');
+  if (selectedBrandValue === "Sonstige") {
+    if (customBrandContainer) customBrandContainer.classList.remove("hidden");
     if (customBrandInput) customBrandInput.required = true;
 
     modelSelect.disabled = true;
     modelSelect.required = false;
-    setModelHint(modelHint, 'newSki.modelHintCustom');
-    if (customModelContainer) customModelContainer.classList.remove('hidden');
+    setModelHint(modelHint, "newSki.modelHintCustom");
+    if (customModelContainer) customModelContainer.classList.remove("hidden");
     if (customModelInput) customModelInput.required = true;
     return;
   }
 
   // Reguläre Marke
-  if (customBrandContainer) customBrandContainer.classList.add('hidden');
+  if (customBrandContainer) customBrandContainer.classList.add("hidden");
   if (customBrandInput) {
     customBrandInput.required = false;
-    customBrandInput.value = '';
+    customBrandInput.value = "";
   }
 
   // Prüfen, ob Marke und/oder Kategorie fehlen
   if (!selectedBrand && !selectedCategory) {
     modelSelect.disabled = true;
     modelSelect.required = true;
-    modelSelect.innerHTML = `<option value="" disabled selected class="bg-card-dark" data-i18n="newSki.modelSelectBothFirst">${escapeHtml(t('newSki.modelSelectBothFirst'))}</option>`;
-    setModelHint(modelHint, 'newSki.modelHintSelectBoth');
-    if (customModelContainer) customModelContainer.classList.add('hidden');
+    modelSelect.innerHTML = `<option value="" disabled selected class="bg-card-dark" data-i18n="newSki.modelSelectBothFirst">${escapeHtml(t("newSki.modelSelectBothFirst"))}</option>`;
+    setModelHint(modelHint, "newSki.modelHintSelectBoth");
+    if (customModelContainer) customModelContainer.classList.add("hidden");
     if (customModelInput) customModelInput.required = false;
     return;
   }
@@ -429,9 +447,9 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
   if (!selectedBrand) {
     modelSelect.disabled = true;
     modelSelect.required = true;
-    modelSelect.innerHTML = `<option value="" disabled selected class="bg-card-dark" data-i18n="newSki.modelSelectBrandFirst">${escapeHtml(t('newSki.modelSelectBrandFirst'))}</option>`;
-    setModelHint(modelHint, 'newSki.modelHintSelectBrand');
-    if (customModelContainer) customModelContainer.classList.add('hidden');
+    modelSelect.innerHTML = `<option value="" disabled selected class="bg-card-dark" data-i18n="newSki.modelSelectBrandFirst">${escapeHtml(t("newSki.modelSelectBrandFirst"))}</option>`;
+    setModelHint(modelHint, "newSki.modelHintSelectBrand");
+    if (customModelContainer) customModelContainer.classList.add("hidden");
     if (customModelInput) customModelInput.required = false;
     return;
   }
@@ -439,22 +457,25 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
   if (!selectedCategory) {
     modelSelect.disabled = true;
     modelSelect.required = true;
-    modelSelect.innerHTML = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t('newSki.modelSelectCategoryForBrand', { brand: selectedBrand }))}</option>`;
-    setModelHint(modelHint, 'newSki.modelHintSelectCategory');
-    if (customModelContainer) customModelContainer.classList.add('hidden');
+    modelSelect.innerHTML = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t("newSki.modelSelectCategoryForBrand", { brand: selectedBrand }))}</option>`;
+    setModelHint(modelHint, "newSki.modelHintSelectCategory");
+    if (customModelContainer) customModelContainer.classList.add("hidden");
     if (customModelInput) customModelInput.required = false;
     return;
   }
 
   // Sowohl Marke als auch Kategorie sind ausgewählt
-  const allBrandModels = Object.prototype.hasOwnProperty.call(brandModels, selectedBrand)
+  const allBrandModels = Object.prototype.hasOwnProperty.call(
+    brandModels,
+    selectedBrand,
+  )
     ? brandModels[selectedBrand]
     : [];
   const filteredModels = allBrandModels.filter(
-    (m) => m.type === selectedCategory
+    (m) => m.type === selectedCategory,
   );
   const knownModelNames = new Set(
-    filteredModels.map((model) => model.name.toLocaleLowerCase())
+    filteredModels.map((model) => model.name.toLocaleLowerCase()),
   );
   const customModels = skiCatalog.filter((item) => {
     const key = item.model.toLocaleLowerCase();
@@ -462,7 +483,8 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
       item.brand.toLocaleLowerCase() !== selectedBrand.toLocaleLowerCase() ||
       item.type !== selectedCategory ||
       knownModelNames.has(key)
-    ) return false;
+    )
+      return false;
     knownModelNames.add(key);
     return true;
   });
@@ -470,12 +492,12 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
   modelSelect.disabled = false;
   modelSelect.required = true;
   const categoryLabels = {
-    skating: t('category.skating'),
-    classic: t('category.classic'),
-    'double-poling': t('category.doublePoling'),
+    skating: t("category.skating"),
+    classic: t("category.classic"),
+    "double-poling": t("category.doublePoling"),
   };
   const categoryLabel = categoryLabels[selectedCategory] || selectedCategory;
-  setModelHint(modelHint, 'newSki.modelsAvailable', {
+  setModelHint(modelHint, "newSki.modelsAvailable", {
     count: filteredModels.length + customModels.length,
     category: categoryLabel,
   });
@@ -483,21 +505,21 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
   // Gruppen für Optgroups aufbauen
   const groups = {};
   filteredModels.forEach((m) => {
-    const g = m.group || t('newSki.modelsGroupDefault');
+    const g = m.group || t("newSki.modelsGroupDefault");
     if (!groups[g]) groups[g] = [];
     groups[g].push(m);
   });
 
   const groupKeys = Object.keys(groups);
-  let optionsHtml = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t('newSki.selectBrandCategoryModel', { brand: selectedBrand, category: categoryLabel }))}</option>`;
+  let optionsHtml = `<option value="" disabled selected class="bg-card-dark">${escapeHtml(t("newSki.selectBrandCategoryModel", { brand: selectedBrand, category: categoryLabel }))}</option>`;
 
   if (groupKeys.length <= 1) {
     optionsHtml += filteredModels
       .map(
         (m) =>
-          `<option value="${escapeHtml(m.name)}" data-type="${escapeHtml(m.type)}" class="bg-card-dark">${escapeHtml(m.name)}</option>`
+          `<option value="${escapeHtml(m.name)}" data-type="${escapeHtml(m.type)}" class="bg-card-dark">${escapeHtml(m.name)}</option>`,
       )
-      .join('');
+      .join("");
   } else {
     groupKeys.forEach((g) => {
       const translatedGroup = t(`modelGroup.${g}`);
@@ -507,20 +529,20 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
       optionsHtml += groups[g]
         .map(
           (m) =>
-            `<option value="${escapeHtml(m.name)}" data-type="${escapeHtml(m.type)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(m.name)}</option>`
+            `<option value="${escapeHtml(m.name)}" data-type="${escapeHtml(m.type)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(m.name)}</option>`,
         )
-        .join('');
+        .join("");
       optionsHtml += `</optgroup>`;
     });
   }
   if (customModels.length) {
-    optionsHtml += `<optgroup label="${escapeHtml(t('skiConfiguration.customEntries'))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+    optionsHtml += `<optgroup label="${escapeHtml(t("skiConfiguration.customEntries"))}" class="bg-card-dark font-semibold text-light-blue-info">`;
     customModels.forEach(({ model }) => {
       optionsHtml += `<option value="saved:${escapeHtml(encodeURIComponent(model))}" data-model-name="${escapeHtml(model)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(model)}</option>`;
     });
-    optionsHtml += '</optgroup>';
+    optionsHtml += "</optgroup>";
   }
-  optionsHtml += `<option value="custom" class="bg-card-dark" data-i18n="newSki.enterOtherModel">${escapeHtml(t('newSki.enterOtherModel'))}</option>`;
+  optionsHtml += `<option value="custom" class="bg-card-dark" data-i18n="newSki.enterOtherModel">${escapeHtml(t("newSki.enterOtherModel"))}</option>`;
   modelSelect.innerHTML = optionsHtml;
 
   if (
@@ -529,8 +551,8 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
     [...modelSelect.options].some((o) => o.value === previousModelVal)
   ) {
     modelSelect.value = previousModelVal;
-    if (previousModelVal === 'custom') {
-      if (customModelContainer) customModelContainer.classList.remove('hidden');
+    if (previousModelVal === "custom") {
+      if (customModelContainer) customModelContainer.classList.remove("hidden");
       if (customModelInput) {
         customModelInput.required = true;
         customModelInput.value = previousCustomModelVal;
@@ -539,10 +561,10 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
     }
   }
 
-  if (customModelContainer) customModelContainer.classList.add('hidden');
+  if (customModelContainer) customModelContainer.classList.add("hidden");
   if (customModelInput) {
     customModelInput.required = false;
-    customModelInput.value = '';
+    customModelInput.value = "";
   }
 }
 
@@ -550,20 +572,20 @@ function updateModelsAndState({ preserveSelection = false } = {}) {
  * Initializes brand and category selection event listeners.
  */
 function initBrandAndModelSelectors() {
-  const brandSelect = document.getElementById('skiBrand');
-  const typeSelect = document.getElementById('skiType');
-  const modelSelect = document.getElementById('skiModelSelect');
+  const brandSelect = document.getElementById("skiBrand");
+  const typeSelect = document.getElementById("skiType");
+  const modelSelect = document.getElementById("skiModelSelect");
 
   if (brandSelect) {
-    brandSelect.addEventListener('change', () => updateModelsAndState());
+    brandSelect.addEventListener("change", () => updateModelsAndState());
   }
 
   if (typeSelect) {
-    typeSelect.addEventListener('change', () => updateModelsAndState());
+    typeSelect.addEventListener("change", () => updateModelsAndState());
   }
 
   if (modelSelect) {
-    modelSelect.addEventListener('change', (e) => {
+    modelSelect.addEventListener("change", (e) => {
       handleModelSelection(e.target.value);
     });
   }
@@ -572,69 +594,79 @@ function initBrandAndModelSelectors() {
 /**
  * Initializes the form submit listener and validation.
  */
-function initFormSubmission(editingSki = null, fromPage = 'overview') {
-  const form = document.getElementById('newSkiForm');
+function initFormSubmission(editingSki = null, fromPage = "overview") {
+  const form = document.getElementById("newSkiForm");
   if (!form) return;
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
 
-    const brandSelect = document.getElementById('skiBrand');
-    const customBrandInput = document.getElementById('customBrandInput');
-    const typeSelect = document.getElementById('skiType');
-    const modelSelect = document.getElementById('skiModelSelect');
-    const customModelInput = document.getElementById('customModelInput');
-    const yearInput = document.getElementById('skiYear');
-    const lengthInput = document.getElementById('skiLength');
-    const stiffnessInput = document.getElementById('skiStiffness');
-    const tendencyInput = document.getElementById('skiTendency');
-    const baseNumberInput = document.getElementById('skiBaseNumber');
-    const constructionInput = document.getElementById('skiConstruction');
-    const serialInput = document.getElementById('skiSerial');
-    const grindSelect = document.getElementById('skiGrind');
-    const athleteNameInput = document.getElementById('skiAthleteName');
-    const notesInput = document.getElementById('skiNotes');
-    const conditionSelect = document.getElementById('skiCondition');
-    const waxSelect = document.getElementById('skiWax');
-    const tagsInput = document.getElementById('skiTags');
+    const brandSelect = document.getElementById("skiBrand");
+    const customBrandInput = document.getElementById("customBrandInput");
+    const typeSelect = document.getElementById("skiType");
+    const modelSelect = document.getElementById("skiModelSelect");
+    const customModelInput = document.getElementById("customModelInput");
+    const yearInput = document.getElementById("skiYear");
+    const lengthInput = document.getElementById("skiLength");
+    const stiffnessInput = document.getElementById("skiStiffness");
+    const tendencyInput = document.getElementById("skiTendency");
+    const baseNumberInput = document.getElementById("skiBaseNumber");
+    const constructionInput = document.getElementById("skiConstruction");
+    const serialInput = document.getElementById("skiSerial");
+    const grindSelect = document.getElementById("skiGrind");
+    const athleteNameInput = document.getElementById("skiAthleteName");
+    const notesInput = document.getElementById("skiNotes");
+    const conditionSelect = document.getElementById("skiCondition");
+    const waxSelect = document.getElementById("skiWax");
+    const tagsInput = document.getElementById("skiTags");
 
     let brand = getBrandName(brandSelect?.selectedOptions[0]);
     if (!brand) {
-      alert(t('newSki.alertSelectBrand'));
+      alert(t("newSki.alertSelectBrand"));
       return;
     }
-    if (brandSelect?.value === 'Sonstige') {
-      brand = customBrandInput?.value.trim() || t('newSki.otherBrandFallback');
+    if (brandSelect?.value === "Sonstige") {
+      brand = customBrandInput?.value.trim() || t("newSki.otherBrandFallback");
       const existingBrand = [...brandSelect.options].find(
-        (option) => option.value !== 'Sonstige' &&
-          getBrandName(option).toLocaleLowerCase() === brand.toLocaleLowerCase()
+        (option) =>
+          option.value !== "Sonstige" &&
+          getBrandName(option).toLocaleLowerCase() ===
+            brand.toLocaleLowerCase(),
       );
       if (existingBrand) brand = getBrandName(existingBrand);
     }
 
     const type = typeSelect?.value;
     if (!type) {
-      alert(t('newSki.alertSelectCategory'));
+      alert(t("newSki.alertSelectCategory"));
       return;
     }
 
-    let model = '';
-    if (brandSelect?.value === 'Sonstige' || modelSelect?.value === 'custom') {
+    let model = "";
+    if (brandSelect?.value === "Sonstige" || modelSelect?.value === "custom") {
       model = customModelInput?.value.trim();
     } else {
       model = getModelName(modelSelect?.selectedOptions[0]);
     }
 
     if (!model) {
-      alert(t('newSki.alertSelectModel'));
+      alert(t("newSki.alertSelectModel"));
+      return;
+    }
+
+    if (!editingSki && !canAddSki()) {
+      showPlanLimit("ski");
       return;
     }
 
     try {
       skiCatalog = rememberSkiCatalogEntry(brand, model, type);
     } catch (error) {
-      console.error('Skimarke und Modell konnten nicht gespeichert werden:', error);
-      alert(t('newSki.catalogSaveError'));
+      console.error(
+        "Skimarke und Modell konnten nicht gespeichert werden:",
+        error,
+      );
+      alert(t("newSki.catalogSaveError"));
       return;
     }
 
@@ -642,47 +674,49 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
       ? model
       : `${brand} ${model}`;
 
-    const year = yearInput ? yearInput.value.trim() : '';
-    const length = lengthInput ? lengthInput.value.trim() : '';
-    const stiffness = stiffnessInput ? stiffnessInput.value.trim() : '';
-    const tendency = tendencyInput ? tendencyInput.value.trim() : '';
-    const baseNumber = baseNumberInput ? baseNumberInput.value.trim() : '';
-    const construction = constructionInput ? constructionInput.value.trim() : '';
-    const serial = serialInput ? serialInput.value.trim() : '';
-    const grind = grindSelect ? grindSelect.value : 'UN1';
-    const athleteName = athleteNameInput ? athleteNameInput.value.trim() : '';
-    const notes = notesInput ? notesInput.value.trim() : '';
+    const year = yearInput ? yearInput.value.trim() : "";
+    const length = lengthInput ? lengthInput.value.trim() : "";
+    const stiffness = stiffnessInput ? stiffnessInput.value.trim() : "";
+    const tendency = tendencyInput ? tendencyInput.value.trim() : "";
+    const baseNumber = baseNumberInput ? baseNumberInput.value.trim() : "";
+    const construction = constructionInput
+      ? constructionInput.value.trim()
+      : "";
+    const serial = serialInput ? serialInput.value.trim() : "";
+    const grind = grindSelect ? grindSelect.value : "UN1";
+    const athleteName = athleteNameInput ? athleteNameInput.value.trim() : "";
+    const notes = notesInput ? notesInput.value.trim() : "";
 
     // Standardwerte für Zustand und Wachs
-    let condition = conditionSelect ? conditionSelect.value : '';
+    let condition = conditionSelect ? conditionSelect.value : "";
     if (!condition) {
-      if (grind === 'C1-1') condition = 'neuschnee';
-      else if (grind === 'K2') condition = 'nass';
-      else condition = 'altschnee';
+      if (grind === "C1-1") condition = "neuschnee";
+      else if (grind === "K2") condition = "nass";
+      else condition = "altschnee";
     }
 
-    let waxValue = waxSelect ? waxSelect.value : 'universal';
+    let waxValue = waxSelect ? waxSelect.value : "universal";
     let waxText =
       waxSelect && waxSelect.selectedIndex >= 0
         ? waxSelect.options[waxSelect.selectedIndex].text
-        : 'Universal (LF)';
+        : "Universal (LF)";
 
-    const tagsRaw = tagsInput ? tagsInput.value.trim() : '';
+    const tagsRaw = tagsInput ? tagsInput.value.trim() : "";
     let tags = tagsRaw
       ? tagsRaw
-          .split(',')
+          .split(",")
           .map((t) => t.trim())
           .filter(Boolean)
       : [];
 
     if (tags.length === 0) {
-      if (condition === 'neuschnee')
-        tags = [t('tag.coldPowder'), t('tag.fineGrained')];
-      else if (condition === 'altschnee')
-        tags = [t('tag.oldSnow'), t('tag.universal')];
-      else if (condition === 'nass')
-        tags = [t('tag.wetSnow'), t('tag.coarseGrained')];
-      else tags = [t('tag.universal')];
+      if (condition === "neuschnee")
+        tags = [t("tag.coldPowder"), t("tag.fineGrained")];
+      else if (condition === "altschnee")
+        tags = [t("tag.oldSnow"), t("tag.universal")];
+      else if (condition === "nass")
+        tags = [t("tag.wetSnow"), t("tag.coarseGrained")];
+      else tags = [t("tag.universal")];
     }
 
     const { color, colorName } = getSelectedColorInfo();
@@ -738,15 +772,15 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
 
     const newSki = {
       ...skiProperties,
-      id: 'ski-' + Date.now(),
-      mileage: '0 km',
-      rating: '★★★★☆ (4.0 / 5)',
+      id: "ski-" + Date.now(),
+      mileage: "0 km",
+      rating: "★★★★☆ (4.0 / 5)",
       tags: tags,
       createdAt: new Date().toISOString(),
     };
 
     addSki(newSki);
-    window.location.href = 'index.html';
+    window.location.href = "index.html";
   });
 }
 
@@ -754,25 +788,26 @@ function initFormSubmission(editingSki = null, fromPage = 'overview') {
  * Initializes the entire new-ski page.
  */
 export function initNewSkiPage() {
+  void getSubscription();
   const { ski: editingSki, fromPage } = getEditContext();
   try {
     skiCatalog = getSkiCatalog();
     populateBrandSelect();
   } catch (error) {
-    console.error('Skimarken und Modelle konnten nicht geladen werden:', error);
-    alert(t('newSki.catalogLoadError'));
+    console.error("Skimarken und Modelle konnten nicht geladen werden:", error);
+    alert(t("newSki.catalogLoadError"));
     skiCatalog = [];
   }
   initBrandAndModelSelectors();
   updateModelsAndState();
   populateGrindSelect(false);
   populateEditForm(editingSki);
-  initColorPicker(editingSki?.color || '');
+  initColorPicker(editingSki?.color || "");
   initEditMode(editingSki, fromPage);
   initCustomGrindCreator();
   initFormSubmission(editingSki, fromPage);
 
-  window.addEventListener('skibase:languagechange', () => {
+  window.addEventListener("skibase:languagechange", () => {
     updateModelsAndState({ preserveSelection: true });
     populateGrindSelect(true);
   });

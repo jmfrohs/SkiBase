@@ -12,7 +12,10 @@
     "pre-commit": "npm run format && npm run tests",
     "server:start": "cd server && node index.js",
     "server:install": "cd server && npm install",
-    "server:stop": "taskkill /F /IM node.exe 2>nul || echo No server running"
+    "server:stop": "taskkill /F /IM node.exe 2>nul || echo No server running",
+    "gift-code:create": "node server/scripts/create-gift-code.js",
+    "gift-code:list": "node server/scripts/gift-code-admin.js list",
+    "gift-code:remove": "node server/scripts/gift-code-admin.js remove"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.10",

@@ -445,10 +445,6 @@ SOFTWARE.
               <h2 class="text-xl font-bold" data-i18n="waxSuggestions.locationTitle">
                 Standort auswählen
               </h2>
-              <p id="locationStatus" class="mt-0.5 text-xs text-light-blue-info/75" role="status" aria-live="polite"
-                data-i18n="waxSuggestions.locationIdle">
-                Noch kein Standort ausgewählt.
-              </p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <button id="closeLocationPanelBtn" type="button"
@@ -471,6 +467,15 @@ SOFTWARE.
                 Suche einen Ort, nutze deinen Standort oder tippe einen Punkt
                 auf der Karte an.
               </p>
+              <div class="flex items-start gap-2 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.05] px-3 py-2.5">
+                <span class="material-symbols-outlined mt-px text-[18px] text-emerald-300" aria-hidden="true">
+                  location_on
+                </span>
+                <p id="locationStatus" class="min-w-0 text-xs font-medium leading-relaxed text-light-blue-info"
+                  role="status" aria-live="polite" data-i18n="waxSuggestions.locationIdle">
+                  Noch kein Standort ausgewählt.
+                </p>
+              </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div class="space-y-1.5">
                   <label for="weatherDate"
@@ -544,7 +549,7 @@ SOFTWARE.
       </a>
       <a href="wax-suggestions.html" class="flex flex-col items-center gap-1 text-primary">
         <span class="material-symbols-outlined text-[22px] fill-1">iron</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachs</span>
+        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachsvorschläge</span>
       </a>
       <a href="menu.html" class="flex flex-col items-center gap-1 text-off-white/50">
         <span class="material-symbols-outlined text-[22px]">more_horiz</span>

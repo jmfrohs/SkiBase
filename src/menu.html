@@ -105,7 +105,7 @@ SOFTWARE.
             Konto
           </h2>
           <div class="bg-card-dark rounded-2xl border border-subtle overflow-hidden">
-            <a href="profile.html"
+            <a id="menuProfileLink" href="login.html"
               class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span
@@ -116,8 +116,9 @@ SOFTWARE.
                 </span>
                 <span class="flex flex-col">
                   <span id="menuProfileName"
-                    class="text-off-white text-xl leading-tight font-light truncate max-w-[220px]">Profil</span>
-                  <span class="text-xs text-light-blue-info/70">Konto verwalten</span>
+                    class="text-off-white text-xl leading-tight font-light truncate max-w-[220px]">Lokales
+                    Profil</span>
+                  <span id="menuProfileHint" class="text-xs text-light-blue-info/70">Kein Konto erforderlich</span>
                 </span>
               </span>
               <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
@@ -193,7 +194,7 @@ SOFTWARE.
       </main>
 
       <div class="bg-card-dark/50 border-t border-b border-subtle py-1 text-center shrink-0">
-        <span class="text-[10px] text-off-white/80 font-semibold tracking-wide">SkiBase - Version 0.1.0</span>
+        <span class="text-[10px] text-off-white/80 font-semibold tracking-wide">SkiBase - Version 1.0</span>
       </div>
     </div>
 
@@ -212,7 +213,7 @@ SOFTWARE.
       <a href="wax-suggestions.html"
         class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors">
         <span class="material-symbols-outlined text-[22px]">iron</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachs</span>
+        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachsvorschläge</span>
       </a>
       <a href="menu.html" class="flex flex-col items-center gap-1 text-primary">
         <span class="material-symbols-outlined text-[22px] fill-1">more_horiz</span>
