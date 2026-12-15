@@ -45,6 +45,7 @@ import { escapeHtml } from "./utils/dom.js";
 import { getCachedSubscription, getSubscription } from "./data/subscription.js";
 
 const DEFAULT_MAP_CENTER = [50.5, 10.5];
+const LOCATION_STORAGE_KEY = "skibase_wax_suggestions_location";
 const RAIN_WEATHER_CODES = new Set([
   51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99,
 ]);
@@ -52,6 +53,7 @@ const RAIN_WEATHER_CODES = new Set([
 let map;
 let markerLayer;
 let selectedLocation = null;
+let locationRequestId = 0;
 let weatherData = null;
 let weatherRequestId = 0;
 let weatherSelectionTouched = false;
@@ -61,6 +63,39 @@ let minimumLoaderTimer = 0;
 const MINIMUM_LOCATION_LOADER_MS = 1200;
 
 const $ = (id) => document.getElementById(id);
+
+function getStoredLocation() {
+  try {
+    const stored = localStorage.getItem(LOCATION_STORAGE_KEY);
+    if (stored === null) return null;
+    const location = JSON.parse(stored);
+    if (
+      location &&
+      typeof location.label === "string" &&
+      location.label.trim() &&
+      Number.isFinite(location.latitude) &&
+      location.latitude >= -90 &&
+      location.latitude <= 90 &&
+      Number.isFinite(location.longitude) &&
+      location.longitude >= -180 &&
+      location.longitude <= 180
+    ) {
+      return location;
+    }
+    console.warn("Gespeicherter Standort ist ungültig.");
+  } catch (error) {
+    console.error("Standort konnte nicht gelesen werden:", error);
+  }
+  return null;
+}
+
+function saveLocation(location) {
+  try {
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(location));
+  } catch (error) {
+    console.error("Standort konnte nicht gespeichert werden:", error);
+  }
+}
 
 function showLocationLoading() {
   window.clearTimeout(minimumLoaderTimer);
@@ -421,12 +456,6 @@ function formatNumber(value, digits = 1) {
     : t("waxSuggestions.notAvailable");
 }
 
-function getRecommendationKindLabel(isClassic) {
-  return isClassic
-    ? `${t("waxSuggestions.glideWax")} / ${t("waxSuggestions.gripWax")}`
-    : t("waxSuggestions.glideWax");
-}
-
 const KLISTER_SNOW_TYPES = new Set([
   "Wechselschnee",
   "Nasser Schnee",
@@ -713,9 +742,19 @@ function renderRecommendations() {
 
   const recommendationList = $("recommendationList");
   if (!recommendationList) return;
-  const forecastContext = renderForecastContext(selectedTime, selectedWeather);
+  const forecastContext =
+    (selectedLocation
+      ? `<p class="text-xs font-medium text-light-blue-info">${escapeHtml(t("waxSuggestions.locationSelected", { location: selectedLocation.label }))}</p>`
+      : "") + renderForecastContext(selectedTime, selectedWeather);
   if (!Number.isFinite(temperature)) {
-    recommendationList.innerHTML = `${forecastContext}<p class="text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.recommendationEmpty"))}</p>`;
+    recommendationList.innerHTML = `${forecastContext}<p class="text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.recommendationEmpty"))}</p>${
+      selectedLocation
+        ? ""
+        : `<button id="chooseLocationBtn" type="button" class="rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white">${escapeHtml(t("waxSuggestions.locationTitle"))}</button>`
+    }`;
+    $("chooseLocationBtn")?.addEventListener("click", () => {
+      $("locationMenuBtn")?.click();
+    });
     return;
   }
 
@@ -740,18 +779,21 @@ function renderRecommendations() {
       limit: subscription.entitlements.maxWaxRecommendations,
     });
 
-  if (
-    !glideRecommendations.length ||
-    (isClassic && !gripRecommendations.length)
-  ) {
-    recommendationList.innerHTML = `
-      ${forecastContext}
+  const missingKinds = [];
+  if (!glideRecommendations.length) {
+    missingKinds.push(t("waxSuggestions.glideWax"));
+  }
+  if (isClassic && !gripRecommendations.length) {
+    missingKinds.push(t("waxSuggestions.gripWax"));
+  }
+  const missingWaxMessage = missingKinds.length
+    ? `
       <section class="rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 space-y-3">
         <div class="flex items-start gap-3">
           <span class="material-symbols-outlined shrink-0 text-amber-200">inventory_2</span>
           <div>
             <h2 class="text-sm font-bold text-off-white">${escapeHtml(t("waxSuggestions.noMatchingTitle"))}</h2>
-            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(t("waxSuggestions.noMatchingWax", { temperature, kind: getRecommendationKindLabel(isClassic) }))}</p>
+            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(t("waxSuggestions.noMatchingWax", { temperature, kind: missingKinds.join(" / ") }))}</p>
           </div>
         </div>
         <p class="text-xs leading-relaxed text-off-white/55">${escapeHtml(t("waxSuggestions.noMatchingHint"))}</p>
@@ -764,12 +806,8 @@ function renderRecommendations() {
             ${escapeHtml(t("waxSuggestions.reviewConditions"))}
           </button>
         </div>
-      </section>`;
-    $("reviewConditionsBtn")?.addEventListener("click", () => {
-      $("toggleDetailsBtn")?.click();
-    });
-    return;
-  }
+      </section>`
+    : "";
 
   const sections = isClassic
     ? [
@@ -795,6 +833,7 @@ function renderRecommendations() {
   recommendationList.innerHTML =
     forecastContext +
     sections
+      .filter(([, waxes]) => waxes.length)
       .map((section, sectionIndex) => [...section, sectionIndex === 0])
       .map(
         ([label, waxes, accentClass, showSkiRecommendation]) => `
@@ -824,12 +863,17 @@ function renderRecommendations() {
         </div>`,
       )
       .join("") +
-    (subscription.plan === "pro"
+    missingWaxMessage +
+    (subscription.plan === "pro" ||
+    (!glideRecommendations.length && !gripRecommendations.length)
       ? ""
       : `<a href="profile.html" class="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4">
           <span class="material-symbols-outlined text-amber-300">workspace_premium</span>
           <span class="text-xs leading-relaxed text-off-white/60">${escapeHtml(t("subscription.suggestionLimited"))}</span>
         </a>`);
+  $("reviewConditionsBtn")?.addEventListener("click", () => {
+    $("toggleDetailsBtn")?.click();
+  });
 }
 
 async function resolveLocationName(latitude, longitude, fallbackLabel) {
@@ -863,7 +907,16 @@ async function resolveLocationName(latitude, longitude, fallbackLabel) {
 }
 
 async function chooseLocation(location, resolveName = false) {
+  const requestId = ++locationRequestId;
   showLocationLoading();
+  selectedLocation = location;
+  saveLocation(location);
+  weatherRequestId += 1;
+  updateLocationConfirmationButton();
+  weatherData = null;
+  renderRecommendations();
+  $("locationStatus").textContent = t("waxSuggestions.loadingWeather");
+  renderLocationMarker(location);
   if (resolveName) {
     location = {
       ...location,
@@ -873,14 +926,11 @@ async function chooseLocation(location, resolveName = false) {
         location.label,
       ),
     };
+    if (requestId !== locationRequestId) return;
+    selectedLocation = location;
+    saveLocation(location);
+    renderLocationMarker(location);
   }
-  weatherRequestId += 1;
-  selectedLocation = location;
-  updateLocationConfirmationButton();
-  weatherData = null;
-  renderRecommendations();
-  $("locationStatus").textContent = t("waxSuggestions.loadingWeather");
-  renderLocationMarker(location);
   const weatherLocation = getSelectedWeatherLocation();
   if (weatherLocation) {
     await loadWeather(weatherLocation);
@@ -962,6 +1012,7 @@ function initListeners() {
   });
 
   const requestCurrentLocation = () => {
+    const requestId = ++locationRequestId;
     showLocationLoading();
     const geolocation = globalThis.navigator?.geolocation;
     if (!geolocation) {
@@ -974,7 +1025,8 @@ function initListeners() {
 
     $("locationStatus").textContent = t("waxSuggestions.locating");
     geolocation.getCurrentPosition(
-      ({ coords }) =>
+      ({ coords }) => {
+        if (requestId !== locationRequestId) return;
         chooseLocation(
           {
             latitude: coords.latitude,
@@ -982,8 +1034,10 @@ function initListeners() {
             label: t("waxSuggestions.myLocation"),
           },
           true,
-        ),
+        );
+      },
       (error) => {
+        if (requestId !== locationRequestId) return;
         const key =
           error.code === error.PERMISSION_DENIED
             ? "waxSuggestions.locationDenied"
@@ -1111,7 +1165,9 @@ function initListeners() {
 
   if (!automaticLocationRequested) {
     automaticLocationRequested = true;
-    requestCurrentLocation();
+    const storedLocation = getStoredLocation();
+    if (storedLocation) chooseLocation(storedLocation);
+    else requestCurrentLocation();
   }
 }
 

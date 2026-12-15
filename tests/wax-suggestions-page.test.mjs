@@ -69,6 +69,12 @@ class FakeElement {
       listener({ preventDefault() {} });
   }
 
+  click() {
+    this.dispatch("click");
+  }
+
+  focus() {}
+
   querySelectorAll() {
     return [];
   }
@@ -104,7 +110,7 @@ test("wax suggestions page provides all controls expected by its module", async 
   assert.match(html, /class="location-loader-spinner"/);
   assert.match(
     html,
-    /<main[^>]*class="relative[^"]*"[\s\S]*?id="locationLoader"[\s\S]*?<\/main>/,
+    /<\/main>[\s\S]*?id="locationPanel"[\s\S]*?<\/section>\s*<div id="locationLoader"[\s\S]*?<nav/,
   );
   assert.match(
     html,
@@ -135,6 +141,14 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   const tileListeners = {};
   const requests = [];
   const polylineOptions = [];
+  const storedValues = new Map();
+  let ownedWaxIds = [
+    "swix-ps6",
+    "swix-ps7",
+    "swix-ps8",
+    "swix-hs7",
+    "swix-v30",
+  ];
   let releaseTrailSearch;
   const trailSearch = new Promise((resolve) => {
     releaseTrailSearch = resolve;
@@ -205,13 +219,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
       key === "skibase_owned_waxes_version"
         ? "2"
         : key === "skibase_owned_waxes"
-          ? JSON.stringify([
-              "swix-ps6",
-              "swix-ps7",
-              "swix-ps8",
-              "swix-hs7",
-              "swix-v30",
-            ])
+          ? JSON.stringify(ownedWaxIds)
           : key === "skibase_skis"
             ? JSON.stringify([
                 {
@@ -231,9 +239,9 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
                   type: "classic",
                 },
               ])
-            : null,
-    removeItem() {},
-    setItem() {},
+            : storedValues.get(key) ?? null,
+    removeItem: (key) => storedValues.delete(key),
+    setItem: (key, value) => storedValues.set(key, String(value)),
   };
   globalThis.fetch = async (url) => {
     requests.push(String(url));
@@ -323,6 +331,9 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   await import("../src/js/wax-suggestions.js");
   for (const listener of documentListeners.DOMContentLoaded) listener();
 
+  await waitFor(() =>
+    elements.get("recommendationList").innerHTML.includes("chooseLocationBtn"),
+  );
   const applyLocationSelectionBtn = elements.get("applyLocationSelectionBtn");
   assert.equal(applyLocationSelectionBtn.classList.contains("hidden"), true);
   mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
@@ -441,6 +452,100 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /keine stündliche Vorhersage verfügbar/,
   );
+
+  ownedWaxIds = ["swix-ps10"];
+  snowInput.value = "5.2";
+  snowInput.dispatch("input");
+  let recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(recommendations, /PS10/);
+  assert.match(recommendations, /Kein ausgewähltes Steigwachs \/ Klister/);
+  assert.doesNotMatch(recommendations, /Kein ausgewähltes Gleitwachs/);
+  assert.match(recommendations, /Ausgewählter Ski/);
+
+  ownedWaxIds = ["swix-v30"];
+  snowInput.value = "-6";
+  snowInput.dispatch("input");
+  recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(recommendations, /V30/);
+  assert.match(recommendations, /Kein ausgewähltes Gleitwachs/);
+  assert.doesNotMatch(recommendations, /Kein ausgewähltes Steigwachs/);
+  assert.match(recommendations, /Ausgewählter Ski/);
+
+  ownedWaxIds = [];
+  snowInput.dispatch("input");
+  recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(
+    recommendations,
+    /Kein ausgewähltes Gleitwachs \/ Steigwachs \/ Klister/,
+  );
+  assert.doesNotMatch(recommendations, /wax-featured-card/);
+
+  skiSelect.value = "wet-ski";
+  skiSelect.dispatch("change");
+  recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(recommendations, /Kein ausgewähltes Gleitwachs/);
+  assert.doesNotMatch(recommendations, /Steigwachs \/ Klister/);
+
+  const locationKey = "skibase_wax_suggestions_location";
+  assert.deepEqual(JSON.parse(storedValues.get(locationKey)), {
+    latitude: 50.7,
+    longitude: 10.7,
+    label: "Kartenpunkt",
+  });
+
+  function resetPage() {
+    elements.clear();
+    for (const match of html.matchAll(/\bid="([^"]+)"/g)) {
+      elements.set(match[1], new FakeElement());
+    }
+    elements.get("locationPanel").classList.add("hidden");
+    documentListeners.DOMContentLoaded = [];
+  }
+
+  resetPage();
+  const previousWeatherRequests = requests.filter((url) =>
+    url.includes("api.open-meteo.com"),
+  ).length;
+  await import("../src/js/wax-suggestions.js?revisit");
+  for (const listener of documentListeners.DOMContentLoaded) listener();
+  await waitFor(() =>
+    elements.get("locationStatus").textContent.includes("Kartenpunkt"),
+  );
+  assert.equal(
+    requests.filter((url) => url.includes("api.open-meteo.com")).length,
+    previousWeatherRequests + 1,
+  );
+  assert.match(elements.get("recommendationList").innerHTML, /Kartenpunkt/);
+  assert.match(elements.get("recommendationList").innerHTML, /Vorhersage/);
+  assert.equal(
+    elements.get("applyLocationSelectionBtn").classList.contains("hidden"),
+    false,
+  );
+  elements.get("locationMenuBtn").click();
+  assert.equal(
+    elements.get("locationPanel").classList.contains("hidden"),
+    false,
+  );
+
+  mapListeners.click({ latlng: { lat: 51, lng: 11 } });
+  await waitFor(() => JSON.parse(storedValues.get(locationKey)).latitude === 51);
+  await waitFor(() =>
+    elements.get("locationStatus").textContent.includes("Kartenpunkt"),
+  );
+  assert.equal(JSON.parse(storedValues.get(locationKey)).longitude, 11);
+
+  storedValues.set(
+    locationKey,
+    JSON.stringify({ latitude: 999, longitude: 11, label: "Ungültig" }),
+  );
+  resetPage();
+  const requestsBeforeInvalidLocation = requests.length;
+  await import("../src/js/wax-suggestions.js?invalid-location");
+  for (const listener of documentListeners.DOMContentLoaded) listener();
+  await waitFor(() =>
+    elements.get("recommendationList").innerHTML.includes("chooseLocationBtn"),
+  );
+  assert.equal(requests.length, requestsBeforeInvalidLocation);
 });
 
 async function waitFor(predicate) {

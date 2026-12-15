@@ -1,6 +1,6 @@
 {
   "name": "skibase",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "",
   "author": "jmfrohs & lBader44",
   "license": "MIT",
@@ -8,14 +8,21 @@
     "start": "node server/index.js",
     "build:css": "tailwindcss -c src/js/config/tailwind.config.js -i src/css/tailwind-input.css -o src/css/tailwind.css --minify",
     "format": "node scripts/format.js",
-    "tests": "node scripts/tests.js",
+    "test": "node --test tests/*.test.mjs",
+    "tests": "node --test tests/*.test.mjs",
     "pre-commit": "npm run format && npm run tests",
     "server:start": "cd server && node index.js",
     "server:install": "cd server && npm install",
     "server:stop": "taskkill /F /IM node.exe 2>nul || echo No server running",
     "gift-code:create": "node server/scripts/create-gift-code.js",
     "gift-code:list": "node server/scripts/gift-code-admin.js list",
-    "gift-code:remove": "node server/scripts/gift-code-admin.js remove"
+    "gift-code:remove": "node server/scripts/gift-code-admin.js remove",
+    "production:check": "node scripts/verify-production.js",
+    "production:verify-domain": "node scripts/verify-domain.js",
+    "smoke:local": "node scripts/smoke-local.js",
+    "auth:backup": "node scripts/backup-auth.js",
+    "auth:restart": "node scripts/restart-server.js",
+    "auth:restore": "node scripts/restore-auth.js"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.10",

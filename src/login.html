@@ -75,6 +75,7 @@ SOFTWARE.
 
         <section class="mt-8">
           <div
+            id="authModeTabs"
             class="grid grid-cols-2 rounded-2xl bg-card-dark-secondary p-1 border border-subtle"
           >
             <button
@@ -96,7 +97,7 @@ SOFTWARE.
           </div>
 
           <form id="authForm" class="mt-6 space-y-4" novalidate>
-            <div class="space-y-2">
+            <div id="emailField" class="space-y-2">
               <label for="email" class="block text-sm font-semibold"
                 >E-Mail</label
               >
@@ -113,7 +114,7 @@ SOFTWARE.
               />
             </div>
 
-            <div class="space-y-2">
+            <div id="passwordField" class="space-y-2">
               <label for="password" class="block text-sm font-semibold"
                 >Passwort</label
               >
@@ -145,6 +146,7 @@ SOFTWARE.
             </div>
 
             <label
+              id="rememberField"
               class="flex items-center justify-between gap-4 rounded-2xl bg-card-dark border border-subtle px-4 py-3"
             >
               <span>
@@ -189,6 +191,48 @@ SOFTWARE.
               />
             </label>
 
+            <div id="emailCodeFields" class="hidden space-y-3">
+              <p class="text-sm text-off-white/70">
+                Wir haben einen Anmeldecode an
+                <span
+                  id="emailCodeAddress"
+                  class="font-semibold text-off-white"
+                ></span>
+                gesendet.
+              </p>
+              <label for="emailCode" class="block text-sm font-semibold">
+                E-Mail-Code
+              </label>
+              <input
+                id="emailCode"
+                name="emailCode"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                required
+                placeholder="6-stelliger Code"
+                class="w-full rounded-2xl bg-card-dark border border-subtle px-4 py-3.5 text-center text-xl tracking-wider text-off-white placeholder:text-off-white/25 focus:border-primary focus:ring-primary"
+              />
+              <div class="flex items-center justify-between text-xs">
+                <button
+                  id="resendEmailCode"
+                  type="button"
+                  class="text-light-blue-info underline"
+                >
+                  Code erneut senden
+                </button>
+                <button
+                  id="cancelEmailCode"
+                  type="button"
+                  class="text-off-white/55 underline"
+                >
+                  Zurück
+                </button>
+              </div>
+            </div>
+
             <button
               id="submitButton"
               type="submit"
@@ -214,13 +258,13 @@ SOFTWARE.
           </button>
         </section>
 
-        <div class="my-7 flex items-center gap-3">
+        <div id="socialLoginDivider" class="my-7 flex items-center gap-3">
           <span class="h-px flex-1 bg-subtle"></span>
           <span class="text-xs text-off-white/35">oder weiter mit</span>
           <span class="h-px flex-1 bg-subtle"></span>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div id="socialLoginOptions" class="grid grid-cols-2 gap-3">
           <a
             id="googleLogin"
             href="/api/auth/google"
@@ -269,7 +313,13 @@ SOFTWARE.
         >
           Kontodaten werden verschlüsselt auf dem SkiBase-Server gespeichert.
           Ski- und Trainingsdaten werden lokal in diesem Browser gespeichert und
-          nicht durch die Anmeldung synchronisiert.
+          nicht durch die Anmeldung synchronisiert.<br />
+          Mehr dazu in der
+          <a
+            href="about.html#privacy"
+            class="text-light-blue-info underline decoration-light-blue-info/40 underline-offset-2 hover:text-light-blue-info/80"
+            >Datenschutzerklärung</a
+          >.
         </p>
       </main>
     </div>

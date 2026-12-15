@@ -28,8 +28,7 @@ SOFTWARE.
 <head>
   <meta charset="utf-8" />
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    name="viewport" />
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
   <title data-i18n="settings.title">Einstellungen</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -121,20 +120,51 @@ SOFTWARE.
             </select>
           </div>
         </section>
+
+        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
+          <div class="space-y-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+              data-i18n="settings.security">Sicherheit</h2>
+            <p class="text-sm font-semibold text-off-white" data-i18n="settings.emailTwoFactor">
+              Zwei-Faktor-Authentifizierung per E-Mail
+            </p>
+            <p class="text-xs leading-relaxed text-off-white/50" data-i18n="settings.emailTwoFactorHint">
+              Bei jeder Anmeldung wird ein einmaliger Code an deine Konto-E-Mail-Adresse gesendet.
+            </p>
+          </div>
+          <p id="emailTwoFactorStatus" class="text-xs" role="status" aria-live="polite"></p>
+          <a id="emailTwoFactorLogin" href="login.html"
+            class="hidden w-full rounded-2xl bg-primary px-4 py-3 text-center text-sm font-bold text-white"
+            data-i18n="settings.signInForSecurity">Anmelden</a>
+          <button id="enableEmailTwoFactor" type="button"
+            class="hidden w-full rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+            data-i18n="settings.enableEmailTwoFactor">Aktivieren</button>
+          <button id="disableEmailTwoFactor" type="button"
+            class="hidden w-full rounded-2xl border border-subtle bg-off-white/5 px-4 py-3 text-sm font-semibold text-off-white disabled:opacity-50"
+            data-i18n="settings.disableEmailTwoFactor">Deaktivieren</button>
+          <div id="emailTwoFactorEnrollment" class="hidden space-y-3">
+            <label for="emailTwoFactorCode" class="block text-sm font-semibold"
+              data-i18n="settings.enterEmailCode">E-Mail-Code eingeben</label>
+            <input id="emailTwoFactorCode" type="text" inputmode="numeric" autocomplete="one-time-code"
+              pattern="[0-9]{6}" maxlength="6" required placeholder="6-stelliger Code"
+              class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-center text-lg tracking-wider text-off-white focus:outline-none focus:border-primary" />
+            <div class="flex items-center justify-between text-xs">
+              <button id="resendEmailTwoFactorCode" type="button" class="text-light-blue-info underline"
+                data-i18n="settings.resendEmailCode">Code erneut senden</button>
+              <button id="cancelEmailTwoFactor" type="button" class="text-off-white/55 underline"
+                data-i18n="common.cancel">Abbrechen</button>
+            </div>
+            <button id="verifyEmailTwoFactorCode" type="button"
+              class="w-full rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+              data-i18n="settings.verifyEmailCode">Code bestätigen</button>
+          </div>
+        </section>
       </main>
     </div>
   </div>
 
   <script type="module" src="js/lang/lang.js"></script>
-  <script type="module">
-    import { getLanguage, setLanguage } from "./js/lang/lang.js";
-
-    const languageSelect = document.getElementById("languageSelect");
-    languageSelect.value = getLanguage();
-    languageSelect.addEventListener("change", () =>
-      setLanguage(languageSelect.value),
-    );
-  </script>
+  <script type="module" src="js/pages/settings.js"></script>
 </body>
 
 </html>

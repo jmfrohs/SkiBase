@@ -32,7 +32,20 @@ const loginMode = document.getElementById("loginMode");
 const registerMode = document.getElementById("registerMode");
 const passkeySetupOption = document.getElementById("passkeySetupOption");
 const passkeyLogin = document.getElementById("passkeyLogin");
+const emailCodeFields = document.getElementById("emailCodeFields");
+const emailCode = document.getElementById("emailCode");
+const emailCodeAddress = document.getElementById("emailCodeAddress");
+const resendEmailCode = document.getElementById("resendEmailCode");
+const emailField = document.getElementById("emailField");
+const passwordField = document.getElementById("passwordField");
+const rememberField = document.getElementById("rememberField");
+const rememberInput = document.getElementById("remember");
+const authModeTabs = document.getElementById("authModeTabs");
+const socialLoginDivider = document.getElementById("socialLoginDivider");
+const socialLoginOptions = document.getElementById("socialLoginOptions");
 let mode = "login";
+let stage = "credentials";
+let passkeysEnabled = true;
 
 function setStatus(message, isError = true) {
   status.textContent = message;
@@ -59,6 +72,7 @@ async function api(path, options = {}) {
 }
 
 function setMode(nextMode) {
+  showCredentialStage();
   mode = nextMode;
   const registering = mode === "register";
   loginMode.classList.toggle("bg-primary", !registering);
@@ -74,6 +88,48 @@ function setMode(nextMode) {
   passkeySetupOption.classList.add("hidden");
   passkeySetupOption.classList.remove("flex");
   setStatus("");
+}
+
+function showEmailCodeStage(maskedEmail = "") {
+  stage = "emailCode";
+  emailField.hidden = true;
+  passwordField.hidden = true;
+  rememberField.hidden = true;
+  passkeySetupOption.hidden = true;
+  passkeyLogin.hidden = true;
+  authModeTabs.hidden = true;
+  socialLoginDivider.hidden = true;
+  socialLoginOptions.hidden = true;
+  emailCodeAddress.textContent =
+    maskedEmail || "deine hinterlegte E-Mail-Adresse";
+  emailCodeFields.classList.remove("hidden");
+  emailCode.required = true;
+  email.disabled = true;
+  password.disabled = true;
+  password.value = "";
+  rememberInput.disabled = true;
+  submitButton.textContent = "Code bestätigen";
+  emailCode.focus();
+}
+
+function showCredentialStage() {
+  stage = "credentials";
+  emailField.hidden = false;
+  passwordField.hidden = false;
+  rememberField.hidden = false;
+  passkeySetupOption.hidden = false;
+  passkeyLogin.hidden = !passkeysEnabled;
+  authModeTabs.hidden = false;
+  socialLoginDivider.hidden = false;
+  socialLoginOptions.hidden = false;
+  emailCodeFields.classList.add("hidden");
+  emailCode.required = false;
+  emailCode.value = "";
+  email.disabled = false;
+  password.disabled = false;
+  rememberInput.disabled = false;
+  submitButton.textContent =
+    mode === "register" ? "Konto erstellen" : "Anmelden";
 }
 
 function bufferToBase64url(buffer) {
@@ -148,11 +204,21 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   submitButton.disabled = true;
-  setStatus(
-    mode === "register" ? "Konto wird erstellt …" : "Anmeldung läuft …",
-    false,
-  );
   try {
+    if (stage === "emailCode") {
+      setStatus("Code wird geprüft …", false);
+      await api("/email-2fa/verify-login", {
+        method: "POST",
+        body: JSON.stringify({ code: emailCode.value }),
+      });
+      window.location.assign("profile.html");
+      return;
+    }
+
+    setStatus(
+      mode === "register" ? "Konto wird erstellt …" : "Anmeldung läuft …",
+      false,
+    );
     const payload = await api(`/${mode}`, {
       method: "POST",
       body: JSON.stringify({
@@ -167,6 +233,11 @@ form.addEventListener("submit", async (event) => {
       setStatus(payload.message, false);
       return;
     }
+    if (payload.requiresEmailCode) {
+      showEmailCodeStage(payload.email);
+      setStatus("Bitte bestätige den Code aus deiner E-Mail.", false);
+      return;
+    }
     window.location.assign("profile.html");
   } catch (error) {
     setStatus(error.message);
@@ -174,6 +245,37 @@ form.addEventListener("submit", async (event) => {
     submitButton.disabled = false;
   }
 });
+
+resendEmailCode.addEventListener("click", async () => {
+  resendEmailCode.disabled = true;
+  try {
+    const payload = await api("/email-2fa/resend-login", {
+      method: "POST",
+      body: "{}",
+    });
+    setStatus(payload.message, false);
+  } catch (error) {
+    setStatus(error.message);
+  } finally {
+    resendEmailCode.disabled = false;
+  }
+});
+
+document
+  .getElementById("cancelEmailCode")
+  .addEventListener("click", async () => {
+    try {
+      await api("/email-2fa/cancel-login", {
+        method: "POST",
+        body: "{}",
+      });
+    } catch (error) {
+      setStatus(error.message);
+      return;
+    }
+    showCredentialStage();
+    setStatus("");
+  });
 
 passkeyLogin.addEventListener("click", async () => {
   if (!window.PublicKeyCredential) {
@@ -194,7 +296,7 @@ passkeyLogin.addEventListener("click", async () => {
     const credential = await navigator.credentials.get({
       publicKey: prepareRequestOptions(options),
     });
-    await api("/webauthn/login/verify", {
+    const result = await api("/webauthn/login/verify", {
       method: "POST",
       body: JSON.stringify({
         email: email.value,
@@ -202,6 +304,11 @@ passkeyLogin.addEventListener("click", async () => {
         response: credentialToJSON(credential),
       }),
     });
+    if (result.requiresEmailCode) {
+      showEmailCodeStage(result.email);
+      setStatus("Bitte bestätige den Code aus deiner E-Mail.", false);
+      return;
+    }
     window.location.assign("profile.html");
   } catch (error) {
     setStatus(
@@ -239,9 +346,23 @@ async function initialize() {
       document.getElementById("googleLogin").dataset.disabled = "true";
     if (!config.appleEnabled)
       document.getElementById("appleLogin").dataset.disabled = "true";
-    if (!config.passkeysEnabled) passkeyLogin.hidden = true;
+    if (!config.passkeysEnabled) {
+      passkeysEnabled = false;
+      passkeyLogin.hidden = true;
+    }
   } catch (error) {
     console.error("Anmeldekonfiguration konnte nicht geladen werden:", error);
+  }
+  const emailTwoFactor = new URLSearchParams(window.location.search).get(
+    "email2fa",
+  );
+  if (emailTwoFactor === "required") {
+    showEmailCodeStage();
+    setStatus("Bitte bestätige den Code aus deiner E-Mail.", false);
+  } else if (emailTwoFactor === "unavailable") {
+    setStatus(
+      "Der E-Mail-Code konnte nicht zugestellt werden. Bitte versuche es später erneut.",
+    );
   }
 }
 

@@ -190,7 +190,7 @@ export const translations = {
       <p>Wenn du ein Konto erstellst oder dich anmeldest, werden E-Mail-Adresse, Vorname, Nachname und gegebenenfalls ein Profilbild gespeichert. Passwörter werden nur als gesalzener Hash gespeichert. Bei einer Passkey-Anmeldung werden die erforderlichen öffentlichen Anmeldedaten und bei der Anmeldung über Google oder Apple die jeweilige Anbieterkennung gespeichert.</p>
       <p>Für den 14-tägigen Testzeitraum und den gewählten Tarif speichert SkiBase am Konto Plan, Trial-Startdatum und die Entscheidung für Free. Ohne Konto wird nur das lokale Trial-Startdatum im Browser gespeichert. SkiBase erhebt derzeit keine Zahlungsdaten.</p>
       <p>Wenn du einen Pro-Geschenkcode einlöst, speichern wir den Einlösungszeitpunkt und eine interne Kennung des verwendeten Codes am Konto. Der eingegebene Klartext-Code wird nicht gespeichert.</p>
-      <p>Zur Anmeldung setzt SkiBase notwendige Session-Cookies. Sitzungen sind standardmäßig acht Stunden und mit „angemeldet bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für höchstens zehn Minuten dazu, die Anmeldung über Google oder Apple abzusichern. Kontodaten können im Profil geändert und das Konto dort gelöscht werden.</p>
+      <p>Zur Anmeldung setzt SkiBase notwendige Session-Cookies. Sitzungen sind standardmäßig acht Stunden und mit „angemeldet bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für höchstens zehn Minuten dazu, die Anmeldung über Google oder Apple abzusichern. Wenn du die E-Mail-Zwei-Faktor-Authentifizierung aktivierst, sendet SkiBase bei Anmeldungen einen einmaligen Code an deine Konto-E-Mail-Adresse. Dazu werden die E-Mail-Adresse und der Zeitpunkt der Code-Anforderung vom konfigurierten SMTP-Mailanbieter verarbeitet; der Code ist fünf Minuten gültig. Kontodaten können im Profil geändert und das Konto dort gelöscht werden.</p>
       <h3>4. Technische Daten und Sicherheit</h3>
       <p>Beim Aufruf der Anwendung verarbeitet der Server technisch erforderliche Verbindungsdaten, insbesondere IP-Adresse, Zeitpunkt, angeforderte Seite bzw. API-Pfad und HTTP-Methode. Diese Daten dienen dem sicheren Betrieb, der Fehleranalyse und dem Schutz vor missbräuchlichen Anmeldeversuchen. Kontodaten und Sitzungshashes werden in einer verschlüsselten Serverdatei gespeichert.</p>
       <h3>5. Standort, Wetter und externe Dienste</h3>
@@ -214,6 +214,24 @@ export const translations = {
     "settings.languageDescription": "Wähle die Sprache der App aus.",
     "settings.german": "Deutsch",
     "settings.english": "Englisch",
+    "settings.security": "Sicherheit",
+    "settings.emailTwoFactor": "Zwei-Faktor-Authentifizierung per E-Mail",
+    "settings.emailTwoFactorHint":
+      "Bei jeder Anmeldung wird ein einmaliger Code an deine Konto-E-Mail-Adresse gesendet.",
+    "settings.emailTwoFactorActive": "E-Mail-Code-Anmeldung ist aktiv.",
+    "settings.emailTwoFactorInactive": "E-Mail-Code-Anmeldung ist deaktiviert.",
+    "settings.emailTwoFactorUnavailable":
+      "Der Mailversand ist auf diesem Server nicht eingerichtet.",
+    "settings.enableEmailTwoFactor": "E-Mail-Code aktivieren",
+    "settings.disableEmailTwoFactor": "E-Mail-Code deaktivieren",
+    "settings.signInForSecurity": "Bitte melde dich an, um Sicherheitseinstellungen zu ändern.",
+    "settings.emailCodeSent": "Ein Bestätigungscode wurde an deine Konto-E-Mail-Adresse gesendet.",
+    "settings.enterEmailCode": "E-Mail-Code eingeben",
+    "settings.verifyEmailCode": "Code bestätigen",
+    "settings.resendEmailCode": "Code erneut senden",
+    "settings.securityError": "Die Sicherheitseinstellung konnte nicht geladen werden.",
+    "settings.confirmPassword": "Bitte bestätige die Änderung mit deinem aktuellen Passwort.",
+    "settings.passwordRequired": "Bitte gib dein aktuelles Passwort ein.",
 
     "guiSettings.title": "Benutzeroberfläche",
     "guiSettings.appearance": "Darstellung",
@@ -606,7 +624,7 @@ export const translations = {
     "waxSuggestions.useCoordinates": "Koordinaten verwenden",
     "waxSuggestions.mapAttribution": "Kartendaten © OpenStreetMap-Mitwirkende.",
     "waxSuggestions.mapPrivacy":
-      "Die Ortssuche nutzt OpenStreetMap. Koordinaten werden nur für die Wetterabfrage an Open-Meteo gesendet.",
+      "Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert. Die Ortssuche nutzt OpenStreetMap. Koordinaten werden für die Wetterabfrage an Open-Meteo gesendet.",
     "waxSuggestions.locationIdle": "Noch kein Standort ausgewählt.",
     "waxSuggestions.nearbyTrails": "Loipen in der Nähe",
     "waxSuggestions.noTrailsYet": "Standort auswählen, um Loipen zu suchen.",
@@ -1036,7 +1054,7 @@ export const translations = {
       <p>If you create an account or sign in, your email address, first name, last name, and any profile picture are stored. Passwords are stored only as salted hashes. For passkey sign-in, the required public authentication data is stored; for Google or Apple sign-in, the relevant provider identifier is stored.</p>
       <p>For the 14-day trial and selected plan, SkiBase stores the plan, trial start date, and Free selection with the account. Without an account, only the local trial start date is stored in the browser. SkiBase currently collects no payment data.</p>
       <p>When you redeem a Pro gift code, SkiBase stores the redemption time and an internal identifier for the used code with the account. The entered plain-text code is not stored.</p>
-      <p>SkiBase uses necessary session cookies for sign-in. Sessions normally last eight hours and up to 30 days when “stay signed in” is selected. OAuth state cookies protect Google or Apple sign-in and remain for no more than ten minutes. Account data can be changed and the account can be deleted in the profile.</p>
+      <p>SkiBase uses necessary session cookies for sign-in. Sessions normally last eight hours and up to 30 days when “stay signed in” is selected. OAuth state cookies protect Google or Apple sign-in and remain for no more than ten minutes. If you enable email two-factor authentication, SkiBase sends a one-time code to your account email address when you sign in. The configured SMTP email provider processes the address and time of the code request; the code expires after five minutes. Account data can be changed and the account can be deleted in the profile.</p>
       <h3>4. Technical data and security</h3>
       <p>When the application is accessed, the server processes technically required connection data, in particular IP address, time, requested page or API path, and HTTP method. This data is used for secure operation, troubleshooting, and protection against abusive sign-in attempts. Account data and session hashes are stored in an encrypted server file.</p>
       <h3>5. Location, weather, and external services</h3>
@@ -1060,6 +1078,24 @@ export const translations = {
     "settings.languageDescription": "Choose the app language.",
     "settings.german": "German",
     "settings.english": "English",
+    "settings.security": "Security",
+    "settings.emailTwoFactor": "Email two-factor authentication",
+    "settings.emailTwoFactorHint":
+      "A one-time code will be sent to your account email address at each sign-in.",
+    "settings.emailTwoFactorActive": "Email-code sign-in is enabled.",
+    "settings.emailTwoFactorInactive": "Email-code sign-in is disabled.",
+    "settings.emailTwoFactorUnavailable":
+      "Email delivery is not configured on this server.",
+    "settings.enableEmailTwoFactor": "Enable email codes",
+    "settings.disableEmailTwoFactor": "Disable email codes",
+    "settings.signInForSecurity": "Sign in to change security settings.",
+    "settings.emailCodeSent": "A confirmation code was sent to your account email address.",
+    "settings.enterEmailCode": "Enter email code",
+    "settings.verifyEmailCode": "Verify code",
+    "settings.resendEmailCode": "Resend code",
+    "settings.securityError": "Could not load the security setting.",
+    "settings.confirmPassword": "Confirm this change with your current password.",
+    "settings.passwordRequired": "Please enter your current password.",
 
     "guiSettings.title": "Appearance",
     "guiSettings.appearance": "Appearance",
@@ -1446,7 +1482,7 @@ export const translations = {
     "waxSuggestions.useCoordinates": "Use coordinates",
     "waxSuggestions.mapAttribution": "Map data © OpenStreetMap contributors.",
     "waxSuggestions.mapPrivacy":
-      "Place search uses OpenStreetMap. Coordinates are sent to Open-Meteo only for the weather request.",
+      "The last selected location is saved on this device. Place search uses OpenStreetMap. Coordinates are sent to Open-Meteo for the weather request.",
     "waxSuggestions.locationIdle": "No location selected yet.",
     "waxSuggestions.nearbyTrails": "Nearby trails",
     "waxSuggestions.noTrailsYet": "Select a location to search for trails.",

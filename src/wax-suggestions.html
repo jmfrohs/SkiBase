@@ -345,14 +345,6 @@ SOFTWARE.
       </header>
 
       <main class="relative flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-        <div id="locationLoader"
-          class="location-loader absolute inset-0 z-[100] flex flex-col items-center justify-center gap-5" role="status"
-          aria-live="polite" aria-label="Wachsvorschläge laden..." data-i18n-aria-label="waxSuggestions.loading">
-          <div class="location-loader-spinner" aria-hidden="true"></div>
-          <p class="text-sm font-semibold tracking-wide text-white/75" data-i18n="waxSuggestions.loading">
-            Wachsvorschläge laden...
-          </p>
-        </div>
         <section
           class="recommendation-panel rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl shadow-black/20">
           <div id="recommendationList" class="space-y-3" aria-live="polite"></div>
@@ -528,13 +520,23 @@ SOFTWARE.
                 Karte wird geladen...
               </p>
               <p class="text-[10px] leading-relaxed text-off-white/35" data-i18n="waxSuggestions.mapPrivacy">
-                Die Ortssuche nutzt OpenStreetMap. Koordinaten werden nur für
-                die Wetterabfrage an Open-Meteo gesendet.
+                Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert.
+                Die Ortssuche nutzt OpenStreetMap. Koordinaten werden für die
+                Wetterabfrage an Open-Meteo gesendet.
               </p>
             </div>
           </div>
         </div>
       </section>
+
+      <div id="locationLoader"
+        class="location-loader absolute inset-0 z-[100] flex flex-col items-center justify-center gap-5" role="status"
+        aria-live="polite" aria-label="Wachsvorschläge laden..." data-i18n-aria-label="waxSuggestions.loading">
+        <div class="location-loader-spinner" aria-hidden="true"></div>
+        <p class="text-sm font-semibold tracking-wide text-white/75" data-i18n="waxSuggestions.loading">
+          Wachsvorschläge laden...
+        </p>
+      </div>
     </div>
 
     <nav
