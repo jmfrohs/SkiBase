@@ -27,6 +27,8 @@ SOFTWARE.
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
     <meta
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
       name="viewport"
@@ -264,7 +266,7 @@ SOFTWARE.
           <span class="h-px flex-1 bg-subtle"></span>
         </div>
 
-        <div id="socialLoginOptions" class="grid grid-cols-2 gap-3">
+        <div id="socialLoginOptions" class="grid gap-3">
           <a
             id="googleLogin"
             href="/api/auth/google"
@@ -289,22 +291,6 @@ SOFTWARE.
               />
             </svg>
             Google
-          </a>
-          <a
-            id="appleLogin"
-            href="/api/auth/apple"
-            class="flex items-center justify-center gap-2 rounded-2xl bg-black px-4 py-3 text-sm font-semibold text-white border border-white/15 hover:bg-zinc-900 transition-colors"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              class="h-5 w-5 fill-current"
-            >
-              <path
-                d="M17.05 12.54c.02-2.01 1.64-2.98 1.72-3.03a3.7 3.7 0 0 0-2.91-1.57c-1.22-.13-2.4.74-3.02.74-.63 0-1.58-.72-2.61-.7a3.84 3.84 0 0 0-3.24 1.98c-1.4 2.42-.36 5.98.98 7.94.67.95 1.44 2 2.45 1.96 1-.04 1.37-.63 2.58-.63 1.2 0 1.55.63 2.6.61 1.07-.02 1.74-.96 2.38-1.92a7.9 7.9 0 0 0 1.09-2.22 3.46 3.46 0 0 1-2.02-3.16Zm-1.97-5.91A3.5 3.5 0 0 0 15.9 4a3.6 3.6 0 0 0-2.36 1.25 3.36 3.36 0 0 0-.84 2.53 2.98 2.98 0 0 0 2.38-1.15Z"
-              />
-            </svg>
-            Apple
           </a>
         </div>
 

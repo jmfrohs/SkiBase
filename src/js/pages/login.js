@@ -321,13 +321,12 @@ passkeyLogin.addEventListener("click", async () => {
   }
 });
 
-["googleLogin", "appleLogin"].forEach((id) => {
-  document.getElementById(id).addEventListener("click", (event) => {
-    if (event.currentTarget.dataset.disabled === "true") {
-      event.preventDefault();
-      setStatus("Diese Anmeldung ist noch nicht auf dem Server konfiguriert.");
-    }
-  });
+const googleLogin = document.getElementById("googleLogin");
+googleLogin.addEventListener("click", (event) => {
+  if (event.currentTarget.dataset.disabled === "true") {
+    event.preventDefault();
+    setStatus("Diese Anmeldung ist noch nicht auf dem Server konfiguriert.");
+  }
 });
 
 async function initialize() {
@@ -342,10 +341,7 @@ async function initialize() {
   }
   try {
     const config = await api("/config");
-    if (!config.googleEnabled)
-      document.getElementById("googleLogin").dataset.disabled = "true";
-    if (!config.appleEnabled)
-      document.getElementById("appleLogin").dataset.disabled = "true";
+    if (!config.googleEnabled) googleLogin.dataset.disabled = "true";
     if (!config.passkeysEnabled) {
       passkeysEnabled = false;
       passkeyLogin.hidden = true;

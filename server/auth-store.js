@@ -25,6 +25,7 @@ SOFTWARE.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { PRO_STATUSES } = require("./billing");
 
 const DATA_DIR = process.env.AUTH_DATA_DIR
   ? path.resolve(process.env.AUTH_DATA_DIR)
@@ -145,6 +146,13 @@ class AuthStore {
     return this.users.find((user) => user.id === id);
   }
 
+  findByStripeCustomer(customerId) {
+    if (!customerId) return undefined;
+    return this.users.find(
+      (user) => user.subscription?.billing?.customerId === customerId,
+    );
+  }
+
   findByProvider(provider, subject) {
     return this.users.find((user) =>
       user.providers?.some(
@@ -223,9 +231,33 @@ class AuthStore {
   }
 
   removeGiftCode(id) {
-    const previousLength = this.giftCodes.length;
+    const giftCode = this.giftCodes.find((item) => item.id === id);
+    const user = this.users.find(
+      (item) =>
+        item.subscription?.plan === "pro" &&
+        item.subscription?.source === "gift-code" &&
+        item.subscription?.giftCodeId === id,
+    );
+    if (!giftCode && !user) return false;
+
+    if (user) {
+      const { giftedAt, giftCodeId, ...subscription } = user.subscription;
+      const hasActiveBilling = PRO_STATUSES.has(subscription.billing?.status);
+      const now = new Date().toISOString();
+      user.subscription = {
+        ...subscription,
+        plan: hasActiveBilling ? "pro" : "free",
+        source: hasActiveBilling ? "stripe" : undefined,
+        ...(hasActiveBilling
+          ? {}
+          : {
+              trialStartedAt: subscription.trialStartedAt || now,
+              freeSelectedAt: subscription.freeSelectedAt || now,
+            }),
+      };
+      user.updatedAt = now;
+    }
     this.giftCodes = this.giftCodes.filter((item) => item.id !== id);
-    if (this.giftCodes.length === previousLength) return false;
     this.persist();
     return true;
   }

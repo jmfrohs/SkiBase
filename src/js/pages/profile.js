@@ -22,7 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { t } from "../lang/lang.js";
+import { getLanguage, t } from "../lang/lang.js";
 import { createAvatarDataUrl, renderAvatar } from "../utils/avatar.js";
 
 const form = document.getElementById("profileForm");
@@ -54,6 +54,23 @@ const subscriptionStatus = document.getElementById("subscriptionStatus");
 const subscriptionHint = document.getElementById("subscriptionHint");
 const subscriptionUsage = document.getElementById("subscriptionUsage");
 const subscriptionAction = document.getElementById("subscriptionAction");
+const billingPanel = document.getElementById("billingPanel");
+const manageBilling = document.getElementById("manageBilling");
+const checkoutButtons = [
+  {
+    interval: "month",
+    button: document.getElementById("checkoutMonthly"),
+    price: document.getElementById("priceMonthly"),
+    priceKey: "profile.priceMonth",
+  },
+  {
+    interval: "year",
+    button: document.getElementById("checkoutYearly"),
+    price: document.getElementById("priceYearly"),
+    priceKey: "profile.priceYear",
+  },
+];
+let billingConfig = { enabled: false, plans: [] };
 const giftCodePanel = document.getElementById("giftCodePanel");
 const giftCodeInput = document.getElementById("giftCodeInput");
 const redeemGiftCode = document.getElementById("redeemGiftCode");
@@ -120,6 +137,45 @@ function fillForm(profile) {
   renderSubscription(profile.subscription);
 }
 
+function formatPrice(plan) {
+  if (!Number.isFinite(plan?.amount) || !plan.currency) return "";
+  return new Intl.NumberFormat(getLanguage(), {
+    style: "currency",
+    currency: plan.currency.toUpperCase(),
+  }).format(plan.amount / 100);
+}
+
+function formatBillingDate(value) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleDateString(getLanguage())
+    : "";
+}
+
+function billingHint(billing) {
+  if (billing?.status === "past_due") return t("profile.billingPastDue");
+  const date = formatBillingDate(billing?.currentPeriodEnd);
+  if (!date) return t("profile.planProHint");
+  return `${t("profile.planProHint")} ${t(
+    billing.cancelAtPeriodEnd ? "profile.billingEnds" : "profile.billingRenews",
+    { date },
+  )}`;
+}
+
+function renderBilling(subscription, plan) {
+  const canSubscribe = billingConfig.enabled && plan !== "pro";
+  billingPanel.classList.toggle("hidden", !canSubscribe);
+  manageBilling.classList.toggle("hidden", !subscription.billing?.manageable);
+  for (const { interval, button, price, priceKey } of checkoutButtons) {
+    const planConfig = billingConfig.plans.find(
+      (item) => item.interval === interval,
+    );
+    button.classList.toggle("hidden", !planConfig);
+    const formatted = formatPrice(planConfig);
+    price.textContent = formatted ? t(priceKey, { price: formatted }) : "";
+  }
+}
+
 function renderSubscription(subscription) {
   if (!subscription) return;
   const plan = subscription.plan || "free";
@@ -132,15 +188,18 @@ function renderSubscription(subscription) {
           days: subscription.trialDaysRemaining ?? 14,
         })
       : plan === "pro"
-        ? t("profile.planProHint")
+        ? billingHint(subscription.billing)
         : t("profile.planFreeHint");
   subscriptionUsage.textContent =
     plan === "pro" ? t("profile.planProUsage") : t("profile.planLimitedUsage");
+  const showAction = plan === "trial" || !billingConfig.enabled;
+  subscriptionAction.classList.toggle("hidden", !showAction);
   subscriptionAction.textContent =
     plan === "trial" ? t("profile.chooseFree") : t("profile.subscriptionSoon");
   subscriptionAction.disabled = plan !== "trial";
   subscriptionAction.classList.toggle("opacity-50", plan !== "trial");
   subscriptionAction.classList.toggle("cursor-not-allowed", plan !== "trial");
+  renderBilling(subscription, plan);
   giftCodePanel.classList.toggle("hidden", plan === "pro");
   if (plan === "pro") {
     giftCodeInput.value = "";
@@ -389,6 +448,66 @@ subscriptionAction.addEventListener("click", async () => {
   }
 });
 
+async function openStripe(path, body, buttons) {
+  buttons.forEach((button) => (button.disabled = true));
+  try {
+    const { url } = await api(path, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    window.location.assign(url);
+  } catch (error) {
+    showStatus(error.message || t("profile.billingError"), true);
+    buttons.forEach((button) => (button.disabled = false));
+  }
+}
+
+checkoutButtons.forEach(({ interval, button }) => {
+  button.addEventListener("click", () => {
+    void openStripe(
+      "/billing/checkout",
+      { interval },
+      checkoutButtons.map((item) => item.button),
+    );
+  });
+});
+
+manageBilling.addEventListener("click", () => {
+  void openStripe("/billing/portal", {}, [manageBilling]);
+});
+
+async function handleBillingReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const result = params.get("billing");
+  if (!result) return;
+  window.history.replaceState(null, "", window.location.pathname);
+
+  if (result === "cancelled") {
+    showStatus(t("profile.billingCancelled"));
+    return;
+  }
+  // Der Stripe-Webhook kann wenige Sekunden nach der Weiterleitung eintreffen.
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    if (currentUser?.subscription?.plan === "pro") {
+      showStatus(t("profile.billingSuccess"));
+      return;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 2000));
+    try {
+      const { user } = await api("/me");
+      currentUser = user;
+      renderSubscription(user.subscription);
+    } catch (error) {
+      console.error("Abo-Status konnte nicht aktualisiert werden:", error);
+    }
+  }
+  if (currentUser?.subscription?.plan === "pro") {
+    showStatus(t("profile.billingSuccess"));
+  } else {
+    showStatus(t("profile.billingPending"));
+  }
+}
+
 redeemGiftCode.addEventListener("click", async () => {
   const code = giftCodeInput.value.trim();
   if (!code) {
@@ -469,9 +588,16 @@ window.addEventListener("skibase:languagechange", () => {
 
 async function initialize() {
   try {
+    const config = await api("/config");
+    billingConfig = config.billing || billingConfig;
+  } catch (error) {
+    console.error("Zahlungskonfiguration konnte nicht geladen werden:", error);
+  }
+  try {
     const { user } = await api("/me");
     currentUser = user;
     fillForm(user);
+    void handleBillingReturn();
   } catch (error) {
     if (error.status === 401) {
       window.location.replace("login.html");

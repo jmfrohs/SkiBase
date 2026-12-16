@@ -543,7 +543,7 @@ function renderFeaturedWax(wax, index, temperature, allowNearest) {
     range &&
     (temperature < range.min || temperature > range.max);
   return `
-    <article class="wax-featured-card ${isNearestFallback ? "wax-featured-card--nearest" : ""}">
+    <article class="wax-featured-card ${isNearestFallback ? "wax-featured-card--nearest" : ""}" style="--wax-color:${escapeHtml(wax.color || "#64748b")}">
       <div class="wax-featured-content">
         <div class="wax-canister" aria-hidden="true">
           <div class="wax-canister-label" style="background:linear-gradient(160deg, ${escapeHtml(wax.color || "#64748b")}, color-mix(in srgb, ${escapeHtml(wax.color || "#64748b")} 72%, #18181b));">
@@ -589,7 +589,7 @@ function renderAlternativeWax(wax, index, temperature, allowNearest) {
     range &&
     (temperature < range.min || temperature > range.max);
   return `
-          <article class="rounded-2xl border ${isNearestFallback ? "border-amber-300/25 bg-amber-300/[0.04]" : "border-white/10 bg-white/[0.03]"} p-3">
+          <article class="wax-alternative-card rounded-2xl border ${isNearestFallback ? "border-amber-300/25" : ""} p-3" style="--wax-color:${escapeHtml(wax.color || "#64748b")}">
             <div class="mb-2 flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold uppercase tracking-wider ${isNearestFallback ? "text-amber-200/70" : "text-off-white/50"}">${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : "waxSuggestions.alternativeWax"))} ${index + 1}</span>
             </div>
@@ -742,6 +742,9 @@ function renderRecommendations() {
 
   const recommendationList = $("recommendationList");
   if (!recommendationList) return;
+  const recommendationPanel = $("recommendationPanel");
+  recommendationPanel?.style.setProperty("--wax-color", "#64748b");
+  $("locationMenuBtn")?.style.setProperty("color", "#64748b");
   const forecastContext =
     (selectedLocation
       ? `<p class="text-xs font-medium text-light-blue-info">${escapeHtml(t("waxSuggestions.locationSelected", { location: selectedLocation.label }))}</p>`
@@ -829,6 +832,15 @@ function renderRecommendations() {
           "",
         ],
       ];
+  const featuredWax = sections.find(([, waxes]) => waxes.length)?.[1][0];
+  recommendationPanel?.style.setProperty(
+    "--wax-color",
+    featuredWax?.color || "#64748b",
+  );
+  $("locationMenuBtn")?.style.setProperty(
+    "color",
+    featuredWax?.color || "#64748b",
+  );
 
   recommendationList.innerHTML =
     forecastContext +

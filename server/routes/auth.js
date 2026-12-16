@@ -32,6 +32,13 @@ const {
   verifyRegistrationResponse,
 } = require("@simplewebauthn/server");
 const store = require("../auth-store");
+const Stripe = require("stripe");
+const { createBilling, BillingError } = require("../billing");
+const {
+  mergeCategoryData,
+  validateDeletions,
+  validateItems,
+} = require("../data-sync");
 
 const router = express.Router();
 const challenges = new Map();
@@ -53,6 +60,11 @@ const EMAIL_CODE_MAX_RESENDS = 3;
 const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 const appOrigin = process.env.APP_ORIGIN || "http://localhost:3001";
 const rpID = process.env.WEBAUTHN_RP_ID || new URL(appOrigin).hostname;
+const billing = createBilling({
+  store,
+  appOrigin,
+  createClient: (key) => new Stripe(key),
+});
 
 function createEmailTransport() {
   const host = String(process.env.SMTP_HOST || "").trim();
@@ -112,6 +124,7 @@ function subscriptionFor(user) {
             Math.ceil((trialEndsAt - Date.now()) / (24 * 60 * 60 * 1000)),
           )
         : 0,
+    billing: billing.billingSummary(user.subscription?.billing),
     limits: isPro
       ? null
       : {
@@ -237,64 +250,6 @@ function oauthUser(provider, subject, email, firstName = "", lastName = "") {
     createdAt: now,
     updatedAt: now,
   });
-}
-
-function jwtPart(value) {
-  return Buffer.from(JSON.stringify(value)).toString("base64url");
-}
-
-function createAppleClientSecret() {
-  const now = Math.floor(Date.now() / 1000);
-  const header = jwtPart({ alg: "ES256", kid: process.env.APPLE_KEY_ID });
-  const payload = jwtPart({
-    iss: process.env.APPLE_TEAM_ID,
-    iat: now,
-    exp: now + 5 * 60,
-    aud: "https://appleid.apple.com",
-    sub: process.env.APPLE_CLIENT_ID,
-  });
-  const signingInput = `${header}.${payload}`;
-  const signature = crypto.sign("sha256", Buffer.from(signingInput), {
-    key: String(process.env.APPLE_PRIVATE_KEY).replace(/\\n/g, "\n"),
-    dsaEncoding: "ieee-p1363",
-  });
-  return `${signingInput}.${signature.toString("base64url")}`;
-}
-
-async function verifyAppleIdentityToken(token, audience, expectedNonce) {
-  const parts = token.split(".");
-  if (parts.length !== 3) throw new Error("Ungültige Apple-Anmeldung.");
-  const header = JSON.parse(
-    Buffer.from(parts[0], "base64url").toString("utf8"),
-  );
-  const claims = JSON.parse(
-    Buffer.from(parts[1], "base64url").toString("utf8"),
-  );
-  const response = await fetch("https://appleid.apple.com/auth/keys");
-  if (!response.ok)
-    throw new Error("Die Apple-Signatur konnte nicht geprüft werden.");
-  const { keys } = await response.json();
-  const jwk = keys.find((key) => key.kid === header.kid);
-  if (!jwk) throw new Error("Unbekannter Apple-Signaturschlüssel.");
-  const verified = crypto.verify(
-    "sha256",
-    Buffer.from(`${parts[0]}.${parts[1]}`),
-    {
-      key: crypto.createPublicKey({ key: jwk, format: "jwk" }),
-      dsaEncoding: "ieee-p1363",
-    },
-    Buffer.from(parts[2], "base64url"),
-  );
-  if (
-    !verified ||
-    claims.iss !== "https://appleid.apple.com" ||
-    claims.aud !== audience ||
-    claims.exp <= Math.floor(Date.now() / 1000) ||
-    claims.nonce !== expectedNonce
-  ) {
-    throw new Error("Die Apple-Anmeldung ist nicht vertrauenswürdig.");
-  }
-  return claims;
 }
 
 function parseCookies(header = "") {
@@ -564,7 +519,6 @@ function requireUser(req, res, next) {
 
 function requireSameOrigin(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  if (req.path === "/apple/callback") return next();
 
   const fetchSite = req.get("sec-fetch-site");
   if (fetchSite === "cross-site") {
@@ -703,19 +657,17 @@ function validateAvatar(value) {
 
 router.use(requireSameOrigin);
 
-router.get("/config", (req, res) => {
+router.get("/config", async (req, res) => {
   res.json({
     googleEnabled: Boolean(
       process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
     ),
-    appleEnabled: Boolean(
-      process.env.APPLE_CLIENT_ID &&
-        process.env.APPLE_TEAM_ID &&
-        process.env.APPLE_KEY_ID &&
-        process.env.APPLE_PRIVATE_KEY,
-    ),
     passkeysEnabled: true,
     emailOtpAvailable: Boolean(emailTransport),
+    billing: {
+      enabled: billing.isEnabled(),
+      plans: await billing.publicPlans(),
+    },
   });
 });
 
@@ -723,6 +675,132 @@ router.get("/me", requireUser, (req, res) => {
   req.authUser = ensureSubscription(req.authUser);
   res.json({ user: publicUser(req.authUser) });
 });
+
+function userDataSync(user) {
+  return (
+    user.dataSync || {
+      preferences: { skis: true, logbook: true },
+      data: { skis: [], logbook: [] },
+      deleted: { skis: [], logbook: [] },
+    }
+  );
+}
+
+function publicDataSync(sync) {
+  return {
+    preferences: sync.preferences,
+    data: {
+      skis: sync.preferences.skis ? sync.data.skis : [],
+      logbook: sync.preferences.logbook ? sync.data.logbook : [],
+    },
+    deleted: {
+      skis: sync.preferences.skis ? sync.deleted.skis : [],
+      logbook: sync.preferences.logbook ? sync.deleted.logbook : [],
+    },
+  };
+}
+
+router.get("/sync", requireUser, (req, res) => {
+  res.json(publicDataSync(userDataSync(req.authUser)));
+});
+
+router.put("/sync", requireUser, (req, res) => {
+  const preferences = req.body?.preferences;
+  const data = req.body?.data;
+  const deleted = req.body?.deleted || {};
+  if (
+    !preferences ||
+    typeof preferences.skis !== "boolean" ||
+    typeof preferences.logbook !== "boolean"
+  ) {
+    return res.status(400).json({ error: "Ungültige Synchronisierungsauswahl." });
+  }
+
+  const current = userDataSync(req.authUser);
+  const next = {
+    preferences,
+    data: {},
+    deleted: {},
+  };
+  for (const category of ["skis", "logbook"]) {
+    if (!preferences[category]) {
+      next.data[category] = [];
+      next.deleted[category] = [];
+      continue;
+    }
+    if (
+      !validateItems(data?.[category]) ||
+      !validateDeletions(deleted[category] || [])
+    ) {
+      return res.status(400).json({ error: "Ungültige Synchronisierungsdaten." });
+    }
+
+    const serializedSize = Buffer.byteLength(
+      JSON.stringify({
+        items: data[category],
+        deleted: deleted[category] || [],
+      }),
+    );
+    if (serializedSize > 4 * 1024 * 1024) {
+      return res.status(413).json({
+        error: "Die Synchronisierungsdaten überschreiten die zulässige Größe.",
+      });
+    }
+
+    const merged = mergeCategoryData(
+      current.data[category] || [],
+      current.deleted[category] || [],
+      data[category].map((item) => ({ ...item, id: String(item.id) })),
+      deleted[category] || [],
+    );
+    next.data[category] = merged.items;
+    next.deleted[category] = merged.deleted;
+  }
+
+  const user = store.update(req.authUser.id, { dataSync: next });
+  res.json(publicDataSync(user.dataSync));
+});
+
+function sendBillingError(res, error) {
+  if (error instanceof BillingError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  console.error("Stripe-Anfrage fehlgeschlagen:", error.message);
+  res.status(502).json({
+    error:
+      "Der Zahlungsanbieter ist gerade nicht erreichbar. Bitte versuche es später erneut.",
+  });
+}
+
+router.post(
+  "/billing/checkout",
+  requireUser,
+  checkRateLimit,
+  async (req, res) => {
+    try {
+      const url = await billing.createCheckoutSession(
+        req.authUser,
+        String(req.body?.interval || ""),
+      );
+      res.json({ url });
+    } catch (error) {
+      sendBillingError(res, error);
+    }
+  },
+);
+
+router.post(
+  "/billing/portal",
+  requireUser,
+  checkRateLimit,
+  async (req, res) => {
+    try {
+      res.json({ url: await billing.createPortalSession(req.authUser) });
+    } catch (error) {
+      sendBillingError(res, error);
+    }
+  },
+);
 
 router.post("/subscription/free", requireUser, (req, res) => {
   if (req.authUser.subscription?.plan === "pro") {
@@ -1064,88 +1142,6 @@ router.get("/google/callback", async (req, res) => {
   }
 });
 
-router.get("/apple", (req, res) => {
-  if (
-    !process.env.APPLE_CLIENT_ID ||
-    !process.env.APPLE_TEAM_ID ||
-    !process.env.APPLE_KEY_ID ||
-    !process.env.APPLE_PRIVATE_KEY
-  ) {
-    return res.redirect("/login.html?oauth=unavailable");
-  }
-  const nonce = crypto.randomBytes(32).toString("base64url");
-  const state = setOAuthState(res, "apple", nonce);
-  const url = new URL("https://appleid.apple.com/auth/authorize");
-  url.search = new URLSearchParams({
-    client_id: process.env.APPLE_CLIENT_ID,
-    redirect_uri: `${appOrigin}/api/auth/apple/callback`,
-    response_type: "code id_token",
-    response_mode: "form_post",
-    scope: "name email",
-    state,
-    nonce,
-  }).toString();
-  res.redirect(url.toString());
-});
-
-router.post("/apple/callback", async (req, res) => {
-  try {
-    const pending = consumeOAuthState(req, res, "apple");
-    const tokenResponse = await fetch("https://appleid.apple.com/auth/token", {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: process.env.APPLE_CLIENT_ID,
-        client_secret: createAppleClientSecret(),
-        code: String(req.body.code || ""),
-        grant_type: "authorization_code",
-        redirect_uri: `${appOrigin}/api/auth/apple/callback`,
-      }),
-    });
-    if (!tokenResponse.ok)
-      throw new Error("Apple hat die Anmeldung nicht bestätigt.");
-    const token = await tokenResponse.json();
-    const claims = await verifyAppleIdentityToken(
-      token.id_token,
-      process.env.APPLE_CLIENT_ID,
-      pending.nonce,
-    );
-    if (!claims.email)
-      throw new Error("Apple hat keine E-Mail-Adresse übertragen.");
-    let name = {};
-    if (req.body.user) {
-      try {
-        name = JSON.parse(req.body.user).name || {};
-      } catch (error) {
-        console.error(
-          "Apple-Profilname konnte nicht gelesen werden:",
-          error.message,
-        );
-      }
-    }
-    const user = oauthUser(
-      "apple",
-      claims.sub,
-      store.normalizeEmail(claims.email),
-      name.firstName,
-      name.lastName,
-    );
-    const login = await completeLogin(res, user, true);
-    res.redirect(
-      login.requiresEmailCode
-        ? "/login.html?email2fa=required"
-        : "/profile.html",
-    );
-  } catch (error) {
-    console.error("Apple-Anmeldung fehlgeschlagen:", error.message);
-    res.redirect(
-      error.message.startsWith("email-code-")
-        ? "/login.html?email2fa=unavailable"
-        : "/login.html?oauth=failed",
-    );
-  }
-});
-
 function requireProfileConfirmation(req, res, next) {
   if (req.validProfile.email === req.authUser.email && !req.body.password)
     return next();
@@ -1218,7 +1214,12 @@ router.delete(
   requireUser,
   checkRateLimit,
   requireSensitiveConfirmation,
-  (req, res) => {
+  async (req, res) => {
+    try {
+      await billing.cancelSubscriptionForDeletion(req.authUser);
+    } catch (error) {
+      return sendBillingError(res, error);
+    }
     store.deleteUserSessions(req.authUser.id);
     store.delete(req.authUser.id);
     res.clearCookie(COOKIE_NAME, { path: "/" });
@@ -1370,3 +1371,4 @@ module.exports.requireUser = requireUser;
 module.exports.requireSameOrigin = requireSameOrigin;
 module.exports.getUserFromRequest = getUserFromRequest;
 module.exports.oauthUser = oauthUser;
+module.exports.billing = billing;

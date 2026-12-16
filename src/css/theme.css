@@ -31,6 +31,132 @@ SOFTWARE.
   color-scheme: dark;
 }
 
+html.loading-screen-visible::before,
+html.loading-screen-visible::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  transition:
+    opacity 350ms ease,
+    visibility 0s linear 350ms;
+}
+
+html.loading-screen-visible::before {
+  inset: 0;
+  z-index: 2147483646;
+  transition:
+    opacity 450ms ease 1000ms,
+    visibility 0s linear 1450ms;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(37, 99, 235, 0.2), transparent 42%),
+    radial-gradient(ellipse at 18% 82%, rgba(34, 211, 238, 0.12), transparent 38%),
+    linear-gradient(145deg, #070b10 0%, #111a24 52%, #080c12 100%);
+}
+
+html.loading-screen-visible::after {
+  top: 50%;
+  left: 50%;
+  z-index: 2147483647;
+  width: clamp(104px, 30vw, 152px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 450ms ease 1000ms,
+    visibility 0s linear 1450ms;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24%;
+  background: url("../assets/logo.jpg") center / cover no-repeat;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.5),
+    0 0 64px rgba(37, 99, 235, 0.2);
+  animation: skiBaseLoadingPulse 1.8s ease-in-out infinite;
+}
+
+html.loading-screen-visible.app-loaded::before,
+html.loading-screen-visible.app-loaded::after {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@keyframes skiBaseLoadingPulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.035);
+    opacity: 0.86;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.loading-screen-visible::after {
+    animation: none;
+  }
+}
+
+html {
+  touch-action: pan-x pan-y;
+}
+
+#app-container {
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-top: calc(env(safe-area-inset-top) + 16px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#app-container > nav,
+#app-container > :first-child > nav {
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom));
+  padding-bottom: calc(0.625rem + max(0px, env(safe-area-inset-bottom) - 8px));
+}
+
+@media (max-width: 430px) {
+  #app-container header > .flex > :first-child {
+    min-width: 0;
+  }
+
+  #app-container header h1.text-3xl {
+    font-size: clamp(1.25rem, 6vw, 1.875rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  #app-container > nav,
+  #app-container > :first-child > nav {
+    gap: 0.25rem;
+    padding-inline: clamp(0.5rem, 4vw, 1.5rem);
+  }
+
+  #app-container nav > a {
+    min-width: 0;
+    text-align: center;
+  }
+
+  #app-container nav > a span:last-child {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 600px) {
+  html[data-layout="mobile"] #app-container {
+    max-width: 960px;
+  }
+
+  html[data-layout="mobile"] #recommendationConditionsModal {
+    max-width: 960px;
+  }
+}
+
+@media (min-width: 768px) and (pointer: coarse) {
+  html[data-layout="mobile"] {
+    font-size: clamp(17px, 2vw, 19px);
+  }
+}
+
 html[data-theme="light"] {
   --theme-background: 241 245 249;
   --theme-card: 255 255 255;
@@ -87,6 +213,7 @@ html[data-theme="light"] .leaflet-popup-tip {
     margin: 0 auto !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
     border-radius: 28px !important;
+    padding: 0;
   }
 
   html[data-layout="desktop"] #desktop-main-content,

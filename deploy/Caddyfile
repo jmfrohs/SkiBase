@@ -1,6 +1,6 @@
-skibase-app.com {
+skibase-app.duckdns.org {
     encode zstd gzip
-    reverse_proxy 127.0.0.1:3001
+    reverse_proxy 127.0.0.1:3003
 
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"

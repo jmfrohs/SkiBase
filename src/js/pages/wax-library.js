@@ -42,6 +42,23 @@ let activeSeries = "all";
 let ownedWaxIds = getOwnedWaxIds();
 const openGroups = new Set();
 
+$("waxInfoButton").addEventListener("click", () => {
+  const button = $("waxInfoButton");
+  const info = $("waxInfo");
+  const icon = $("waxInfoIcon");
+  const open = info.hidden;
+  info.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  ["bg-card-dark", "border-white/20", "text-off-white/75"].forEach((name) =>
+    button.classList.toggle(name, !open),
+  );
+  ["bg-emerald-400", "border-emerald-300/50", "text-zinc-950", "shadow-lg", "shadow-emerald-950/25"].forEach((name) =>
+    button.classList.toggle(name, open),
+  );
+  icon.textContent = open ? "check" : "info";
+  icon.classList.toggle("font-bold", open);
+});
+
 function categoryWaxes() {
   return WAX_CATALOG.filter(
     (wax) => !categories[activeCategory] || categories[activeCategory].includes(wax.category),

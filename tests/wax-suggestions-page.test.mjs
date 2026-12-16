@@ -17,6 +17,8 @@ const requiredElementIds = [
   "recommendationConditionsModal",
   "closeConditionsModalBtn",
   "applyConditionsBtn",
+  "recommendationPanel",
+  "locationMenuBtn",
 ];
 
 class FakeClassList {
@@ -52,6 +54,11 @@ class FakeElement {
     this.listeners = {};
     this.classList = new FakeClassList();
     this.dataset = {};
+    this.style = {
+      setProperty: (name, value) => {
+        this.style[name] = value;
+      },
+    };
   }
 
   get options() {
@@ -107,6 +114,10 @@ test("wax suggestions page provides all controls expected by its module", async 
   assert.doesNotMatch(html, /id="weatherSummary"/);
   assert.doesNotMatch(html, /id="weatherUpdatedAt"/);
   assert.match(html, /id="recommendationList"/);
+  assert.match(html, /--wax-color/);
+  assert.match(html, /\.recommendation-panel[\s\S]*var\(--wax-color\)/);
+  assert.match(html, /\.wax-featured-card[\s\S]*var\(--wax-color\)/);
+  assert.match(html, /\.wax-alternative-card[\s\S]*var\(--wax-color\)/);
   assert.match(html, /class="location-loader-spinner"/);
   assert.match(
     html,
@@ -356,6 +367,20 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   airInput.value = "-3";
   airInput.dispatch("input");
   assert.match(elements.get("recommendationList").innerHTML, /Swix/);
+  const featuredWaxColor = elements
+    .get("recommendationList")
+    .innerHTML.match(
+      /class="wax-featured-card[^"]*" style="--wax-color:(#[0-9a-f]{6})"/i,
+    )?.[1];
+  assert.ok(featuredWaxColor);
+  assert.equal(
+    elements.get("recommendationPanel").style["--wax-color"],
+    featuredWaxColor,
+  );
+  assert.equal(
+    elements.get("locationMenuBtn").style.color,
+    featuredWaxColor,
+  );
   assert.doesNotMatch(elements.get("recommendationList").innerHTML, /Toko/);
   assert.match(elements.get("recommendationList").innerHTML, /Empfohlener Ski/);
   assert.match(elements.get("recommendationList").innerHTML, /Wet Ski/);

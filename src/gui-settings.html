@@ -28,6 +28,8 @@ SOFTWARE.
 <head>
   <meta charset="utf-8" />
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title data-i18n="guiSettings.title">Benutzeroberfläche</title>
@@ -141,6 +143,15 @@ SOFTWARE.
       background: #fff;
       color: #1e293b;
     }
+
+    #layout-auto {
+      min-height: 44px;
+    }
+
+    #layout-auto[aria-pressed="true"] {
+      border-color: rgb(96 165 250);
+      background: rgba(96, 165, 250, 0.15);
+    }
   </style>
 </head>
 
@@ -191,6 +202,9 @@ SOFTWARE.
         <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
           <h2 id="layout-label" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
             data-i18n="guiSettings.layout">Layout</h2>
+          <p class="text-xs text-off-white/60" data-i18n="guiSettings.layoutAutoDescription">
+            Automatisch passt die Ansicht an das Gerät an. Der Schalter wählt sie manuell.
+          </p>
           <div>
             <div class="flex items-center justify-between gap-4 mt-2">
               <p class="text-sm text-white-info font-medium">
@@ -214,6 +228,9 @@ SOFTWARE.
               </label>
             </div>
           </div>
+          <button id="layout-auto" type="button" aria-pressed="false"
+            class="rounded-xl border border-subtle px-4 py-2 text-sm font-semibold text-light-blue-info"
+            data-i18n="guiSettings.layoutAuto">Automatisch</button>
         </section>
       </main>
     </div>

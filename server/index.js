@@ -31,6 +31,7 @@ const { initSocket } = require("./socket-handler");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const HOST = process.env.HOST || "0.0.0.0";
 
 app.disable("x-powered-by");
 const WAX_SUGGESTIONS_CONNECT_SOURCES = [
@@ -63,6 +64,12 @@ app.use((req, res, next) => {
 });
 
 // Middleware
+// Stripe prüft die Signatur über den unveränderten Request-Body.
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  (req, res) => require("./routes/auth").billing.webhookHandler(req, res),
+);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: false }));
 
@@ -112,7 +119,7 @@ app.get("/api/health", (req, res) => {
 const server = http.createServer(app);
 initSocket(server);
 
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, HOST, () => {
   const ifaces = os.networkInterfaces();
   const localIp =
     Object.values(ifaces)
@@ -120,7 +127,9 @@ server.listen(PORT, "0.0.0.0", () => {
       .find((i) => i.family === "IPv4" && !i.internal)?.address || "localhost";
   console.log(`\n  SkiBase Server running`);
   console.log(`  Local:   http://localhost:${PORT}`);
-  console.log(`  Network: http://${localIp}:${PORT}\n`);
+  if (HOST === "0.0.0.0") console.log(`  Network: http://${localIp}:${PORT}`);
+  else console.log(`  Bind:    http://${HOST}:${PORT}`);
+  console.log();
 });
 
 process.on("SIGINT", () => {

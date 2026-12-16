@@ -6,7 +6,10 @@ const env = {};
 if (fs.existsSync(envPath)) {
   for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
     const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
-    if (match) env[match[1]] = match[2].replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1");
+    if (match)
+      env[match[1]] = match[2]
+        .replace(/^"(.*)"$/, "$1")
+        .replace(/^'(.*)'$/, "$1");
   }
 }
 
@@ -33,13 +36,18 @@ if (!present("AUTH_ENCRYPTION_KEY")) {
   }
 }
 
-if (!present("GIFT_CODE_ADMIN_SECRET") || env.GIFT_CODE_ADMIN_SECRET.length < 32) {
+if (
+  !present("GIFT_CODE_ADMIN_SECRET") ||
+  env.GIFT_CODE_ADMIN_SECRET.length < 32
+) {
   errors.push("GIFT_CODE_ADMIN_SECRET muss mindestens 32 Zeichen lang sein.");
 }
 
 const smtp = ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM"];
 if (smtp.some((name) => !present(name))) {
-  errors.push("SMTP-Konfiguration ist unvollständig: SMTP_HOST, SMTP_PORT und SMTP_FROM sind erforderlich.");
+  errors.push(
+    "SMTP-Konfiguration ist unvollständig: SMTP_HOST, SMTP_PORT und SMTP_FROM sind erforderlich.",
+  );
 }
 
 if (!present("WEBAUTHN_RP_ID")) {
@@ -48,23 +56,48 @@ if (!present("WEBAUTHN_RP_ID")) {
   errors.push("WEBAUTHN_RP_ID darf nur den Domainnamen enthalten, keine URL.");
 }
 
-const googlePair = [present("GOOGLE_CLIENT_ID"), present("GOOGLE_CLIENT_SECRET")];
+const googlePair = [
+  present("GOOGLE_CLIENT_ID"),
+  present("GOOGLE_CLIENT_SECRET"),
+];
 if (googlePair.includes(true) && googlePair.includes(false)) {
-  errors.push("Google OAuth ist unvollständig: CLIENT_ID und CLIENT_SECRET gehören zusammen.");
+  errors.push(
+    "Google OAuth ist unvollständig: CLIENT_ID und CLIENT_SECRET gehören zusammen.",
+  );
 }
 if (!googlePair.every(Boolean)) warnings.push("Google OAuth ist deaktiviert.");
 
-const appleValues = [
-  "APPLE_CLIENT_ID",
-  "APPLE_TEAM_ID",
-  "APPLE_KEY_ID",
-  "APPLE_PRIVATE_KEY",
+const stripeCore = [
+  present("STRIPE_SECRET_KEY"),
+  present("STRIPE_WEBHOOK_SECRET"),
 ];
-const applePair = appleValues.map(present);
-if (applePair.includes(true) && applePair.includes(false)) {
-  errors.push("Apple OAuth ist unvollständig: alle APPLE_*-Werte werden benötigt.");
+const stripePrices = [
+  present("STRIPE_PRICE_MONTHLY"),
+  present("STRIPE_PRICE_YEARLY"),
+];
+if (stripeCore.includes(true) || stripePrices.includes(true)) {
+  if (!stripeCore.every(Boolean) || !stripePrices.includes(true)) {
+    errors.push(
+      "Stripe ist unvollständig: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET und mindestens ein STRIPE_PRICE_* werden benötigt.",
+    );
+  }
+  if (
+    present("STRIPE_SECRET_KEY") &&
+    !/^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY)
+  ) {
+    errors.push(
+      "STRIPE_SECRET_KEY hat kein gültiges Format (sk_live_… oder sk_test_…).",
+    );
+  }
+  if (
+    present("STRIPE_SECRET_KEY") &&
+    env.STRIPE_SECRET_KEY.includes("_test_")
+  ) {
+    warnings.push("Stripe läuft im Testmodus.");
+  }
+} else {
+  warnings.push("Stripe-Bezahlung ist deaktiviert.");
 }
-if (!applePair.every(Boolean)) warnings.push("Apple OAuth ist deaktiviert.");
 
 if (errors.length) {
   console.error("Produktionsprüfung fehlgeschlagen:");

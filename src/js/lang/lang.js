@@ -150,6 +150,22 @@ export const translations = {
     "profile.giftCodeRequired": "Bitte gib einen Pro-Code ein.",
     "profile.giftCodeSuccess":
       "Der Pro-Code wurde eingelöst. SkiBase Pro ist dauerhaft aktiv.",
+    "profile.subscribeMonthly": "Pro monatlich",
+    "profile.subscribeYearly": "Pro jährlich",
+    "profile.priceMonth": "{price} / Monat",
+    "profile.priceYear": "{price} / Jahr",
+    "profile.billingNote":
+      "Sichere Zahlung über Stripe. Das Abo verlängert sich automatisch und ist jederzeit kündbar.",
+    "profile.manageBilling": "Abo verwalten oder kündigen",
+    "profile.billingRenews": "Verlängert sich am {date}.",
+    "profile.billingEnds": "Läuft am {date} aus.",
+    "profile.billingPastDue":
+      "Die letzte Zahlung ist fehlgeschlagen. Bitte aktualisiere deine Zahlungsmethode über „Abo verwalten“.",
+    "profile.billingSuccess": "Vielen Dank! SkiBase Pro ist jetzt aktiv.",
+    "profile.billingPending":
+      "Zahlung erhalten. Pro wird gleich freigeschaltet – bitte lade die Seite in einem Moment neu.",
+    "profile.billingCancelled": "Der Bezahlvorgang wurde abgebrochen.",
+    "profile.billingError": "Die Zahlung konnte nicht gestartet werden.",
     "subscription.limitSki":
       "Mit deinem Plan kannst du höchstens {limit} Ski anlegen.",
     "subscription.limitLog":
@@ -184,18 +200,18 @@ export const translations = {
       <h3>1. Verantwortliche Stelle</h3>
       <p>Verantwortlich für die Verarbeitung personenbezogener Daten ist der jeweilige Betreiber der SkiBase-Instanz. Bei der bereitgestellten Projektversion sind dies die Entwickler Julius Frohs und Lorenz Bader. Betreibst du eine eigene Instanz, bist du für deren technische Verarbeitung selbst verantwortlich.</p>
       <h3>2. Lokal im Browser gespeicherte Daten</h3>
-      <p>Ski- und Logbuchdaten werden grundsätzlich im lokalen Speicher deines Browsers verarbeitet. Dazu können Skimodelle, Seriennummern, Athletennamen, Wachseinträge, Trainingsdaten, Orte, Bedingungen, Bewertungen und benutzerdefinierte Einstellungen gehören. Diese Daten werden nicht automatisch auf den SkiBase-Server übertragen oder mit einem Konto synchronisiert.</p>
+      <p>Ski- und Logbuchdaten werden grundsätzlich im lokalen Speicher deines Browsers verarbeitet. Dazu können Skimodelle, Seriennummern, Athletennamen, Wachseinträge, Trainingsdaten, Orte, Bedingungen, Bewertungen und benutzerdefinierte Einstellungen gehören. Wenn du angemeldet bist, werden Ski- und Logbuchdaten standardmäßig mit deinem Konto synchronisiert und auf dem verschlüsselten Server gespeichert. Du kannst die Synchronisierung in den Einstellungen jederzeit deaktivieren; dabei werden die zugehörigen Serverdaten gelöscht, die lokalen Daten auf deinen Geräten bleiben erhalten.</p>
       <p>Außerdem speichert SkiBase deine Auswahl für Sprache, Darstellung, Layout, Farben, persönliche Wachsbestände und Ski-Konfigurationen lokal. Die Daten bleiben bis zur Löschung über die App, den Browser-Cache bzw. die Website-Daten des Browsers erhalten.</p>
       <h3>3. Optionales Benutzerkonto</h3>
-      <p>Wenn du ein Konto erstellst oder dich anmeldest, werden E-Mail-Adresse, Vorname, Nachname und gegebenenfalls ein Profilbild gespeichert. Passwörter werden nur als gesalzener Hash gespeichert. Bei einer Passkey-Anmeldung werden die erforderlichen öffentlichen Anmeldedaten und bei der Anmeldung über Google oder Apple die jeweilige Anbieterkennung gespeichert.</p>
-      <p>Für den 14-tägigen Testzeitraum und den gewählten Tarif speichert SkiBase am Konto Plan, Trial-Startdatum und die Entscheidung für Free. Ohne Konto wird nur das lokale Trial-Startdatum im Browser gespeichert. SkiBase erhebt derzeit keine Zahlungsdaten.</p>
+      <p>Wenn du ein Konto erstellst oder dich anmeldest, werden E-Mail-Adresse, Vorname, Nachname und gegebenenfalls ein Profilbild gespeichert. Passwörter werden nur als gesalzener Hash gespeichert. Bei einer Passkey-Anmeldung werden die erforderlichen öffentlichen Anmeldedaten und bei der Anmeldung über Google die jeweilige Anbieterkennung gespeichert.</p>
+      <p>Für den 14-tägigen Testzeitraum und den gewählten Tarif speichert SkiBase am Konto Plan, Trial-Startdatum und die Entscheidung für Free. Ohne Konto wird nur das lokale Trial-Startdatum im Browser gespeichert. Bei einem Pro-Abonnement speichert SkiBase zusätzlich Stripe-Kunden- und Abonnement-Kennung, Abostatus, Laufzeitende und Intervall. Die Zahlung wird über Stripe abgewickelt; Zahlungsdaten wie Kartennummern erhält SkiBase nicht.</p>
       <p>Wenn du einen Pro-Geschenkcode einlöst, speichern wir den Einlösungszeitpunkt und eine interne Kennung des verwendeten Codes am Konto. Der eingegebene Klartext-Code wird nicht gespeichert.</p>
-      <p>Zur Anmeldung setzt SkiBase notwendige Session-Cookies. Sitzungen sind standardmäßig acht Stunden und mit „angemeldet bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für höchstens zehn Minuten dazu, die Anmeldung über Google oder Apple abzusichern. Wenn du die E-Mail-Zwei-Faktor-Authentifizierung aktivierst, sendet SkiBase bei Anmeldungen einen einmaligen Code an deine Konto-E-Mail-Adresse. Dazu werden die E-Mail-Adresse und der Zeitpunkt der Code-Anforderung vom konfigurierten SMTP-Mailanbieter verarbeitet; der Code ist fünf Minuten gültig. Kontodaten können im Profil geändert und das Konto dort gelöscht werden.</p>
+      <p>Zur Anmeldung setzt SkiBase notwendige Session-Cookies. Sitzungen sind standardmäßig acht Stunden und mit „angemeldet bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für höchstens zehn Minuten dazu, die Anmeldung über Google abzusichern. Wenn du die E-Mail-Zwei-Faktor-Authentifizierung aktivierst, sendet SkiBase bei Anmeldungen einen einmaligen Code an deine Konto-E-Mail-Adresse. Dazu werden die E-Mail-Adresse und der Zeitpunkt der Code-Anforderung vom konfigurierten SMTP-Mailanbieter verarbeitet; der Code ist fünf Minuten gültig. Kontodaten können im Profil geändert und das Konto dort gelöscht werden.</p>
       <h3>4. Technische Daten und Sicherheit</h3>
       <p>Beim Aufruf der Anwendung verarbeitet der Server technisch erforderliche Verbindungsdaten, insbesondere IP-Adresse, Zeitpunkt, angeforderte Seite bzw. API-Pfad und HTTP-Methode. Diese Daten dienen dem sicheren Betrieb, der Fehleranalyse und dem Schutz vor missbräuchlichen Anmeldeversuchen. Kontodaten und Sitzungshashes werden in einer verschlüsselten Serverdatei gespeichert.</p>
       <h3>5. Standort, Wetter und externe Dienste</h3>
       <p>Die Standortfreigabe wird nur für die aktuelle Position auf der Seite „Wachsvorschläge“ angefordert. Ohne Zustimmung kannst du einen Ort manuell suchen. Koordinaten bzw. Suchbegriffe werden zur Bereitstellung der Funktion an Open-Meteo und an die OpenStreetMap-Dienste Nominatim und Kartenkacheln übermittelt. Der Anbieter verarbeitet dabei unter anderem deine IP-Adresse und erhält technische Verbindungsdaten.</p>
-      <p>Schriften werden von Google Fonts geladen. Beim Aufruf kann Google dabei technische Daten wie deine IP-Adresse erhalten. Wenn du die Anmeldung über Google oder Apple auswählst, tauscht SkiBase mit dem jeweiligen Anbieter nur die für diese Anmeldung erforderlichen Daten aus. Dabei gelten zusätzlich die Datenschutzbestimmungen dieser Anbieter.</p>
+      <p>Schriften werden von Google Fonts geladen. Beim Aufruf kann Google dabei technische Daten wie deine IP-Adresse erhalten. Wenn du die Anmeldung über Google auswählst, tauscht SkiBase mit dem jeweiligen Anbieter nur die für diese Anmeldung erforderlichen Daten aus. Dabei gelten zusätzlich die Datenschutzbestimmungen dieser Anbieter. Beim Abschluss oder bei der Verwaltung eines Pro-Abonnements wirst du zu Stripe weitergeleitet, das als eigenständiger Zahlungsdienstleister Zahlungs- und Kontaktdaten verarbeitet.</p>
       <h3>6. Rechtsgrundlagen</h3>
       <p>Die Verarbeitung dient der Bereitstellung der Anwendung und vertraglich angefragter Funktionen (Art. 6 Abs. 1 lit. b DSGVO), dem berechtigten Interesse an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO) oder erfolgt auf Grundlage deiner Einwilligung, etwa bei Standortzugriff und externen Anmeldeanbietern (Art. 6 Abs. 1 lit. a DSGVO).</p>
       <h3>7. Speicherung und Löschung</h3>
@@ -232,6 +248,15 @@ export const translations = {
     "settings.securityError": "Die Sicherheitseinstellung konnte nicht geladen werden.",
     "settings.confirmPassword": "Bitte bestätige die Änderung mit deinem aktuellen Passwort.",
     "settings.passwordRequired": "Bitte gib dein aktuelles Passwort ein.",
+    "settings.syncTitle": "Synchronisierung",
+    "settings.syncHint": "Wähle aus, welche Daten automatisch mit deinem Konto und deinen anderen Geräten synchronisiert werden.",
+    "settings.syncSkis": "Ski und Wachsdaten",
+    "settings.syncLogbook": "Logbuchdaten",
+    "settings.signInForSync": "Bitte melde dich an, um die Synchronisierung einzurichten.",
+    "settings.syncActive": "Die ausgewählten Daten werden automatisch synchronisiert.",
+    "settings.syncInactive": "Die Synchronisierung ist deaktiviert. Deine Daten bleiben auf diesem Gerät.",
+    "settings.syncSaving": "Synchronisierungseinstellung wird gespeichert...",
+    "settings.syncError": "Die Synchronisierung konnte nicht abgeschlossen werden.",
 
     "guiSettings.title": "Benutzeroberfläche",
     "guiSettings.appearance": "Darstellung",
@@ -244,6 +269,9 @@ export const translations = {
     "guiSettings.layoutMode": "Ansicht",
     "guiSettings.layoutDescription":
       "Wähle zwischen mobiler und breiter Desktop-Ansicht.",
+    "guiSettings.layoutAuto": "Automatisch",
+    "guiSettings.layoutAutoDescription":
+      "Automatisch passt die Ansicht an das Gerät an. Der Schalter wählt sie manuell.",
     "guiSettings.mobile": "Mobil",
     "guiSettings.desktop": "Desktop",
     "guiSettings.layoutSaveError":
@@ -1015,6 +1043,22 @@ export const translations = {
     "profile.giftCodeRequired": "Please enter a Pro code.",
     "profile.giftCodeSuccess":
       "The Pro code was redeemed. SkiBase Pro is permanently active.",
+    "profile.subscribeMonthly": "Pro monthly",
+    "profile.subscribeYearly": "Pro yearly",
+    "profile.priceMonth": "{price} / month",
+    "profile.priceYear": "{price} / year",
+    "profile.billingNote":
+      "Secure payment via Stripe. The subscription renews automatically and can be cancelled at any time.",
+    "profile.manageBilling": "Manage or cancel subscription",
+    "profile.billingRenews": "Renews on {date}.",
+    "profile.billingEnds": "Ends on {date}.",
+    "profile.billingPastDue":
+      "The last payment failed. Please update your payment method under “Manage subscription”.",
+    "profile.billingSuccess": "Thank you! SkiBase Pro is now active.",
+    "profile.billingPending":
+      "Payment received. Pro will be activated shortly – please reload the page in a moment.",
+    "profile.billingCancelled": "The checkout was cancelled.",
+    "profile.billingError": "The payment could not be started.",
     "subscription.limitSki": "Your plan allows up to {limit} skis.",
     "subscription.limitLog":
       "Your daily limit of {limit} log entries has been reached.",
@@ -1048,18 +1092,18 @@ export const translations = {
       <h3>1. Controller</h3>
       <p>The operator of the SkiBase instance you use is responsible for processing personal data. For the supplied project version, these are the developers Julius Frohs and Lorenz Bader. If you operate your own instance, you are responsible for its technical data processing.</p>
       <h3>2. Data stored locally in your browser</h3>
-      <p>Ski and logbook data is generally processed in your browser's local storage. This may include ski models, serial numbers, athlete names, waxing records, training data, locations, conditions, ratings, and custom settings. This data is not automatically sent to the SkiBase server or synchronized with an account.</p>
+      <p>Ski and logbook data is generally processed in your browser's local storage. This may include ski models, serial numbers, athlete names, waxing records, training data, locations, conditions, ratings, and custom settings. When you are signed in, ski and logbook data is synchronized with your account by default and stored on the encrypted server. You can turn synchronization off in settings at any time; this deletes the related server data while local data on your devices remains intact.</p>
       <p>SkiBase also stores your language, appearance, layout, colors, owned waxes, and ski configuration locally. The data remains until you delete it through the app, browser cache, or the browser's site-data settings.</p>
       <h3>3. Optional user account</h3>
-      <p>If you create an account or sign in, your email address, first name, last name, and any profile picture are stored. Passwords are stored only as salted hashes. For passkey sign-in, the required public authentication data is stored; for Google or Apple sign-in, the relevant provider identifier is stored.</p>
-      <p>For the 14-day trial and selected plan, SkiBase stores the plan, trial start date, and Free selection with the account. Without an account, only the local trial start date is stored in the browser. SkiBase currently collects no payment data.</p>
+      <p>If you create an account or sign in, your email address, first name, last name, and any profile picture are stored. Passwords are stored only as salted hashes. For passkey sign-in, the required public authentication data is stored; for Google sign-in, the relevant provider identifier is stored.</p>
+      <p>For the 14-day trial and selected plan, SkiBase stores the plan, trial start date, and Free selection with the account. Without an account, only the local trial start date is stored in the browser. For a Pro subscription, SkiBase also stores the Stripe customer and subscription IDs, subscription status, billing interval, and period end. Payments are processed by Stripe; SkiBase does not receive payment data such as card numbers.</p>
       <p>When you redeem a Pro gift code, SkiBase stores the redemption time and an internal identifier for the used code with the account. The entered plain-text code is not stored.</p>
-      <p>SkiBase uses necessary session cookies for sign-in. Sessions normally last eight hours and up to 30 days when “stay signed in” is selected. OAuth state cookies protect Google or Apple sign-in and remain for no more than ten minutes. If you enable email two-factor authentication, SkiBase sends a one-time code to your account email address when you sign in. The configured SMTP email provider processes the address and time of the code request; the code expires after five minutes. Account data can be changed and the account can be deleted in the profile.</p>
+      <p>SkiBase uses necessary session cookies for sign-in. Sessions normally last eight hours and up to 30 days when “stay signed in” is selected. OAuth state cookies protect Google sign-in and remain for no more than ten minutes. If you enable email two-factor authentication, SkiBase sends a one-time code to your account email address when you sign in. The configured SMTP email provider processes the address and time of the code request; the code expires after five minutes. Account data can be changed and the account can be deleted in the profile.</p>
       <h3>4. Technical data and security</h3>
       <p>When the application is accessed, the server processes technically required connection data, in particular IP address, time, requested page or API path, and HTTP method. This data is used for secure operation, troubleshooting, and protection against abusive sign-in attempts. Account data and session hashes are stored in an encrypted server file.</p>
       <h3>5. Location, weather, and external services</h3>
       <p>Location permission is requested only for the current position on the “Wax Suggestions” page. Without permission, you can search for a location manually. Coordinates or search terms are sent to Open-Meteo and to the OpenStreetMap services Nominatim and map tiles to provide this feature. Those providers process, among other data, your IP address and technical connection data.</p>
-      <p>Fonts are loaded from Google Fonts. When a page is opened, Google may receive technical data such as your IP address. If you choose Google or Apple sign-in, SkiBase exchanges only the data required for that sign-in with the selected provider. The providers' privacy policies also apply.</p>
+      <p>Fonts are loaded from Google Fonts. When a page is opened, Google may receive technical data such as your IP address. If you choose Google sign-in, SkiBase exchanges only the data required for that sign-in with the selected provider. The providers' privacy policies also apply. When you subscribe to or manage Pro, you are redirected to Stripe, which processes payment and contact data as an independent payment provider.</p>
       <h3>6. Legal basis</h3>
       <p>Processing is carried out to provide the application and requested functions (Art. 6(1)(b) GDPR), on the basis of legitimate interests in secure and stable operation (Art. 6(1)(f) GDPR), or on the basis of your consent, for example for location access and external sign-in providers (Art. 6(1)(a) GDPR).</p>
       <h3>7. Storage and deletion</h3>
@@ -1096,6 +1140,15 @@ export const translations = {
     "settings.securityError": "Could not load the security setting.",
     "settings.confirmPassword": "Confirm this change with your current password.",
     "settings.passwordRequired": "Please enter your current password.",
+    "settings.syncTitle": "Synchronization",
+    "settings.syncHint": "Choose which data is automatically synchronized with your account and other devices.",
+    "settings.syncSkis": "Skis and waxing data",
+    "settings.syncLogbook": "Logbook data",
+    "settings.signInForSync": "Sign in to set up synchronization.",
+    "settings.syncActive": "The selected data is synchronized automatically.",
+    "settings.syncInactive": "Synchronization is off. Your data stays on this device.",
+    "settings.syncSaving": "Saving synchronization settings...",
+    "settings.syncError": "Synchronization could not be completed.",
 
     "guiSettings.title": "Appearance",
     "guiSettings.appearance": "Appearance",
@@ -1108,6 +1161,9 @@ export const translations = {
     "guiSettings.layoutMode": "View",
     "guiSettings.layoutDescription":
       "Choose between the mobile and wide desktop layout.",
+    "guiSettings.layoutAuto": "Automatic",
+    "guiSettings.layoutAutoDescription":
+      "Automatic adapts the view to the device. Use the switch to choose manually.",
     "guiSettings.mobile": "Mobile",
     "guiSettings.desktop": "Desktop",
     "guiSettings.layoutSaveError": "The layout could not be saved.",

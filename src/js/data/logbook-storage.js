@@ -22,12 +22,40 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { initializeDataSync, notifyDataChanged } from './account-sync.js';
+
 export const LOGBOOK_STORAGE_KEY = 'skibase_logbook';
+
+if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+  await initializeDataSync();
+}
+
 export function getLogEntries() {
   try { const data = JSON.parse(localStorage.getItem(LOGBOOK_STORAGE_KEY) || '[]'); return Array.isArray(data) ? data : []; }
   catch { return []; }
 }
-function save(entries) { localStorage.setItem(LOGBOOK_STORAGE_KEY, JSON.stringify(entries)); }
+function save(entries) {
+  const previous = getLogEntries();
+  const previousById = new Map(previous.map((entry) => [String(entry.id), entry]));
+  const now = new Date().toISOString();
+  const updatedEntries = entries.map((entry) => {
+    const old = previousById.get(String(entry.id));
+    const { updatedAt: oldUpdatedAt, ...oldFields } = old || {};
+    const { updatedAt, ...newFields } = entry;
+    const changed = !old || JSON.stringify(oldFields) !== JSON.stringify(newFields);
+    const savedUpdatedAt = changed ? now : updatedAt || oldUpdatedAt;
+    return {
+      ...entry,
+      ...(savedUpdatedAt ? { updatedAt: savedUpdatedAt } : {}),
+    };
+  });
+  const currentIds = new Set(updatedEntries.map((entry) => String(entry.id)));
+  const deletedIds = previous
+    .filter((entry) => !currentIds.has(String(entry.id)))
+    .map((entry) => String(entry.id));
+  localStorage.setItem(LOGBOOK_STORAGE_KEY, JSON.stringify(updatedEntries));
+  notifyDataChanged('logbook', deletedIds);
+}
 export function getLogEntryById(id) { return getLogEntries().find((entry) => String(entry.id) === String(id)) || null; }
 export function addLogEntry(entry) {
   const now = new Date();

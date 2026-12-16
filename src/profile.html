@@ -27,6 +27,8 @@ SOFTWARE.
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
     <meta
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
       name="viewport"
@@ -332,6 +334,53 @@ SOFTWARE.
                 data-i18n="profile.subscriptionSoon"
               >
                 Pro-Abonnement folgt
+              </button>
+              <div id="billingPanel" class="mt-4 hidden space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    id="checkoutMonthly"
+                    type="button"
+                    data-interval="month"
+                    class="rounded-2xl bg-primary px-3 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-blue-500 active:scale-[0.99] transition-all disabled:opacity-50"
+                  >
+                    <span data-i18n="profile.subscribeMonthly"
+                      >Pro monatlich</span
+                    >
+                    <span
+                      id="priceMonthly"
+                      class="mt-0.5 block text-xs font-medium"
+                    ></span>
+                  </button>
+                  <button
+                    id="checkoutYearly"
+                    type="button"
+                    data-interval="year"
+                    class="rounded-2xl bg-primary px-3 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-blue-500 active:scale-[0.99] transition-all disabled:opacity-50"
+                  >
+                    <span data-i18n="profile.subscribeYearly"
+                      >Pro jährlich</span
+                    >
+                    <span
+                      id="priceYearly"
+                      class="mt-0.5 block text-xs font-medium"
+                    ></span>
+                  </button>
+                </div>
+                <p
+                  class="text-xs leading-relaxed text-off-white/45"
+                  data-i18n="profile.billingNote"
+                >
+                  Sichere Zahlung über Stripe. Das Abo verlängert sich
+                  automatisch und ist jederzeit kündbar.
+                </p>
+              </div>
+              <button
+                id="manageBilling"
+                type="button"
+                class="mt-3 hidden w-full rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3 text-sm font-semibold text-light-blue-info hover:bg-primary/15 transition-colors disabled:opacity-50"
+                data-i18n="profile.manageBilling"
+              >
+                Abo verwalten oder kündigen
               </button>
               <div id="giftCodePanel" class="mt-4 space-y-2">
                 <label

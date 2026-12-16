@@ -82,3 +82,60 @@ test("gift codes can be listed without exposing their hash and removed by id", (
     false,
   );
 });
+
+test("removing a redeemed gift code revokes and persists its Pro grant", () => {
+  const user = createUser("revoked-user");
+  const giftCode = store.createGiftCode();
+  store.redeemGiftCode(giftCode.code, user.id);
+
+  assert.equal(store.removeGiftCode(giftCode.id), true);
+  assert.equal(user.subscription.plan, "free");
+  assert.ok(user.subscription.freeSelectedAt);
+  assert.equal(user.subscription.giftCodeId, undefined);
+  assert.equal(user.subscription.giftedAt, undefined);
+
+  delete require.cache[require.resolve("../server/auth-store.js")];
+  const reloaded = require("../server/auth-store.js");
+  assert.equal(reloaded.findById(user.id).subscription.plan, "free");
+  assert.equal(
+    reloaded.listGiftCodes().some((item) => item.id === giftCode.id),
+    false,
+  );
+});
+
+test("removing an already deleted code repairs its remaining Pro grant", () => {
+  const user = createUser("legacy-revoked-user");
+  delete user.subscription.trialStartedAt;
+  const giftCode = store.createGiftCode();
+  store.redeemGiftCode(giftCode.code, user.id);
+  store.giftCodes = store.giftCodes.filter((item) => item.id !== giftCode.id);
+  store.persist();
+
+  assert.equal(store.removeGiftCode(giftCode.id), true);
+  assert.equal(user.subscription.plan, "free");
+  assert.ok(user.subscription.trialStartedAt);
+  assert.ok(user.subscription.freeSelectedAt);
+  assert.equal(store.removeGiftCode(giftCode.id), false);
+});
+
+test("removing a gift code preserves unrelated or active paid Pro", () => {
+  const paidUser = createUser("paid-gift-user");
+  const paidGift = store.createGiftCode();
+  store.redeemGiftCode(paidGift.code, paidUser.id);
+  paidUser.subscription.billing = {
+    subscriptionId: "sub_paid",
+    status: "active",
+  };
+
+  const otherUser = createUser("other-pro-user");
+  const otherGift = store.createGiftCode();
+  store.redeemGiftCode(otherGift.code, otherUser.id);
+  otherUser.subscription.source = "stripe";
+
+  assert.equal(store.removeGiftCode(paidGift.id), true);
+  assert.equal(paidUser.subscription.plan, "pro");
+  assert.equal(paidUser.subscription.source, "stripe");
+  assert.equal(store.removeGiftCode(otherGift.id), true);
+  assert.equal(otherUser.subscription.plan, "pro");
+  assert.equal(otherUser.subscription.source, "stripe");
+});

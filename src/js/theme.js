@@ -24,6 +24,9 @@ SOFTWARE.
 
 const THEME_STORAGE_KEY = "skibase_theme";
 const LAYOUT_STORAGE_KEY = "skibase_layout";
+const desktopLayoutQuery = window.matchMedia(
+  "(min-width: 768px) and (pointer: fine), (min-width: 768px) and (pointer: none)",
+);
 
 function applyTheme(theme) {
   const isLight = theme === "light";
@@ -34,7 +37,8 @@ function applyTheme(theme) {
 }
 
 function applyLayout(layout) {
-  document.documentElement.dataset.layout = layout === "desktop" ? "desktop" : "mobile";
+  document.documentElement.dataset.layout =
+    layout === "desktop" || (layout !== "mobile" && desktopLayoutQuery.matches) ? "desktop" : "mobile";
 }
 
 let storedTheme;
@@ -69,19 +73,37 @@ window.skiBaseLayout = {
   get() {
     return document.documentElement.dataset.layout;
   },
+  getPreference() {
+    return storedLayout === "desktop" || storedLayout === "mobile" ? storedLayout : "auto";
+  },
   set(layout) {
-    const normalizedLayout = layout === "desktop" ? "desktop" : "mobile";
+    if (layout !== "desktop" && layout !== "mobile" && layout !== "auto") {
+      console.error("Invalid layout mode:", layout);
+      return false;
+    }
+    const normalizedLayout = layout === "auto" ? null : layout;
     try {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, normalizedLayout);
+      if (normalizedLayout) {
+        localStorage.setItem(LAYOUT_STORAGE_KEY, normalizedLayout);
+      } else {
+        localStorage.removeItem(LAYOUT_STORAGE_KEY);
+      }
     } catch (error) {
       console.error("Could not save the layout mode.", error);
       return false;
     }
-    applyLayout(normalizedLayout);
+    storedLayout = normalizedLayout;
+    applyLayout(storedLayout);
     window.dispatchEvent(new Event("skibase:layoutchange"));
     return true;
   },
 };
+
+desktopLayoutQuery.addEventListener("change", () => {
+  if (window.skiBaseLayout.getPreference() !== "auto") return;
+  applyLayout(storedLayout);
+  window.dispatchEvent(new Event("skibase:layoutchange"));
+});
 
 window.addEventListener("storage", (event) => {
   if (event.key === THEME_STORAGE_KEY || event.key === null) {
@@ -89,7 +111,37 @@ window.addEventListener("storage", (event) => {
     window.dispatchEvent(new Event("skibase:themechange"));
   }
   if (event.key === LAYOUT_STORAGE_KEY || event.key === null) {
-    applyLayout(event.newValue);
+    storedLayout = event.newValue;
+    applyLayout(storedLayout);
     window.dispatchEvent(new Event("skibase:layoutchange"));
   }
 });
+
+const LOADING_SCREEN_STORAGE_KEY = "skibase_loading_screen_seen";
+
+function shouldShowLoadingScreen() {
+  try {
+    if (sessionStorage.getItem(LOADING_SCREEN_STORAGE_KEY) === "true") {
+      return false;
+    }
+    sessionStorage.setItem(LOADING_SCREEN_STORAGE_KEY, "true");
+    return true;
+  } catch (error) {
+    console.error("Could not access session storage for the loading screen.", error);
+    return true;
+  }
+}
+
+if (shouldShowLoadingScreen()) {
+  document.documentElement.classList.add("loading-screen-visible");
+
+  function hideLoadingScreen() {
+    document.documentElement.classList.add("app-loaded");
+  }
+
+  if (document.readyState === "complete") {
+    hideLoadingScreen();
+  } else {
+    window.addEventListener("load", hideLoadingScreen, { once: true });
+  }
+}

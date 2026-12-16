@@ -87,7 +87,9 @@ async function main() {
       `${origin}/api/auth/subscription/gift-codes/${encodeURIComponent(id)}`,
       { method: "DELETE" },
     );
-    console.log(`Pro-Code ${id} wurde gelöscht.`);
+    console.log(
+      `Pro-Code ${id} wurde entfernt; eine zugehörige Pro-Freischaltung wurde gegebenenfalls widerrufen.`,
+    );
     return;
   }
 

@@ -22,7 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { initializeDataSync, notifyDataChanged } from './account-sync.js';
+
 export const STORAGE_KEY = 'skibase_skis';
+
+if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+  await initializeDataSync();
+}
 
 /**
  * Retrieves all stored skis from localStorage.
@@ -46,7 +52,31 @@ export function getStoredSkis() {
  */
 export function saveSkisToStorage(skis) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(skis));
+    const previous = getStoredSkis();
+    const previousById = new Map(
+      previous.map((ski, index) => [String(ski.id), { ski, index }]),
+    );
+    const now = new Date().toISOString();
+    const updatedSkis = skis.map((ski, index) => {
+      const old = previousById.get(String(ski.id));
+      const { updatedAt: oldUpdatedAt, ...oldFields } = old?.ski || {};
+      const { updatedAt, ...newFields } = ski;
+      const changed =
+        !old ||
+        old.index !== index ||
+        JSON.stringify(oldFields) !== JSON.stringify(newFields);
+      const savedUpdatedAt = changed ? now : updatedAt || oldUpdatedAt;
+      return {
+        ...ski,
+        ...(savedUpdatedAt ? { updatedAt: savedUpdatedAt } : {}),
+      };
+    });
+    const currentIds = new Set(updatedSkis.map((ski) => String(ski.id)));
+    const deletedIds = previous
+      .filter((ski) => !currentIds.has(String(ski.id)))
+      .map((ski) => String(ski.id));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSkis));
+    notifyDataChanged('skis', deletedIds);
   } catch (e) {
     console.error('Fehler beim Speichern in localStorage:', e);
   }

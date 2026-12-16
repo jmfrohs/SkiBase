@@ -61,8 +61,8 @@ test("an OAuth provider cannot silently replace another provider", () => {
   assert.throws(
     () =>
       oauthUser(
-        "apple",
-        "apple-subject",
+        "other-provider",
+        "other-subject",
         "provider@example.com",
         "First",
         "Last",
