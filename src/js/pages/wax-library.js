@@ -28,7 +28,15 @@ import {
   resetOwnedWaxIds,
   saveOwnedWaxIds,
 } from "../data/wax-library-storage.js";
+import { initI18n, t } from "../lang/lang.js";
 import { escapeHtml } from "../utils/dom.js";
+import { showSavedScreen } from "../utils/feedback.js";
+
+initI18n();
+
+if (typeof window !== "undefined") {
+  window.addEventListener("skibase:languagechange", render);
+}
 
 const $ = (id) => document.getElementById(id);
 const categories = {
@@ -40,6 +48,8 @@ let activeCategory = "all";
 let activeBrand = "all";
 let activeSeries = "all";
 let ownedWaxIds = getOwnedWaxIds();
+const serializeWaxSelection = (ids) => [...new Set(ids)].sort().join(",");
+let savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
 const openGroups = new Set();
 
 $("waxInfoButton").addEventListener("click", () => {
@@ -78,7 +88,7 @@ function renderSeriesFilters() {
   $("seriesFilters").innerHTML = filters
     .map((key) => {
       const selected = key === activeSeries;
-      const label = key === "all" ? "Alle Serien" : key;
+      const label = key === "all" ? t("waxLibrary.allSeries") : key;
       return `<button type="button" data-series="${escapeHtml(key)}" class="shrink-0 rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${selected ? "border-sky-400/50 bg-sky-400/20 text-sky-200" : "border-subtle bg-card-dark text-off-white/60"}">${escapeHtml(label)}</button>`;
     })
     .join("");
@@ -111,10 +121,9 @@ function render() {
     groups.get(key).push(wax);
   });
 
-  $("waxCount").textContent = `${visibleWaxes.length} Wachse in ${groups.size} Serien`;
-  $("selectedCount").textContent = `${ownedWaxIds.length} von ${WAX_CATALOG.length} Wachsen ausgewählt`;
+  $("selectedCount").textContent = t("waxLibrary.selectedCount", { selected: ownedWaxIds.length, total: WAX_CATALOG.length });
   $("selectAllButton").textContent =
-    ownedWaxIds.length === WAX_CATALOG.length ? "Alle abwählen" : "Alle auswählen";
+    ownedWaxIds.length === WAX_CATALOG.length ? t("waxLibrary.deselectAll") : t("waxLibrary.selectAll");
 
   $("waxList").innerHTML = groups.size
     ? [...groups.entries()]
@@ -124,8 +133,8 @@ function render() {
           const allSelected = selectedCount === waxes.length;
           const open = openGroups.has(key) || Boolean(query);
           const type = waxes.some((wax) => wax.category === "grip" || wax.category === "klister")
-            ? "Steigwachs"
-            : "Gleitwachs";
+            ? t("waxLibrary.gripWax")
+            : t("waxLibrary.glideWax");
           const rows = open
             ? `<div class="space-y-1.5 border-t border-subtle p-2">${waxes
                 .map((wax) => {
@@ -143,14 +152,14 @@ function render() {
             <div class="flex items-center gap-2 p-3">
               <button type="button" data-toggle-group="${escapeHtml(key)}" aria-expanded="${open}" class="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <span class="material-symbols-outlined text-off-white/45">${open ? "expand_more" : "chevron_right"}</span>
-                <span class="min-w-0"><span class="block text-[9px] uppercase tracking-wider text-off-white/45">${escapeHtml(brand)} · ${type}</span><span class="block truncate text-sm font-bold">${escapeHtml(series)}</span><span class="block text-[10px] text-off-white/45">${selectedCount} von ${waxes.length} ausgewählt</span></span>
+                <span class="min-w-0"><span class="block text-[9px] uppercase tracking-wider text-off-white/45">${escapeHtml(brand)} · ${escapeHtml(type)}</span><span class="block truncate text-sm font-bold">${escapeHtml(series)}</span><span class="block text-[10px] text-off-white/45">${escapeHtml(t("waxLibrary.seriesSelectedCount", { selected: selectedCount, total: waxes.length }))}</span></span>
               </button>
-              <button type="button" data-toggle-series="${escapeHtml(key)}" aria-label="${allSelected ? "Serie abwählen" : "Serie auswählen"}" class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-subtle px-2.5 py-2 text-[10px] font-semibold ${allSelected ? "text-sky-300" : "text-off-white/60"}"><span class="material-symbols-outlined text-base">${allSelected ? "check_box" : selectedCount ? "indeterminate_check_box" : "check_box_outline_blank"}</span>${allSelected ? "Abwählen" : "Alle wählen"}</button>
+              <button type="button" data-toggle-series="${escapeHtml(key)}" aria-label="${escapeHtml(t(allSelected ? "waxLibrary.deselectSeries" : "waxLibrary.selectSeries"))}" class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-subtle px-2.5 py-2 text-[10px] font-semibold ${allSelected ? "text-sky-300" : "text-off-white/60"}"><span class="material-symbols-outlined text-base">${allSelected ? "check_box" : selectedCount ? "indeterminate_check_box" : "check_box_outline_blank"}</span>${escapeHtml(t(allSelected ? "waxLibrary.deselectSeriesShort" : "waxLibrary.selectSeriesShort"))}</button>
             </div>${rows}
           </section>`;
         })
         .join("")
-    : '<p class="rounded-2xl bg-card-dark p-5 text-center text-sm text-off-white/50">Keine Wachse gefunden.</p>';
+    : `<p class="rounded-2xl bg-card-dark p-5 text-center text-sm text-off-white/50">${escapeHtml(t("waxLibrary.empty"))}</p>`;
 
   $("waxList").querySelectorAll("[data-wax-id]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -222,12 +231,23 @@ $("selectAllButton").addEventListener("click", () => {
   ownedWaxIds = saveOwnedWaxIds(
     ownedWaxIds.length === WAX_CATALOG.length ? [] : WAX_CATALOG.map((wax) => wax.id),
   );
+  savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
   render();
 });
 
+$("saveButton").addEventListener("click", async () => {
+  const currentWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
+  if (currentWaxSelectionKey === savedWaxSelectionKey) {
+    return;
+  }
+  ownedWaxIds = saveOwnedWaxIds(ownedWaxIds);
+  savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
+  await showSavedScreen();
+});
 $("resetButton").addEventListener("click", () => {
   resetOwnedWaxIds();
   ownedWaxIds = [];
+  savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
   render();
 });
 

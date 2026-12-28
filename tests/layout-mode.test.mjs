@@ -10,6 +10,7 @@ function createPage({ desktop = false, preference = null } = {}) {
   const listeners = new Map();
   const media = {
     matches: desktop,
+    query: null,
     addEventListener(_type, callback) {
       this.onChange = callback;
     },
@@ -24,7 +25,10 @@ function createPage({ desktop = false, preference = null } = {}) {
     readyState: "complete",
   };
   const window = {
-    matchMedia: () => media,
+    matchMedia(query) {
+      media.query = query;
+      return media;
+    },
     addEventListener(type, callback) {
       listeners.set(type, callback);
     },
@@ -57,6 +61,12 @@ test("automatically selects the layout and follows device changes", () => {
   page.media.change(false);
   assert.equal(page.window.skiBaseLayout.get(), "mobile");
   assert.equal(page.values.has("skibase_layout"), false);
+});
+
+test("automatically selects the desktop layout for tablet-sized screens", () => {
+  const page = createPage({ desktop: true });
+  assert.equal(page.media.query, "(min-width: 768px)");
+  assert.equal(page.window.skiBaseLayout.get(), "desktop");
 });
 
 test("manual choice persists until automatic mode is restored", () => {

@@ -23,6 +23,8 @@ SOFTWARE.
 */
 
 import { getStoredSkis, updateSkiWaxStatus } from "../data/ski-storage.js";
+import { showSavedScreen, showToast } from "../utils/feedback.js";
+import { flushSharedChanges } from "../data/shared-skis.js";
 import {
   WAX_CATALOG,
   getWaxById,
@@ -46,12 +48,21 @@ import {
   getSubscription,
   showPlanLimit,
 } from "../data/subscription.js";
+import { fetchLocationTemperatures } from "../data/location-weather.js";
+import { searchPlaces, searchSimilarPlaces } from "../data/place-search.js";
 
 const $ = (id) => document.getElementById(id);
 
 let editingId = null;
+let initialEntrySnapshot = "";
 let backHref = "logbook.html";
 let savedNextTimer = null;
+let weatherRequestId = 0;
+let placeSearchTimer = 0;
+let placeSearchRequestId = 0;
+let selectedLocationPlace = null;
+let lastLocationResults = [];
+const autoWeatherValues = { snowTemp: "", airTemp: "" };
 
 function today() {
   const d = new Date();
@@ -59,7 +70,8 @@ function today() {
 }
 
 function skis() {
-  return getStoredSkis();
+  return getStoredSkis().filter((ski) => !ski.sharedInfo ||
+    (ski.sharedInfo.permission === "edit" && ski.sharedInfo.includeLogbook));
 }
 
 function skiName(s) {
@@ -189,14 +201,21 @@ function populateConditionSelect(
     preservedVal !== undefined && preservedVal !== ""
       ? preservedVal
       : selectEl.value;
+  const optionHtml = (item) =>
+    `<option value="${escapeHtml(item.value)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(t(item.i18nKey))}</option>`;
+  const isGrouped = items.some((item) => Array.isArray(item.items));
+  const catalogHtml = isGrouped
+    ? items
+        .map(
+          (group) =>
+            `<option disabled data-condition-heading class="bg-card-dark font-semibold">── ${escapeHtml(t(group.groupKey))} ──</option>` +
+            group.items.map(optionHtml).join(""),
+        )
+        .join("")
+    : items.map(optionHtml).join("");
   selectEl.innerHTML =
     `<option value="" class="bg-card-dark">${escapeHtml(t(placeholderKey))}</option>` +
-    items
-      .map(
-        (item) =>
-          `<option value="${escapeHtml(item.value)}" class="bg-card-dark">${escapeHtml(t(item.i18nKey))}</option>`,
-      )
-      .join("");
+    catalogHtml;
   if (
     prevVal &&
     ![...selectEl.options].some((o) => o.value === String(prevVal))
@@ -227,13 +246,6 @@ function refreshOptions(preserveSkiVal = "", preserveConditions = {}) {
     ) {
       selectEl.value = String(prevVal);
     }
-  }
-
-  const locationsEl = $("locations");
-  if (locationsEl) {
-    locationsEl.innerHTML = getUniqueLocations()
-      .map((x) => `<option value="${escapeHtml(x)}">`)
-      .join("");
   }
 
   const glideSelectEl = $("glideWaxSelect");
@@ -588,8 +600,10 @@ function populateForm(initialSkiId = "", entry = null) {
   const currentSki = allSkis.find(
     (s) => String(s.id) === String($("skiSelect").value),
   );
+  form.elements.markUsed.disabled = Boolean(currentSki?.sharedInfo);
   form.elements.markUsed.checked =
-    !entry && ["fresh", "scraped", "waxed"].includes(currentSki?.waxState);
+    !entry && !currentSki?.sharedInfo && ["fresh", "scraped", "waxed"].includes(currentSki?.waxState);
+  $("sharedMarkUsedHint")?.classList.toggle("hidden", !currentSki?.sharedInfo);
 
   const formTitleEl = $("formTitle");
   if (formTitleEl) {
@@ -606,6 +620,16 @@ function populateForm(initialSkiId = "", entry = null) {
   syncSessionTypeButtons(form.elements.sessionType.value);
   updateSkiFields(!entry);
   renderStars();
+  initialEntrySnapshot = editingId ? getLogEntryFormSnapshot() : "";
+}
+
+function getLogEntryFormSnapshot() {
+  const form = $("logForm");
+  if (!form) return "";
+  const fd = new FormData(form);
+  const entries = [...fd.entries()].map(([k, v]) => [k, String(v)]);
+  entries.push(["markUsed", String(Boolean(form.elements.markUsed?.checked))]);
+  return JSON.stringify(entries);
 }
 
 function showSavedNextToast() {
@@ -620,7 +644,218 @@ function showSavedNextToast() {
   }, 3500);
 }
 
-function save(keepOpen = false) {
+function hideEntryLocationSuggestions() {
+  const suggestions = $("entryLocationSuggestions");
+  suggestions?.classList.add("hidden");
+  $("entryLocation")?.setAttribute("aria-expanded", "false");
+  $("entryLocationToggle")?.setAttribute("aria-expanded", "false");
+}
+
+const HIDDEN_LOCATIONS_KEY = "skibase_hidden_location_suggestions";
+let renderedLocationState = { places: [], emptyMessage: "", similar: false };
+
+function getHiddenLocations() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HIDDEN_LOCATIONS_KEY) || "[]");
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function setHiddenLocations(hidden) {
+  try {
+    localStorage.setItem(HIDDEN_LOCATIONS_KEY, JSON.stringify([...hidden]));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function unhideLocation(name) {
+  const hidden = getHiddenLocations();
+  if (name && hidden.delete(name)) setHiddenLocations(hidden);
+}
+
+function removeEntryLocationSuggestion(index) {
+  const { places, emptyMessage, similar } = renderedLocationState;
+  const place = places[index];
+  if (!place) return;
+  const hidden = getHiddenLocations();
+  hidden.add(place.display_name);
+  setHiddenLocations(hidden);
+  lastLocationResults = lastLocationResults.filter(
+    (result) => result.display_name !== place.display_name,
+  );
+  renderEntryLocationSuggestions(
+    places.filter((_, i) => i !== index),
+    emptyMessage,
+    similar,
+  );
+}
+
+function renderEntryLocationSuggestions(places, emptyMessage = "logbook.locationNoSuggestions", similar = false) {
+  const suggestions = $("entryLocationSuggestions");
+  const input = $("entryLocation");
+  if (!suggestions || !input) return;
+  renderedLocationState = { places, emptyMessage, similar };
+
+  if (!places.length) {
+    suggestions.textContent = t(emptyMessage);
+    suggestions.classList.remove("hidden");
+    input.setAttribute("aria-expanded", "true");
+    $("entryLocationToggle")?.setAttribute("aria-expanded", "true");
+    return;
+  }
+
+  suggestions.innerHTML = (similar
+    ? `<p class="px-3 py-1 text-xs text-off-white/55">${escapeHtml(t("logbook.locationSimilarSuggestions"))}</p>`
+    : "") + places
+    .map(
+      (place, index) => `
+        <div class="flex items-center gap-1 rounded-xl bg-white/[0.04] hover:bg-white/10">
+          <button type="button" data-location-index="${index}"
+            class="min-w-0 flex-1 px-3 py-2 text-left text-xs text-off-white/80">
+            ${escapeHtml(place.display_name)}
+          </button>
+          <button type="button" data-location-remove="${index}"
+            class="w-7 h-7 mr-1 shrink-0 flex items-center justify-center rounded-lg text-off-white/45 hover:text-red-400 hover:bg-white/10 transition-colors"
+            title="${escapeHtml(t("logbook.locationRemove"))}" aria-label="${escapeHtml(t("logbook.locationRemove"))}">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>`,
+    )
+    .join("");
+  suggestions.classList.remove("hidden");
+  input.setAttribute("aria-expanded", "true");
+  $("entryLocationToggle")?.setAttribute("aria-expanded", "true");
+  suggestions.querySelectorAll("[data-location-index]").forEach((button) => {
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => {
+      const place = places[Number(button.dataset.locationIndex)];
+      if (!place) return;
+      window.clearTimeout(placeSearchTimer);
+      placeSearchRequestId += 1;
+      selectedLocationPlace =
+        Number.isFinite(place.latitude) && Number.isFinite(place.longitude)
+          ? place
+          : null;
+      input.value = place.display_name;
+      hideEntryLocationSuggestions();
+      void updateLocationWeather(selectedLocationPlace);
+    });
+  });
+}
+
+async function loadEntryLocationSuggestions(query, requestId) {
+  const suggestions = $("entryLocationSuggestions");
+  if (!suggestions) return;
+  suggestions.textContent = t("logbook.locationSearching");
+  suggestions.classList.remove("hidden");
+  $("entryLocation")?.setAttribute("aria-expanded", "true");
+  $("entryLocationToggle")?.setAttribute("aria-expanded", "true");
+  try {
+    let places = await searchPlaces(
+      query,
+      document.documentElement.lang || "de",
+    );
+    const isCurrentSearch = () =>
+      requestId === placeSearchRequestId &&
+      $("entryLocation")?.value.trim() === query;
+    if (!isCurrentSearch()) return;
+    let similar = false;
+    if (!places.length) {
+      places = await searchSimilarPlaces(
+        query,
+        document.documentElement.lang || "de",
+        isCurrentSearch,
+      );
+      if (!isCurrentSearch()) return;
+      similar = places.length > 0;
+    }
+    lastLocationResults = places;
+    renderEntryLocationSuggestions(places, "logbook.locationNoSuggestions", similar);
+  } catch (error) {
+    if (requestId !== placeSearchRequestId) return;
+    console.error("Ortssuche im Logbucheintrag fehlgeschlagen:", error);
+    suggestions.textContent = t("logbook.locationSearchError");
+    suggestions.classList.remove("hidden");
+  }
+}
+
+function autoFillWeatherTemperature(name, value) {
+  const input = $("entryForm")?.elements[name];
+  if (!input) return;
+
+  const previousAutoValue = autoWeatherValues[name];
+  if (!input.value || (previousAutoValue && input.value === previousAutoValue)) {
+    input.value = String(value);
+    autoWeatherValues[name] = input.value;
+  }
+}
+
+function clearAutoWeatherTemperatures() {
+  const form = $("entryForm");
+  ["snowTemp", "airTemp"].forEach((name) => {
+    const input = form?.elements[name];
+    if (input && autoWeatherValues[name] && input.value === autoWeatherValues[name]) {
+      input.value = "";
+    }
+    autoWeatherValues[name] = "";
+  });
+  const estimate = $("snowTemperatureEstimate");
+  if (estimate) estimate.textContent = "";
+}
+
+async function updateLocationWeather(selectedPlace = null) {
+  const location = $("entryLocation")?.value.trim();
+  const status = $("weatherStatus");
+  const requestId = ++weatherRequestId;
+  clearAutoWeatherTemperatures();
+  if (!location) {
+    if (status) status.textContent = "";
+    return;
+  }
+
+  if (status) status.textContent = t("logbook.weatherLoading");
+  try {
+    const temperatures = await fetchLocationTemperatures(
+      selectedPlace?.display_name === location ? selectedPlace : location,
+      $("entryDate")?.value || "",
+      $("entryTime")?.value || "",
+      document.documentElement.lang || "de",
+    );
+    if (requestId !== weatherRequestId) return;
+    if (!temperatures) {
+      if (status) status.textContent = t("logbook.weatherLocationNotFound");
+      return;
+    }
+
+    autoFillWeatherTemperature("airTemp", temperatures.airTemperature);
+    autoFillWeatherTemperature("snowTemp", temperatures.snowTemperature);
+    const estimate = $("snowTemperatureEstimate");
+    if (temperatures.snowTemperatureRange) {
+      if (estimate) {
+        const language = document.documentElement.lang || "de";
+        estimate.textContent = t("logbook.snowTemperatureEstimate", {
+          min: temperatures.snowTemperatureRange.min.toLocaleString(language),
+          max: temperatures.snowTemperatureRange.max.toLocaleString(language),
+        });
+      }
+      if (status) status.textContent = t("logbook.weatherLoadedModel");
+    } else if (status) {
+      status.textContent = t("logbook.weatherLoaded");
+    }
+  } catch (error) {
+    if (requestId !== weatherRequestId) return;
+    console.error(
+      "Wetterdaten für den Logbucheintrag konnten nicht geladen werden:",
+      error,
+    );
+    if (status) status.textContent = t("logbook.weatherUnavailable");
+  }
+}
+
+async function save(keepOpen = false) {
   const form = $("entryForm");
   if (!form) return;
 
@@ -715,10 +950,16 @@ function save(keepOpen = false) {
     notes: String(fd.get("notes") || "").trim(),
   };
 
+  unhideLocation(entry.location);
+
+  const hasChanges = !editingId || getLogEntryFormSnapshot() !== initialEntrySnapshot;
+  let savedEntry = null;
   if (editingId) {
-    updateLogEntry(editingId, entry);
+    if (hasChanges) {
+      updateLogEntry(editingId, entry);
+    }
   } else {
-    addLogEntry(entry);
+    savedEntry = addLogEntry(entry);
   }
 
   if (
@@ -729,7 +970,17 @@ function save(keepOpen = false) {
     updateSkiWaxStatus(ski.id, { state: "used" });
   }
 
+  await flushSharedChanges();
+  if (!editingId && !keepOpen) {
+    const detailHref =
+      `log-detail.html?id=${encodeURIComponent(String(savedEntry.id))}`;
+    await showSavedScreen({ navigateTo: detailHref });
+    return;
+  }
   if (keepOpen) {
+    if (hasChanges) {
+      await showSavedScreen();
+    }
     const preserve = {
       date: entry.date,
       location: entry.location,
@@ -748,6 +999,10 @@ function save(keepOpen = false) {
     form.elements.location.value = preserve.location;
     form.elements.snowTemp.value = preserve.snowTemp ?? "";
     form.elements.airTemp.value = preserve.airTemp ?? "";
+    const estimate = $("snowTemperatureEstimate");
+    if (estimate) estimate.textContent = "";
+    const status = $("weatherStatus");
+    if (status) status.textContent = "";
     form.elements.conditionNote.value = preserve.conditionNote;
     if (form.elements.precipitation) {
       form.elements.precipitation.value = preserve.precipitation;
@@ -762,9 +1017,11 @@ function save(keepOpen = false) {
     $("formScrollContainer")?.scrollTo({ top: 0, behavior: "smooth" });
     showSavedNextToast();
   } else if (editingId) {
-    window.location.href = backHref;
-  } else {
-    window.location.href = "logbook.html";
+    if (hasChanges) {
+      await showSavedScreen({ navigateTo: backHref });
+    } else {
+      window.location.href = backHref;
+    }
   }
 }
 
@@ -820,7 +1077,7 @@ export function initNewLogEntryPage() {
   if (form) {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      save(false);
+      save(false).catch((error) => showToast(error.message));
     });
 
     for (const n of ["glideRating", "gripRating"]) {
@@ -846,7 +1103,7 @@ export function initNewLogEntryPage() {
 
   const saveNextBtn = $("saveNext");
   if (saveNextBtn) {
-    saveNextBtn.addEventListener("click", () => save(true));
+    saveNextBtn.addEventListener("click", () => save(true).catch((error) => showToast(error.message)));
   }
 
   const skiSelect = $("skiSelect");
@@ -854,13 +1111,103 @@ export function initNewLogEntryPage() {
     skiSelect.addEventListener("change", () => {
       updateSkiFields(true);
       const ski = skis().find((s) => String(s.id) === String(skiSelect.value));
+      if (form) form.elements.markUsed.disabled = Boolean(ski?.sharedInfo);
+      $("sharedMarkUsedHint")?.classList.toggle("hidden", !ski?.sharedInfo);
       if (form && !editingId) {
-        form.elements.markUsed.checked = ["fresh", "scraped", "waxed"].includes(
+        form.elements.markUsed.checked = !ski?.sharedInfo && ["fresh", "scraped", "waxed"].includes(
           ski?.waxState,
         );
       }
     });
   }
+
+  $("entryLocation")?.addEventListener("input", () => {
+    selectedLocationPlace = null;
+    lastLocationResults = [];
+    weatherRequestId += 1;
+    clearAutoWeatherTemperatures();
+    $("weatherStatus").textContent = "";
+    window.clearTimeout(placeSearchTimer);
+    const query = $("entryLocation").value.trim();
+    const requestId = ++placeSearchRequestId;
+    if (query.length < 2) {
+      hideEntryLocationSuggestions();
+      return;
+    }
+
+    const suggestions = $("entryLocationSuggestions");
+    if (suggestions) {
+      suggestions.textContent = t("logbook.locationSearching");
+      suggestions.classList.remove("hidden");
+      $("entryLocation").setAttribute("aria-expanded", "true");
+      $("entryLocationToggle")?.setAttribute("aria-expanded", "true");
+    }
+    placeSearchTimer = window.setTimeout(() => {
+      void loadEntryLocationSuggestions(query, requestId);
+    }, 400);
+  });
+  $("entryLocationToggle")?.addEventListener("click", () => {
+    const suggestions = $("entryLocationSuggestions");
+    if (!suggestions) return;
+    window.clearTimeout(placeSearchTimer);
+    placeSearchRequestId += 1;
+    if (!suggestions.classList.contains("hidden")) {
+      hideEntryLocationSuggestions();
+      return;
+    }
+
+    const hidden = getHiddenLocations();
+    const places = lastLocationResults.filter(
+      (place) => !hidden.has(place.display_name),
+    );
+    for (const location of getUniqueLocations()) {
+      if (
+        !hidden.has(location) &&
+        !places.some((place) => place.display_name === location)
+      ) {
+        places.push({ display_name: location });
+      }
+    }
+    renderEntryLocationSuggestions(places, "logbook.locationNoSaved");
+  });
+  const locationSuggestions = $("entryLocationSuggestions");
+  locationSuggestions?.addEventListener("mousedown", (event) => {
+    if (event.target?.closest?.("[data-location-remove]")) event.preventDefault();
+  });
+  locationSuggestions?.addEventListener("click", (event) => {
+    const removeBtn = event.target?.closest?.("[data-location-remove]");
+    if (!removeBtn) return;
+    event.preventDefault();
+    event.stopPropagation();
+    removeEntryLocationSuggestion(Number(removeBtn.dataset.locationRemove));
+  });
+  $("entryLocation")?.addEventListener("change", () => {
+    const input = $("entryLocation");
+    const selectedPlace =
+      selectedLocationPlace?.display_name === input?.value
+        ? selectedLocationPlace
+        : null;
+    if (!selectedPlace) selectedLocationPlace = null;
+    void updateLocationWeather(selectedPlace);
+  });
+  ["entryDate", "entryTime"].forEach((id) => {
+    $(id)?.addEventListener("change", () => {
+      if ($("entryLocation")?.value.trim()) {
+        const selectedPlace =
+          selectedLocationPlace?.display_name === $("entryLocation").value
+            ? selectedLocationPlace
+            : null;
+        void updateLocationWeather(selectedPlace);
+      }
+    });
+  });
+  ["snowTemp", "airTemp"].forEach((name) => {
+    form?.elements[name]?.addEventListener("input", (event) => {
+      if (event.currentTarget.value !== autoWeatherValues[name]) {
+        autoWeatherValues[name] = "";
+      }
+    });
+  });
 
   const glideWaxSelect = $("glideWaxSelect");
   if (glideWaxSelect) {

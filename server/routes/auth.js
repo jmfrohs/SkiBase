@@ -318,15 +318,18 @@ function clearEmailCodeCookie(res) {
   res.clearCookie(EMAIL_CODE_COOKIE_NAME, { path: "/api/auth" });
 }
 
-async function sendEmailCode(user, code) {
+async function sendEmailCode(user, code, purpose = "login") {
   if (!emailTransport) throw new Error("email-code-unavailable");
+  const isShare = purpose.startsWith("share:");
+  const subject = isShare ? "Dein SkiBase-Freigabecode" : "Dein SkiBase-Anmeldecode";
+  const action = isShare ? "keine Ski-Freigabe annehmen möchtest" : "dich nicht anmelden möchtest";
   try {
     await emailTransport.sendMail({
       from: process.env.SMTP_FROM,
       to: user.email,
-      subject: "Dein SkiBase-Anmeldecode",
-      text: `Dein SkiBase-Code lautet: ${code}\n\nDer Code ist 5 Minuten gültig. Wenn du dich nicht anmelden möchtest, kannst du diese E-Mail ignorieren.`,
-      html: `<p>Dein SkiBase-Anmeldecode lautet:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${code}</p><p>Der Code ist 5 Minuten gültig. Wenn du dich nicht anmelden möchtest, kannst du diese E-Mail ignorieren.</p>`,
+      subject,
+      text: `Dein SkiBase-Code lautet: ${code}\n\nDer Code ist 5 Minuten gültig. Wenn du ${action}, kannst du diese E-Mail ignorieren.`,
+      html: `<p>${subject} lautet:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${code}</p><p>Der Code ist 5 Minuten gültig. Wenn du ${action}, kannst du diese E-Mail ignorieren.</p>`,
     });
   } catch (error) {
     console.error(
@@ -365,7 +368,7 @@ async function beginEmailCodeChallenge(res, user, purpose, remember = false) {
   });
 
   try {
-    await sendEmailCode(user, code);
+    await sendEmailCode(user, code, purpose);
   } catch (error) {
     emailCodeChallenges.delete(id);
     throw error;
@@ -444,7 +447,7 @@ async function resendEmailCode(req, res, expectedPurpose) {
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   pending.lastSentAt = now;
   try {
-    await sendEmailCode(user, code);
+    await sendEmailCode(user, code, pending.purpose);
   } catch (error) {
     return res.status(503).json({ error: emailCodeErrorMessage(error) });
   }
@@ -686,8 +689,42 @@ function userDataSync(user) {
   );
 }
 
-function publicDataSync(sync) {
+function syncRevision(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+function syncRevisions(sync) {
+  const result = { skis: Object.create(null), logbook: Object.create(null) };
+  for (const category of ["skis", "logbook"]) {
+    for (const item of [...sync.data[category], ...sync.deleted[category]]) {
+      result[category][String(item.id)] = syncRevision(item);
+    }
+  }
+  return result;
+}
+
+function protectedSyncIds(user, sync) {
+  const shares = (user.skiShares || []).filter(
+    (share) => share.status === "accepted" && share.permission === "edit",
+  );
+  const skiIds = new Set(shares.map((share) => share.skiId));
+  const logSkiIds = new Set(shares.filter((share) => share.includeLogbook).map((share) => share.skiId));
+  for (const id of user.sharedSyncProtected?.skis || []) skiIds.add(id);
+  const logIds = new Set(user.sharedSyncProtected?.logbook || []);
+  for (const entry of [...sync.data.logbook, ...sync.deleted.logbook]) {
+    if (logSkiIds.has(String(entry.skiId))) logIds.add(String(entry.id));
+  }
   return {
+    skis: [...skiIds],
+    logbook: [...logIds],
+  };
+}
+
+function publicDataSync(sync, user) {
+  return {
+    accountId: user.id,
+    revisions: syncRevisions(sync),
+    protectedIds: protectedSyncIds(user, sync),
     preferences: sync.preferences,
     data: {
       skis: sync.preferences.skis ? sync.data.skis : [],
@@ -701,7 +738,7 @@ function publicDataSync(sync) {
 }
 
 router.get("/sync", requireUser, (req, res) => {
-  res.json(publicDataSync(userDataSync(req.authUser)));
+  res.json(publicDataSync(userDataSync(req.authUser), req.authUser));
 });
 
 router.put("/sync", requireUser, (req, res) => {
@@ -717,6 +754,8 @@ router.put("/sync", requireUser, (req, res) => {
   }
 
   const current = userDataSync(req.authUser);
+  const revisions = syncRevisions(current);
+  const protectedIds = protectedSyncIds(req.authUser, current);
   const next = {
     preferences,
     data: {},
@@ -733,6 +772,18 @@ router.put("/sync", requireUser, (req, res) => {
       !validateDeletions(deleted[category] || [])
     ) {
       return res.status(400).json({ error: "Ungültige Synchronisierungsdaten." });
+    }
+    const protectedSet = new Set(protectedIds[category]);
+    for (const item of [...data[category], ...(deleted[category] || [])]) {
+      const id = String(item.id);
+      if (!protectedSet.has(id) || !revisions[category][id]) continue;
+      if (syncRevision(item) === revisions[category][id]) continue;
+      if (req.body?.baseRevisions?.[category]?.[id] !== revisions[category][id]) {
+        return res.status(409).json({
+          code: "shared-sync-conflict",
+          error: "Geteilte Daten wurden zwischenzeitlich geändert. Bitte synchronisiere erneut.",
+        });
+      }
     }
 
     const serializedSize = Buffer.byteLength(
@@ -757,8 +808,15 @@ router.put("/sync", requireUser, (req, res) => {
     next.deleted[category] = merged.deleted;
   }
 
-  const user = store.update(req.authUser.id, { dataSync: next });
-  res.json(publicDataSync(user.dataSync));
+  const skiIds = new Set(next.data.skis.map((ski) => String(ski.id)));
+  const skiShares = (req.authUser.skiShares || []).filter((share) => skiIds.has(share.skiId));
+  const user = store.update(req.authUser.id, { dataSync: next, skiShares });
+  res.json(publicDataSync(user.dataSync, user));
+});
+
+require("../ski-shares")(router, {
+  store, requireUser, checkRateLimit, beginEmailCodeChallenge, verifyEmailCode,
+  emailCodeErrorMessage, emailCodeErrorStatus,
 });
 
 function sendBillingError(res, error) {

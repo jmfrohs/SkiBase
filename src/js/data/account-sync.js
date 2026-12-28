@@ -26,6 +26,7 @@ const API_PATH = "/api/auth/sync";
 const SKIS_KEY = "skibase_skis";
 const LOGBOOK_KEY = "skibase_logbook";
 const SYNC_DELETIONS_KEY = "skibase_sync_deletions_";
+const SYNC_REVISIONS_KEY = "skibase_sync_revisions_";
 const CATEGORIES = ["skis", "logbook"];
 
 let initialized = false;
@@ -36,6 +37,7 @@ let syncError = null;
 let syncTimer = null;
 let initialization;
 let activeSync = Promise.resolve();
+let syncAccountId = null;
 
 function categoryKey(category) {
   return category === "skis" ? SKIS_KEY : LOGBOOK_KEY;
@@ -60,6 +62,7 @@ function timestamp(item) {
 }
 
 function reportSyncError(error) {
+  if (syncError === error) return;
   syncError = error;
   if (error.status === 401) {
     signedIn = false;
@@ -67,6 +70,9 @@ function reportSyncError(error) {
   }
   if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
     window.dispatchEvent(new CustomEvent("skibase:sync-state-changed"));
+  }
+  if (error.code === "shared-sync-conflict" && typeof window !== "undefined" && typeof window.alert === "function") {
+    window.alert(error.message);
   }
 }
 
@@ -131,12 +137,58 @@ async function request(method = "GET", body) {
   if (!response.ok) {
     const error = new Error(payload.error || "Synchronisierung fehlgeschlagen.");
     error.status = response.status;
+    error.code = payload.code;
     throw error;
   }
   return payload;
 }
 
-function applyRemote(payload) {
+function readRevisions(accountId) {
+  const raw = localStorage.getItem(`${SYNC_REVISIONS_KEY}${accountId}`);
+  return raw ? JSON.parse(raw) : { skis: {}, logbook: {} };
+}
+
+async function localRevision(record) {
+  if (!record) return null;
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...record, id: String(record.id) }));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function applyRemote(payload) {
+  if (payload.accountId && payload.revisions && payload.protectedIds) {
+    const base = readRevisions(payload.accountId);
+    const snapshot = CATEGORIES.flatMap((category) => [
+      localStorage.getItem(categoryKey(category)),
+      localStorage.getItem(`${SYNC_DELETIONS_KEY}${category}`),
+    ]);
+    for (const category of CATEGORIES) {
+      const local = new Map([
+        ...readArray(categoryKey(category)),
+        ...readDeletions(category),
+      ].map((item) => [String(item.id), item]));
+      for (const id of payload.protectedIds[category] || []) {
+        const remote = payload.revisions[category]?.[id] || null;
+        const previous = base[category]?.[id] || null;
+        const localHash = await localRevision(local.get(id));
+        if (localHash && remote && localHash !== remote &&
+            (!previous || (localHash !== previous && remote !== previous))) {
+          const error = new Error("Geteilte Daten wurden auf mehreren Geräten geändert. Deine lokalen Daten bleiben erhalten; bitte kläre den Konflikt vor der nächsten Synchronisierung.");
+          error.code = "shared-sync-conflict";
+          throw error;
+        }
+      }
+      const currentSnapshot = CATEGORIES.flatMap((category) => [
+        localStorage.getItem(categoryKey(category)),
+        localStorage.getItem(`${SYNC_DELETIONS_KEY}${category}`),
+      ]);
+      if (snapshot.some((value, index) => value !== currentSnapshot[index])) {
+        throw new Error("Lokale Daten wurden während der Synchronisierung geändert. Bitte versuche es erneut.");
+      }
+    }
+    localStorage.setItem(`${SYNC_REVISIONS_KEY}${payload.accountId}`, JSON.stringify(payload.revisions));
+    syncAccountId = payload.accountId;
+  }
   preferences = payload.preferences;
   for (const category of CATEGORIES) {
     mergeCategory(
@@ -150,7 +202,7 @@ function applyRemote(payload) {
   }
 }
 
-async function synchronize(nextPreferences = preferences) {
+async function synchronize(nextPreferences = preferences, retry = true) {
   if (!signedIn) return;
   const data = {};
   const deleted = {};
@@ -159,13 +211,23 @@ async function synchronize(nextPreferences = preferences) {
     data[category] = readArray(categoryKey(category));
     deleted[category] = readDeletions(category);
   }
-  const result = await request("PUT", {
-    preferences: nextPreferences,
-    data,
-    deleted,
-  });
+  let result;
+  try {
+    result = await request("PUT", {
+      preferences: nextPreferences,
+      data,
+      deleted,
+      ...(syncAccountId ? { baseRevisions: readRevisions(syncAccountId) } : {}),
+    });
+  } catch (error) {
+    if (retry && error.status === 409 && error.code === "shared-sync-conflict") {
+      await applyRemote(await request());
+      return synchronize(nextPreferences, false);
+    }
+    throw error;
+  }
   syncError = null;
-  applyRemote(result);
+  await applyRemote(result);
 }
 
 export function initializeDataSync() {
@@ -175,7 +237,7 @@ export function initializeDataSync() {
         const result = await request();
         signedIn = true;
         loginRequired = false;
-        applyRemote(result);
+        await applyRemote(result);
         if (preferences.skis || preferences.logbook) {
           await synchronize();
         }
@@ -185,6 +247,9 @@ export function initializeDataSync() {
         } else {
           syncError = error;
           console.error("Kontosynchronisierung konnte nicht geladen werden:", error);
+          if (error.code === "shared-sync-conflict" && typeof window !== "undefined" && typeof window.alert === "function") {
+            window.alert(error.message);
+          }
         }
       } finally {
         initialized = true;

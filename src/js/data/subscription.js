@@ -25,96 +25,9 @@ SOFTWARE.
 import { getLogEntries } from "./logbook-storage.js";
 import { getStoredSkis } from "./ski-storage.js";
 import { t } from "../lang/lang.js";
-
-const LOCAL_SUBSCRIPTION_KEY = "skibase_local_subscription";
-const LIMITED_ENTITLEMENTS = Object.freeze({
-  maxSkis: 3,
-  maxLogEntriesPerDay: 3,
-  maxWaxEntriesPerDay: 3,
-  maxWaxRecommendations: 1,
-  showWaxAlternatives: false,
-});
-const PRO_ENTITLEMENTS = Object.freeze({
-  maxSkis: Infinity,
-  maxLogEntriesPerDay: Infinity,
-  maxWaxEntriesPerDay: Infinity,
-  maxWaxRecommendations: 12,
-  showWaxAlternatives: true,
-});
-
-let cachedSubscription = null;
-let subscriptionPromise = null;
-
-function localSubscriptionState() {
-  let state = null;
-  try {
-    state = JSON.parse(localStorage.getItem(LOCAL_SUBSCRIPTION_KEY) || "null");
-  } catch (error) {
-    console.error("Lokaler Abo-Status konnte nicht gelesen werden:", error);
-  }
-
-  return normalizeSubscription({
-    plan: state?.plan === "pro" ? "pro" : "free",
-    trialStartedAt: null,
-    trialEndsAt: null,
-  });
-}
-
-function normalizeSubscription(subscription = {}) {
-  const isPro = subscription.plan === "pro";
-  const trialEndsAt = Number.isFinite(Date.parse(subscription.trialEndsAt))
-    ? Date.parse(subscription.trialEndsAt)
-    : 0;
-  const trial = subscription.plan === "trial" && trialEndsAt > Date.now();
-  return {
-    plan: isPro ? "pro" : trial ? "trial" : "free",
-    trialStartedAt: subscription.trialStartedAt || null,
-    trialEndsAt: subscription.trialEndsAt || null,
-    trialDaysRemaining: trial
-      ? Math.max(
-          1,
-          Math.ceil((trialEndsAt - Date.now()) / (24 * 60 * 60 * 1000)),
-        )
-      : 0,
-    entitlements: { ...(isPro ? PRO_ENTITLEMENTS : LIMITED_ENTITLEMENTS) },
-  };
-}
-
-export async function getSubscription({ refresh = false } = {}) {
-  if (cachedSubscription && !refresh) return cachedSubscription;
-  if (subscriptionPromise && !refresh) return subscriptionPromise;
-  if (!globalThis.location?.origin || globalThis.location.origin === "null") {
-    cachedSubscription = localSubscriptionState();
-    return cachedSubscription;
-  }
-
-  subscriptionPromise = fetch("/api/auth/me", {
-    headers: { accept: "application/json" },
-  })
-    .then(async (response) => {
-      if (response.status === 401) return localSubscriptionState();
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json();
-      return normalizeSubscription(payload.user?.subscription);
-    })
-    .catch((error) => {
-      console.error("Abo-Status konnte nicht geladen werden:", error);
-      return localSubscriptionState();
-    })
-    .then((subscription) => {
-      cachedSubscription = subscription;
-      return subscription;
-    })
-    .finally(() => {
-      subscriptionPromise = null;
-    });
-
-  return subscriptionPromise;
-}
-
-export function getCachedSubscription() {
-  return cachedSubscription || localSubscriptionState();
-}
+import { showPlanLimitNotice } from "../components/plan-limit-notice.js";
+import { getCachedSubscription } from "./subscription-state.js";
+export { getCachedSubscription, getSubscription } from "./subscription-state.js";
 
 function localDateKey(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -150,6 +63,10 @@ export function describeLimit(type) {
 }
 
 export function showPlanLimit(type) {
+  if (type === "ski" || type === "log") {
+    showPlanLimitNotice(describeLimit(type), type);
+    return;
+  }
   const message = `${describeLimit(type)}\n\n${t("subscription.limitHint")}`;
   const openProfile = window.confirm(
     `${message}\n\n${t("subscription.openProfile")}`,
@@ -159,13 +76,13 @@ export function showPlanLimit(type) {
 
 export function canAddSki() {
   const subscription = getCachedSubscription();
-  return getStoredSkis().length < subscription.entitlements.maxSkis;
+  return getStoredSkis().filter((ski) => !ski.sharedInfo).length < subscription.entitlements.maxSkis;
 }
 
 export function canAddLogEntry() {
   const subscription = getCachedSubscription();
   return (
-    countLogEntriesForDay(getLogEntries()) <
+    countLogEntriesForDay(getLogEntries().filter((entry) => !entry.sharedInfo)) <
     subscription.entitlements.maxLogEntriesPerDay
   );
 }
@@ -173,7 +90,7 @@ export function canAddLogEntry() {
 export function canAddWaxEntry() {
   const subscription = getCachedSubscription();
   return (
-    countWaxEntriesForDay(getStoredSkis()) <
+    countWaxEntriesForDay(getStoredSkis().filter((ski) => !ski.sharedInfo)) <
     subscription.entitlements.maxWaxEntriesPerDay
   );
 }

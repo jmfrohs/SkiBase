@@ -39,8 +39,10 @@ import {
   groupEquivalentWaxRecommendations,
   parseWaxTemperatureRange,
 } from "./data/wax-recommendations.js";
+import { estimateSnowTemperatureRange } from "./data/snow-temperature.js";
 import { getStoredSkis } from "./data/ski-storage.js";
 import { getSkiRecommendations } from "./data/ski-recommendations.js";
+import { searchPlaces } from "./data/place-search.js";
 import { escapeHtml } from "./utils/dom.js";
 import { getCachedSubscription, getSubscription } from "./data/subscription.js";
 
@@ -54,6 +56,8 @@ let map;
 let markerLayer;
 let selectedLocation = null;
 let locationRequestId = 0;
+let placeSearchTimer = 0;
+let placeSearchRequestId = 0;
 let weatherData = null;
 let weatherRequestId = 0;
 let weatherSelectionTouched = false;
@@ -146,13 +150,29 @@ function fetchJson(url, options = {}, timeoutMs = 20000) {
 function setSelectOptions(select, items, translate) {
   if (!select) return;
   const previousValue = select.value;
-  select.innerHTML = [
-    `<option value="" class="bg-card-dark text-off-white">${escapeHtml(t("waxSuggestions.notProvided"))}</option>`,
-    ...items.map(
-      (item) =>
-        `<option value="${escapeHtml(item.value)}" class="bg-card-dark text-off-white">${escapeHtml(translate(item.value))}</option>`,
-    ),
-  ].join("");
+  const isGrouped = items.some((item) => Array.isArray(item.items));
+  const catalogHtml = isGrouped
+    ? items
+        .map(
+          (group) =>
+            `<option disabled data-condition-heading class="bg-card-dark font-semibold">── ${escapeHtml(t(group.groupKey))} ──</option>` +
+            group.items
+              .map(
+                (item) =>
+                  `<option value="${escapeHtml(item.value)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(translate(item.value))}</option>`,
+              )
+              .join(""),
+        )
+        .join("")
+    : items
+        .map(
+          (item) =>
+            `<option value="${escapeHtml(item.value)}" class="bg-card-dark text-off-white">${escapeHtml(translate(item.value))}</option>`,
+        )
+        .join("");
+  select.innerHTML =
+    `<option value="" class="bg-card-dark text-off-white">${escapeHtml(t("waxSuggestions.notProvided"))}</option>` +
+    catalogHtml;
   if ([...select.options].some((option) => option.value === previousValue)) {
     select.value = previousValue;
   }
@@ -406,11 +426,12 @@ async function loadWeather(location) {
     current:
       "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
     hourly:
-      "temperature_2m,precipitation,snowfall,snow_depth,precipitation_probability,weather_code",
+      "temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,cloud_cover,precipitation,snowfall,snow_depth,precipitation_probability,weather_code",
     daily: "temperature_2m_mean,snowfall_sum",
     past_days: "3",
     forecast_days: "16",
     timezone: "auto",
+    wind_speed_unit: "ms",
   });
 
   try {
@@ -531,17 +552,33 @@ function renderWaxDetails(wax) {
     </div>`;
 }
 
-function renderFeaturedWax(wax, index, temperature, allowNearest) {
+function waxRangeStatus(wax, temperature, allowNearest, estimateRange) {
+  const range = parseWaxTemperatureRange(wax.tempRange);
+  if (!range) return "";
+  const interval = estimateRange || { min: temperature, max: temperature };
+  if (allowNearest && (interval.max < range.min || interval.min > range.max)) {
+    return "nearest";
+  }
+  if (estimateRange && (range.min > interval.min || range.max < interval.max)) {
+    return "partial";
+  }
+  return "";
+}
+
+function renderFeaturedWax(
+  wax,
+  index,
+  temperature,
+  allowNearest,
+  estimateRange,
+) {
   const codes = getWaxFamilyCodes(wax);
   const familyName = getWaxFamilyName(wax);
   const familySeries = [
     ...new Set(wax.variants.map((variant) => variant.series).filter(Boolean)),
   ];
-  const range = parseWaxTemperatureRange(wax.tempRange);
-  const isNearestFallback =
-    allowNearest &&
-    range &&
-    (temperature < range.min || temperature > range.max);
+  const status = waxRangeStatus(wax, temperature, allowNearest, estimateRange);
+  const isNearestFallback = status === "nearest";
   return `
     <article class="wax-featured-card ${isNearestFallback ? "wax-featured-card--nearest" : ""}" style="--wax-color:${escapeHtml(wax.color || "#64748b")}">
       <div class="wax-featured-content">
@@ -554,7 +591,7 @@ function renderFeaturedWax(wax, index, temperature, allowNearest) {
         </div>
         <div class="wax-featured-copy min-w-0 flex-1">
           <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] ${isNearestFallback ? "text-amber-200" : "text-emerald-300"}">
-            ${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : "waxSuggestions.recommendedWax"))}
+            ${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : status === "partial" ? "waxSuggestions.partialRange" : "waxSuggestions.recommendedWax"))}
           </p>
           <h3 class="mt-1 break-words text-xl font-extrabold leading-tight text-off-white">
             ${escapeHtml(familyName)}
@@ -582,22 +619,25 @@ function renderFeaturedWax(wax, index, temperature, allowNearest) {
     </article>`;
 }
 
-function renderAlternativeWax(wax, index, temperature, allowNearest) {
-  const range = parseWaxTemperatureRange(wax.tempRange);
-  const isNearestFallback =
-    allowNearest &&
-    range &&
-    (temperature < range.min || temperature > range.max);
+function renderAlternativeWax(
+  wax,
+  index,
+  temperature,
+  allowNearest,
+  estimateRange,
+) {
+  const status = waxRangeStatus(wax, temperature, allowNearest, estimateRange);
+  const isNearestFallback = status === "nearest";
   return `
           <article class="wax-alternative-card rounded-2xl border ${isNearestFallback ? "border-amber-300/25" : ""} p-3" style="--wax-color:${escapeHtml(wax.color || "#64748b")}">
             <div class="mb-2 flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider ${isNearestFallback ? "text-amber-200/70" : "text-off-white/50"}">${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : "waxSuggestions.alternativeWax"))} ${index + 1}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider ${isNearestFallback ? "text-amber-200/70" : "text-off-white/50"}">${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : status === "partial" ? "waxSuggestions.partialRange" : "waxSuggestions.alternativeWax"))} ${index + 1}</span>
             </div>
             ${renderWaxDetails(wax)}
           </article>`;
 }
 
-function renderTemperatureChart(waxes, temperature) {
+function renderTemperatureChart(waxes, temperature, estimateRange, usesAirEstimate) {
   const ranges = waxes
     .map((wax) => ({ wax, range: parseWaxTemperatureRange(wax.tempRange) }))
     .filter(
@@ -629,7 +669,7 @@ function renderTemperatureChart(waxes, temperature) {
     <section class="temperature-panel">
       <div class="mb-1 flex items-center justify-between gap-3">
         <h3 class="text-xs font-extrabold uppercase tracking-[0.16em] text-off-white/55">${escapeHtml(t("waxSuggestions.temperatureRange"))}</h3>
-        <span class="text-xs font-bold text-off-white/45">${escapeHtml(t("waxSuggestions.currentTemperature"))}</span>
+        <span class="text-xs font-bold text-off-white/45">${escapeHtml(t(estimateRange ? "waxSuggestions.rangeMidpoint" : usesAirEstimate ? "waxSuggestions.airComparison" : "waxSuggestions.currentTemperature"))}</span>
       </div>
       <div class="temperature-chart">
         <div class="temperature-axis">${ticks}</div>
@@ -729,26 +769,48 @@ function renderRecommendations() {
     weatherData?.daily,
     selectedTime,
   );
+  const estimateRange =
+    !hasManualSnowTemperature &&
+    !hasManualAirTemperature &&
+    hasValidForecastAirTemperature
+      ? estimateSnowTemperatureRange(weatherData?.hourly, selectedTime)
+      : null;
   const baseTemperature = hasManualSnowTemperature
     ? parsedManualSnowTemperature
     : hasManualAirTemperature
       ? parsedManualAirTemperature
       : applyWeatherTrendToAirEstimate(airTemperature, weatherTrend);
-  const temperature = applyWaxConditionsToTemperature(baseTemperature, {
-    snowType: $("snowSelect")?.value,
-    precipitation,
-    trackCondition: $("trackConditionSelect")?.value,
-  });
+  const temperature = estimateRange
+    ? (estimateRange.min + estimateRange.max) / 2
+    : applyWaxConditionsToTemperature(baseTemperature, {
+        snowType: $("snowSelect")?.value,
+        precipitation,
+        trackCondition: $("trackConditionSelect")?.value,
+      });
 
   const recommendationList = $("recommendationList");
   if (!recommendationList) return;
   const recommendationPanel = $("recommendationPanel");
   recommendationPanel?.style.setProperty("--wax-color", "#64748b");
   $("locationMenuBtn")?.style.setProperty("color", "#64748b");
+  const estimateContext = estimateRange
+    ? t("waxSuggestions.snowEstimateRange", {
+        min: formatNumber(estimateRange.min),
+        max: formatNumber(estimateRange.max),
+      })
+    : usesAirEstimate
+      ? t(hasManualAirTemperature
+          ? "waxSuggestions.manualAirFallback"
+          : "waxSuggestions.weatherEstimateFallback")
+      : "";
   const forecastContext =
     (selectedLocation
       ? `<p class="text-xs font-medium text-light-blue-info">${escapeHtml(t("waxSuggestions.locationSelected", { location: selectedLocation.label }))}</p>`
-      : "") + renderForecastContext(selectedTime, selectedWeather);
+      : "") +
+    renderForecastContext(selectedTime, selectedWeather) +
+    (estimateContext
+      ? `<p class="rounded-xl border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs text-amber-100/75">${escapeHtml(estimateContext)}</p>`
+      : "");
   if (!Number.isFinite(temperature)) {
     recommendationList.innerHTML = `${forecastContext}<p class="text-xs text-off-white/45">${escapeHtml(t("waxSuggestions.recommendationEmpty"))}</p>${
       selectedLocation
@@ -775,7 +837,7 @@ function renderRecommendations() {
     : getSkiRecommendations(getStoredSkis(), temperature, conditions)[0];
   const isClassic = skiIsClassic(skiRecommendation?.ski);
   const { glideWaxes: glideRecommendations, gripWaxes: gripRecommendations } =
-    getWaxRecommendationSets(temperature, {
+    getWaxRecommendationSets(estimateRange || temperature, {
       classic: isClassic,
       preferredGripCategory: prefersKlister() ? "klister" : "grip",
       allowNearest: usesAirEstimate,
@@ -796,7 +858,9 @@ function renderRecommendations() {
           <span class="material-symbols-outlined shrink-0 text-amber-200">inventory_2</span>
           <div>
             <h2 class="text-sm font-bold text-off-white">${escapeHtml(t("waxSuggestions.noMatchingTitle"))}</h2>
-            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(t("waxSuggestions.noMatchingWax", { temperature, kind: missingKinds.join(" / ") }))}</p>
+            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(estimateRange
+              ? t("waxSuggestions.noMatchingWaxRange", { min: formatNumber(estimateRange.min), max: formatNumber(estimateRange.max), kind: missingKinds.join(" / ") })
+              : t("waxSuggestions.noMatchingWax", { temperature, kind: missingKinds.join(" / ") }))}</p>
           </div>
         </div>
         <p class="text-xs leading-relaxed text-off-white/55">${escapeHtml(t("waxSuggestions.noMatchingHint"))}</p>
@@ -851,7 +915,7 @@ function renderRecommendations() {
         ([label, waxes, accentClass, showSkiRecommendation]) => `
         <div class="space-y-3">
           ${label ? `<p class="px-1 text-[9px] font-bold uppercase tracking-wider ${accentClass}">${escapeHtml(label)}</p>` : ""}
-          ${renderFeaturedWax(waxes[0], 0, temperature, usesAirEstimate)}
+          ${renderFeaturedWax(waxes[0], 0, temperature, usesAirEstimate, estimateRange)}
           ${showSkiRecommendation ? renderSkiRecommendation(skiRecommendation, { isSelected: Boolean(selectedSki) }) : ""}
           ${
             waxes.length > 1
@@ -865,13 +929,14 @@ function renderRecommendations() {
                         index + 1,
                         temperature,
                         usesAirEstimate,
+                        estimateRange,
                       ),
                     )
                     .join("")}
                 </div>`
               : ""
           }
-          ${renderTemperatureChart(waxes, temperature)}
+          ${renderTemperatureChart(waxes, temperature, estimateRange, usesAirEstimate)}
         </div>`,
       )
       .join("") +
@@ -954,18 +1019,6 @@ async function chooseLocation(location, resolveName = false) {
   }
 }
 
-async function searchPlaces(query) {
-  const params = new URLSearchParams({
-    q: query,
-    format: "jsonv2",
-    limit: "5",
-    "accept-language": document.documentElement.lang || "de",
-  });
-  return fetchJson(`https://nominatim.openstreetmap.org/search?${params}`, {
-    headers: { Accept: "application/json" },
-  });
-}
-
 function renderPlaceResults(results) {
   const container = $("placeSearchResults");
   if (!results.length) {
@@ -988,11 +1041,13 @@ function renderPlaceResults(results) {
     button.addEventListener("click", () => {
       const result = results[Number(button.dataset.placeIndex)];
       if (!result) return;
+      window.clearTimeout(placeSearchTimer);
+      placeSearchRequestId += 1;
       container.classList.add("hidden");
       $("placeSearchInput").value = result.display_name;
       chooseLocation({
-        latitude: Number(result.lat),
-        longitude: Number(result.lon),
+        latitude: result.latitude,
+        longitude: result.longitude,
         label: result.display_name,
       });
     });
@@ -1000,27 +1055,58 @@ function renderPlaceResults(results) {
 }
 
 function initListeners() {
-  $("placeSearchForm")?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const query = $("placeSearchInput").value.trim();
+  const placeSearchInput = $("placeSearchInput");
+  const placeSearchResults = $("placeSearchResults");
+  const runPlaceSearch = async (query) => {
+    const requestId = ++placeSearchRequestId;
     if (!query) {
       $("locationStatus").textContent = t("waxSuggestions.enterLocation");
       return;
     }
-
-    showLocationLoading();
     $("locationStatus").textContent = t("waxSuggestions.searchingPlaces");
-    $("placeSearchResults").classList.add("hidden");
     try {
-      renderPlaceResults(await searchPlaces(query));
-      $("locationStatus").textContent = t("waxSuggestions.choosePlace");
+      const results = await searchPlaces(
+        query,
+        document.documentElement.lang || "de",
+      );
+      if (
+        requestId !== placeSearchRequestId ||
+        placeSearchInput.value.trim() !== query
+      ) {
+        return;
+      }
+      renderPlaceResults(results);
+      $("locationStatus").textContent = results.length
+        ? t("waxSuggestions.choosePlace")
+        : t("waxSuggestions.noPlaces");
     } catch (error) {
+      if (requestId !== placeSearchRequestId) return;
       $("locationStatus").textContent =
         `${t("waxSuggestions.placeSearchError")} ${error.message}`;
       console.error("Ortssuche fehlgeschlagen:", error);
-    } finally {
-      finishInitialLocationLoading();
     }
+  };
+
+  placeSearchInput?.addEventListener("input", () => {
+    window.clearTimeout(placeSearchTimer);
+    const query = placeSearchInput.value.trim();
+    placeSearchRequestId += 1;
+    placeSearchResults.classList.add("hidden");
+    if (query.length < 2) return;
+    placeSearchTimer = window.setTimeout(() => {
+      void runPlaceSearch(query);
+    }, 400);
+  });
+
+  $("placeSearchForm")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    window.clearTimeout(placeSearchTimer);
+    const query = placeSearchInput.value.trim();
+    if (!query) {
+      $("locationStatus").textContent = t("waxSuggestions.enterLocation");
+      return;
+    }
+    void runPlaceSearch(query);
   });
 
   const requestCurrentLocation = () => {
@@ -1106,10 +1192,13 @@ function initListeners() {
   ];
   let conditionDraftValues = null;
   const setConditionsModalOpen = (open) => {
-    $("recommendationConditionsModal")?.classList.toggle("hidden", !open);
+    const modal = $("recommendationConditionsModal");
+    modal?.classList.toggle("hidden", !open);
     $("toggleDetailsBtn")?.setAttribute("aria-expanded", String(open));
     $("toggleDetailsBtn")?.classList.toggle("text-emerald-400", open);
     if (open) {
+      window.skiBaseSkeleton?.show(modal);
+      window.setTimeout(() => window.skiBaseSkeleton?.hide(modal, 40), 220);
       conditionDraftValues = Object.fromEntries(
         conditionInputIds.map((id) => [id, $(id)?.value ?? ""]),
       );
@@ -1216,6 +1305,9 @@ async function initWaxSuggestionsPage() {
     );
     renderRecommendations();
   });
+  if (typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event("skibase:content-ready"));
+  }
 }
 
 if (document.readyState === "loading") {

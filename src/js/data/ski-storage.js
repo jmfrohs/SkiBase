@@ -23,11 +23,18 @@ SOFTWARE.
 */
 
 import { initializeDataSync, notifyDataChanged } from './account-sync.js';
+import { getSharedSkis, initializeSharedSkis, isSharedSkiId, updateSharedSki } from './shared-skis.js';
 
 export const STORAGE_KEY = 'skibase_skis';
 
 if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
   await initializeDataSync();
+  try {
+    await initializeSharedSkis();
+  } catch (error) {
+    console.error('Geteilte Ski konnten nicht geladen werden:', error);
+    window.alert('Geteilte Ski konnten nicht geladen werden. Bitte überprüfe deine Verbindung und lade die Seite erneut.');
+  }
 }
 
 /**
@@ -37,9 +44,8 @@ if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function')
 export function getStoredSkis() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    return [...(Array.isArray(parsed) ? parsed : []), ...getSharedSkis()];
   } catch (e) {
     console.error('Fehler beim Lesen aus localStorage:', e);
     return [];
@@ -52,7 +58,11 @@ export function getStoredSkis() {
  */
 export function saveSkisToStorage(skis) {
   try {
-    const previous = getStoredSkis();
+    for (const ski of skis.filter((item) => isSharedSkiId(item.id))) {
+      updateSharedSki(ski);
+    }
+    skis = skis.filter((item) => !isSharedSkiId(item.id));
+    const previous = getStoredSkis().filter((item) => !isSharedSkiId(item.id));
     const previousById = new Map(
       previous.map((ski, index) => [String(ski.id), { ski, index }]),
     );
@@ -75,10 +85,13 @@ export function saveSkisToStorage(skis) {
     const deletedIds = previous
       .filter((ski) => !currentIds.has(String(ski.id)))
       .map((ski) => String(ski.id));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSkis));
-    notifyDataChanged('skis', deletedIds);
+    if (JSON.stringify(previous) !== JSON.stringify(updatedSkis)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSkis));
+      notifyDataChanged('skis', deletedIds);
+    }
   } catch (e) {
     console.error('Fehler beim Speichern in localStorage:', e);
+    throw e;
   }
 }
 
@@ -123,6 +136,7 @@ export function updateSkiById(id, updates) {
  * @returns {Array<object>} The updated ski list
  */
 export function deleteSkiById(id) {
+  if (isSharedSkiId(id)) throw new Error('Geteilte Ski können nicht gelöscht werden.');
   const currentSkis = getStoredSkis();
   const updatedSkis = currentSkis.filter((ski) => ski.id !== id);
   saveSkisToStorage(updatedSkis);

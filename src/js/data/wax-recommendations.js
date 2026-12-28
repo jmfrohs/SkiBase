@@ -169,8 +169,15 @@ export function getWaxRecommendations(
   ownedWaxIds = getOwnedWaxIds(),
   allowNearest = false,
 ) {
-  const temperature = Number(snowTemperature);
+  const interval =
+    snowTemperature && typeof snowTemperature === "object"
+      ? snowTemperature
+      : { min: Number(snowTemperature), max: Number(snowTemperature) };
+  const temperature = (interval.min + interval.max) / 2;
   if (
+    !Number.isFinite(interval.min) ||
+    !Number.isFinite(interval.max) ||
+    interval.min > interval.max ||
     !Number.isFinite(temperature) ||
     !Number.isInteger(limit) ||
     limit < 1 ||
@@ -192,7 +199,7 @@ export function getWaxRecommendations(
       !/cleaner|reinigungs|base prep|base binder/i.test(wax.name),
   );
   const exactMatches = candidates.filter(
-    ({ range }) => temperature >= range.min && temperature <= range.max,
+    ({ range }) => interval.max >= range.min && interval.min <= range.max,
   );
   const matches =
     exactMatches.length || !allowNearest ? exactMatches : candidates;
@@ -200,8 +207,20 @@ export function getWaxRecommendations(
   return matches
     .sort(
       (a, b) =>
-        Math.max(0, a.range.min - temperature, temperature - a.range.max) -
-          Math.max(0, b.range.min - temperature, temperature - b.range.max) ||
+        Math.max(0, a.range.min - interval.max, interval.min - a.range.max) -
+          Math.max(0, b.range.min - interval.max, interval.min - b.range.max) ||
+        Number(b.range.min <= interval.min && b.range.max >= interval.max) -
+          Number(a.range.min <= interval.min && a.range.max >= interval.max) ||
+        Math.max(
+          0,
+          Math.min(b.range.max, interval.max) -
+            Math.max(b.range.min, interval.min),
+        ) -
+          Math.max(
+            0,
+            Math.min(a.range.max, interval.max) -
+              Math.max(a.range.min, interval.min),
+          ) ||
         Math.abs(temperature - (a.range.min + a.range.max) / 2) -
           Math.abs(temperature - (b.range.min + b.range.max) / 2) ||
         a.range.max - a.range.min - (b.range.max - b.range.min) ||

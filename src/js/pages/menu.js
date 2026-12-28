@@ -23,6 +23,9 @@ SOFTWARE.
 */
 
 import { renderAvatar } from "../utils/avatar.js";
+import { initMenuOrder } from "./menu-order.js";
+
+initMenuOrder();
 
 const profileName = document.getElementById("menuProfileName");
 const profileAvatar = document.getElementById("menuProfileAvatar");

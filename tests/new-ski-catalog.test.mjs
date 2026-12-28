@@ -128,7 +128,7 @@ function choose(element, value) {
   element.dispatch('change');
 }
 
-test('custom brands and models remain available by brand and category after deletion', () => {
+test('custom brands and models remain available by brand and category after deletion', async () => {
   const storage = makeStorage();
   let { elements } = setup(storage);
   choose(elements.get('skiBrand'), 'Sonstige');
@@ -138,8 +138,9 @@ test('custom brands and models remain available by brand and category after dele
   elements.get('skiGrind').value = 'UN1';
   elements.get('newSkiForm').dispatch('submit');
 
-  assert.equal(window.location.href, 'index.html');
+  await new Promise((resolve) => setImmediate(resolve));
   const saved = JSON.parse(storage.getItem('skibase_skis'));
+  assert.equal(window.location.href, `ski-detail.html?skiId=${saved[0].id}`);
   assert.equal(saved[0].brand, 'Eigene Marke');
   assert.equal(saved[0].model, 'Eigenes Modell');
   storage.removeItem('skibase_skis');

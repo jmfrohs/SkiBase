@@ -1,0 +1,191 @@
+/*
+MIT License
+
+Copyright (c) 2026 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+.login-desktop-intro {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  #loginPage {
+    display: grid;
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(
+        ellipse at 18% 16%,
+        rgba(34, 211, 238, 0.12),
+        transparent 38%
+      ),
+      radial-gradient(
+        ellipse at 84% 88%,
+        rgba(37, 99, 235, 0.14),
+        transparent 42%
+      ),
+      #090d12;
+  }
+
+  #loginShell {
+    width: 100%;
+    max-width: 1160px;
+    min-height: min(760px, calc(100dvh - 48px));
+    margin: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 28px;
+    background:
+      radial-gradient(
+        ellipse at 4% 12%,
+        rgba(34, 211, 238, 0.09),
+        transparent 38%
+      ),
+      linear-gradient(145deg, #18212b, #10151b 58%);
+  }
+
+  #loginMain {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    grid-template-rows: auto auto auto auto;
+    align-content: center;
+    column-gap: clamp(24px, 4vw, 56px);
+    row-gap: 0;
+    padding: 48px clamp(28px, 5vw, 64px);
+  }
+
+  #loginBrand {
+    grid-column: 1;
+    grid-row: 1 / 5;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-right: clamp(24px, 4vw, 56px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: left;
+  }
+
+  #loginBrand img {
+    width: 112px;
+    height: 112px;
+    margin-inline: 0;
+    border-radius: 30px;
+  }
+
+  #loginBrand .login-desktop-intro {
+    display: block;
+  }
+
+  #loginBrand h1.login-desktop-intro {
+    margin-top: 32px;
+    color: #f8fafc;
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    line-height: 1.12;
+  }
+
+  #loginBrand p.login-desktop-intro {
+    max-width: 340px;
+    margin-top: 12px;
+    color: rgba(226, 232, 240, 0.65);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  #loginBrand > p:last-child {
+    margin-top: 8px;
+  }
+
+  #loginMain > section {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    max-width: 500px;
+    margin: 0;
+  }
+
+  #socialLoginDivider {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    max-width: 500px;
+    margin: 24px 0 16px;
+  }
+
+  #socialLoginOptions {
+    grid-column: 2;
+    grid-row: 3;
+    width: 100%;
+    max-width: 500px;
+  }
+
+  #loginMain > p {
+    grid-column: 2;
+    grid-row: 4;
+    width: 100%;
+    max-width: 500px;
+    margin-top: 28px;
+    padding-top: 0;
+  }
+
+  html[data-theme="light"] #loginPage {
+    background:
+      radial-gradient(
+        ellipse at 18% 16%,
+        rgba(34, 211, 238, 0.16),
+        transparent 38%
+      ),
+      radial-gradient(
+        ellipse at 84% 88%,
+        rgba(37, 99, 235, 0.12),
+        transparent 42%
+      ),
+      #dce5ef;
+  }
+
+  html[data-theme="light"] #loginShell {
+    border-color: #cbd5e1;
+    background:
+      radial-gradient(
+        ellipse at 4% 12%,
+        rgba(34, 211, 238, 0.1),
+        transparent 38%
+      ),
+      linear-gradient(145deg, #ffffff, #f1f5f9 58%);
+  }
+
+  html[data-theme="light"] #loginBrand {
+    border-right-color: rgba(15, 23, 42, 0.1);
+  }
+
+  html[data-theme="light"] #loginBrand h1.login-desktop-intro {
+    color: #0f172a;
+  }
+
+  html[data-theme="light"] #loginBrand p.login-desktop-intro {
+    color: rgba(15, 23, 42, 0.65);
+  }
+}

@@ -26,6 +26,7 @@ import { t } from '../lang/lang.js';
 import { getWaxStateVisuals, resolveSkiWaxSummary } from './wax-ski-card.js';
 import { formatRelativeWaxAge } from '../utils/wax-time.js';
 import { getLogStatsForSki } from '../data/logbook-storage.js';
+import { showConfirm } from '../utils/feedback.js';
 
 let activeDetailSkiId = null;
 let activeDetailSki = null;
@@ -103,14 +104,17 @@ export function initDetailModal({ onDeleteSki } = {}) {
   }
 
   if (deleteDetailSkiBtn) {
-    deleteDetailSkiBtn.addEventListener('click', () => {
+    deleteDetailSkiBtn.addEventListener('click', async () => {
       if (!activeDetailSkiId) return;
-      if (confirm(t('detail.confirmDelete'))) {
-        const idToDelete = activeDetailSkiId;
-        closeDetailModal();
-        if (typeof onDeleteSki === 'function') {
-          onDeleteSki(idToDelete);
-        }
+      const confirmed = await showConfirm(t('detail.confirmDelete'), {
+        confirmText: t('common.delete') || 'Löschen',
+        cancelText: t('common.cancel') || 'Abbrechen',
+      });
+      if (!confirmed) return;
+      const idToDelete = activeDetailSkiId;
+      closeDetailModal();
+      if (typeof onDeleteSki === 'function') {
+        onDeleteSki(idToDelete);
       }
     });
   }

@@ -24,9 +24,7 @@ SOFTWARE.
 
 const THEME_STORAGE_KEY = "skibase_theme";
 const LAYOUT_STORAGE_KEY = "skibase_layout";
-const desktopLayoutQuery = window.matchMedia(
-  "(min-width: 768px) and (pointer: fine), (min-width: 768px) and (pointer: none)",
-);
+const desktopLayoutQuery = window.matchMedia("(min-width: 768px)");
 
 function applyTheme(theme) {
   const isLight = theme === "light";
@@ -144,4 +142,105 @@ if (shouldShowLoadingScreen()) {
   } else {
     window.addEventListener("load", hideLoadingScreen, { once: true });
   }
+}
+
+const skibaseModalSkeletonMarkup = `
+  <div class="skibase-modal-skeleton" aria-hidden="true">
+    <div class="skibase-modal-skeleton__header"></div>
+    <div class="skibase-modal-skeleton__hero">
+      <div class="skibase-modal-skeleton__line skibase-modal-skeleton__line--wide"></div>
+      <div class="skibase-modal-skeleton__block"></div>
+      <div class="skibase-modal-skeleton__line skibase-modal-skeleton__line--medium"></div>
+    </div>
+    <div class="skibase-modal-skeleton__hero">
+      <div class="skibase-modal-skeleton__line skibase-modal-skeleton__line--short"></div>
+      <div class="skibase-modal-skeleton__block"></div>
+    </div>
+    <div class="skibase-modal-skeleton__footer">
+      <div class="skibase-modal-skeleton__button"></div>
+      <div class="skibase-modal-skeleton__button"></div>
+    </div>
+  </div>
+`;
+
+window.skiBaseSkeleton = {
+  show(container) {
+    if (!container) return null;
+    const existing = container.querySelector(":scope > .skibase-modal-skeleton");
+    if (existing) existing.remove();
+    container.insertAdjacentHTML("afterbegin", skibaseModalSkeletonMarkup);
+    return container.querySelector(":scope > .skibase-modal-skeleton");
+  },
+  hide(container, delay = 0) {
+    if (!container) return;
+    const skeleton = container.querySelector(":scope > .skibase-modal-skeleton");
+    if (!skeleton) return;
+    window.setTimeout(() => {
+      skeleton.classList.add("is-leaving");
+      window.setTimeout(() => skeleton.remove(), 230);
+    }, Math.max(0, delay));
+  },
+};
+
+function initializeModalSkeleton() {
+  if (document.body?.hasAttribute("data-modal-skeleton")) {
+    const appContainer = document.getElementById("app-container");
+    if (appContainer) {
+      window.skiBaseSkeleton.show(appContainer);
+    }
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeModalSkeleton);
+} else {
+  initializeModalSkeleton();
+}
+
+window.addEventListener("skibase:content-ready", () => {
+  window.skiBaseSkeleton.hide(document.getElementById("app-container"), 180);
+});
+
+if (
+  typeof navigator !== "undefined" &&
+  "serviceWorker" in navigator
+) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn("SkiBase Offline-Cache konnte nicht aktiviert werden:", error);
+    });
+  });
+}
+
+function ensureConnectionStatus() {
+  let status = document.getElementById("skibaseConnectionStatus");
+  if (!status) {
+    status = document.createElement("div");
+    status.id = "skibaseConnectionStatus";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    document.body.appendChild(status);
+  }
+  return status;
+}
+
+function updateConnectionStatus() {
+  if (typeof navigator === "undefined") return;
+  const status = ensureConnectionStatus();
+  const offline = navigator.onLine === false;
+  status.className =
+    "fixed left-1/2 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[120] " +
+    (offline ? "flex" : "hidden") +
+    " -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/40 bg-amber-950 px-3 py-2 text-xs font-bold text-amber-100 shadow-xl";
+  status.innerHTML = offline
+    ? '<span class="material-symbols-outlined text-[16px]">cloud_off</span><span>Offline – gespeicherte Daten bleiben verfügbar</span>'
+    : "";
+}
+
+window.addEventListener("offline", updateConnectionStatus);
+window.addEventListener("online", updateConnectionStatus);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", updateConnectionStatus);
+} else {
+  updateConnectionStatus();
 }

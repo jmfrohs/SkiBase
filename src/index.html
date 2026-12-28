@@ -30,7 +30,7 @@ SOFTWARE.
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     name="viewport" />
   <title data-i18n="overview.pageTitle">SkiBase Ski-Übersicht</title>
 
@@ -82,12 +82,12 @@ SOFTWARE.
           #1a2026 100%),
         #1a2026;
       border-color: rgba(var(--ski-rgb), 0.5);
-      box-shadow: 0 10px 25px -6px rgba(var(--ski-rgb), 0.22);
+      box-shadow: none;
     }
 
     .ski-card--colored:hover {
       border-color: rgba(var(--ski-rgb), 0.78);
-      box-shadow: 0 12px 28px -5px rgba(var(--ski-rgb), 0.32);
+      box-shadow: none;
     }
 
     .ski-card {
@@ -247,7 +247,7 @@ SOFTWARE.
 
 <body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
   <div id="app-container"
-    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
     <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
       <!-- Header -->
       <header class="px-6 pt-2 pb-4 shrink-0">
@@ -256,11 +256,11 @@ SOFTWARE.
             <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="overview.title">
               Ski-Übersicht
             </h1>
-            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">SkiBase</p>
+            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span data-subscription-label></span></p>
           </div>
           <!-- Buttons-->
           <div class="flex gap-3">
-            <a id="addSkiHeaderBtn" href="new-ski.html"
+            <a id="addSkiHeaderBtn" href="new-ski.html" data-plan-limit="ski"
               class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-subtle text-neon-cyan active:scale-90 transition-all shadow-sm btn-pop-in"
               title="Neuen Ski hinzufügen" data-i18n-title="overview.addSkiTitle"
               data-i18n-aria-label="overview.addSkiTitle">
@@ -270,6 +270,18 @@ SOFTWARE.
               class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
               title="Zurücksetzen" data-i18n-title="filter.reset" data-i18n-aria-label="filter.reset">
               <span class="material-symbols-outlined text-[23px] font-bold">restart_alt</span>
+            </button>
+            <button id="resetSkiOrderBtn" type="button" disabled
+              class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
+              title="Reihenfolge zurücksetzen" data-i18n-title="overview.resetOrder"
+              data-i18n-aria-label="overview.resetOrder">
+              <span class="material-symbols-outlined text-[23px] font-bold">restart_alt</span>
+            </button>
+            <button id="pageInfoButton" type="button" aria-controls="pageInfo" aria-expanded="false"
+              aria-label="Informationen zur Ski-Übersicht" title="Informationen zur Ski-Übersicht"
+              data-i18n-title="overview.infoTitle" data-i18n-aria-label="overview.infoTitle"
+              class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white/75 active:scale-90 transition-all btn-pop-in">
+              <span id="pageInfoIcon" class="material-symbols-outlined text-[23px]" aria-hidden="true">info</span>
             </button>
             <div class="relative" id="headerMenuContainer">
               <button id="openMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
@@ -311,6 +323,24 @@ SOFTWARE.
           </div>
         </div>
       </header>
+      <div class="px-6 shrink-0">
+        <section id="pageInfo" hidden class="mb-2 rounded-2xl border border-sky-300/15 bg-sky-300/[0.06] p-4 space-y-2">
+          <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-sky-300">downhill_skiing</span>
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-off-white" data-i18n="overview.infoHeading">Deine Ski auf einen Blick</h2>
+              <p class="mt-1 text-xs leading-relaxed text-off-white/60" data-i18n="overview.infoText">
+                Hier siehst du alle deine Ski. Tippe auf einen Ski, um Details, Wachshistorie und
+                Einstellungen zu öffnen. Mit „+“ legst du einen neuen Ski an.
+              </p>
+            </div>
+          </div>
+          <p class="pl-9 text-[11px] leading-relaxed text-light-blue-info/75" data-i18n="overview.infoTip">
+            Tipp: Über das Drei-Punkte-Menü kannst du Ski filtern oder in den Bearbeiten-Modus wechseln.
+            Mit der Suche findest du Ski schnell nach Marke oder Modell.
+          </p>
+        </section>
+      </div>
       <div id="search-filter-section" class="px-6 py-2 shrink-0">
         <div class="relative group">
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -318,8 +348,12 @@ SOFTWARE.
               class="material-symbols-outlined text-light-blue-info/40 group-focus-within:text-primary transition-colors">search</span>
           </div>
           <input id="searchInput"
+            autocomplete="off" aria-autocomplete="list" aria-controls="searchSuggestions" aria-expanded="false"
             class="block w-full pl-10 pr-4 py-2.5 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             type="text" placeholder="Ski suchen..." data-i18n-placeholder="overview.searchPlaceholder" />
+          <div id="searchSuggestions" role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-40 max-h-64 overflow-y-auto no-scrollbar rounded-2xl border border-white/10 bg-card-dark/95 backdrop-blur-md shadow-2xl p-1.5 space-y-0.5">
+          </div>
         </div>
         <div id="skiFilterDrawer" class="filter-drawer">
           <div class="filter-drawer-inner">
@@ -389,6 +423,7 @@ SOFTWARE.
 
   <script type="module" src="js/lang/lang.js"></script>
   <script type="module" src="js/index.js"></script>
+  <script type="module" src="js/components/subscription-label.js"></script>
 </body>
 
 </html>

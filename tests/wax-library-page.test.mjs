@@ -68,3 +68,23 @@ test("the header button opens and closes the wax library information", async () 
     delete globalThis.localStorage;
   }
 });
+
+test("all wax-library i18n keys exist in de and en translations", async () => {
+  const [{ translations }, html, js] = await Promise.all([
+    import("../src/js/lang/lang.js"),
+    readFile(new URL("../src/wax-library.html", import.meta.url), "utf8"),
+    readFile(new URL("../src/js/pages/wax-library.js", import.meta.url), "utf8"),
+  ]);
+
+  const htmlKeys = [...html.matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  const jsKeys = [...js.matchAll(/\bt\("([^"]+)"/g)].map((match) => match[1]);
+  const allKeys = [...new Set([...htmlKeys, ...jsKeys])];
+
+  assert.ok(allKeys.length > 0);
+  for (const key of allKeys) {
+    assert.ok(translations.de[key], `Missing de translation for ${key}`);
+    assert.ok(translations.en[key], `Missing en translation for ${key}`);
+  }
+});

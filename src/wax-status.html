@@ -30,7 +30,7 @@ SOFTWARE.
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     name="viewport" />
   <title data-i18n="waxPage.pageTitle">SkiBase</title>
 
@@ -235,7 +235,7 @@ SOFTWARE.
             <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="waxPage.title">
               Wachs-Status
             </h1>
-            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">SkiBase</p>
+            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span data-subscription-label></span></p>
           </div>
           <div class="flex gap-3">
             <button id="resetFiltersBtn"
@@ -467,6 +467,7 @@ SOFTWARE.
 
   <script type="module" src="js/lang/lang.js"></script>
   <script type="module" src="js/wax-status.js"></script>
+  <script type="module" src="js/components/subscription-label.js"></script>
 </body>
 
 </html>

@@ -153,6 +153,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   const requests = [];
   const polylineOptions = [];
   const storedValues = new Map();
+  let weatherWithHistory = false;
   let ownedWaxIds = [
     "swix-ps6",
     "swix-ps7",
@@ -319,7 +320,35 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
                 },
               ],
             }
-          : {
+          : weatherWithHistory
+            ? {
+                current: { temperature_2m: -3, time: "2026-01-01T10:30" },
+                hourly: (() => {
+                  const start = Date.UTC(2025, 11, 30, 10);
+                  const time = Array.from({ length: 64 }, (_, index) =>
+                    new Date(start + index * 3600000).toISOString().slice(0, 16),
+                  );
+                  return {
+                    time,
+                    temperature_2m: time.map(() => -5),
+                    relative_humidity_2m: time.map(() => 75),
+                    wind_speed_10m: time.map(() => 2),
+                    shortwave_radiation: time.map(() => 100),
+                    cloud_cover: time.map(() => 30),
+                    precipitation: time.map(() => 0),
+                    snowfall: time.map(() => 0),
+                    snow_depth: time.map(() => 0.2),
+                    precipitation_probability: time.map(() => 0),
+                    weather_code: time.map(() => 0),
+                  };
+                })(),
+                daily: {
+                  time: ["2025-12-29", "2025-12-30", "2025-12-31"],
+                  temperature_2m_mean: [-5, -5, -5],
+                  snowfall_sum: [0, 0, 0],
+                },
+              }
+            : {
               current: { temperature_2m: -3, time: "2026-01-01T10:30" },
               hourly: {
                 time: ["2026-01-01T10:00", "2026-01-01T11:00", "2026-01-02T00:00"],
@@ -432,6 +461,9 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   assert.match(weatherRequest, /past_days=3/);
   assert.match(weatherRequest, /forecast_days=16/);
   assert.match(weatherRequest, /hourly=.*temperature_2m/);
+  assert.match(weatherRequest, /relative_humidity_2m/);
+  assert.match(weatherRequest, /shortwave_radiation/);
+  assert.match(weatherRequest, /wind_speed_unit=ms/);
   assert.match(weatherRequest, /daily=temperature_2m_mean/);
   assert.equal(elements.get("weatherDate").value, "2026-01-01");
   assert.equal(elements.get("weatherTime").value, "10:00");
@@ -447,6 +479,31 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /temperature-current-label">0[,.]5°</,
   );
+  assert.match(elements.get("recommendationList").innerHTML, /fehlen ausreichende Wetterdaten/);
+
+  weatherWithHistory = true;
+  mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
+  await waitFor(() => elements.get("recommendationList").innerHTML.includes("Geschätzte Schneetemperatur:"));
+  let modelResult = elements.get("recommendationList").innerHTML;
+  assert.match(modelResult, /Geschätzte Schneetemperatur: -?\d+(?:[,.]\d+)? bis -?\d+(?:[,.]\d+)? °C/);
+  assert.match(modelResult, /keine Messung oder statistisch abgesicherte Spanne/);
+  assert.match(modelResult, /Mitte der Schätzspanne/);
+
+  snowInput.value = "-6";
+  snowInput.dispatch("input");
+  modelResult = elements.get("recommendationList").innerHTML;
+  assert.doesNotMatch(modelResult, /Geschätzte Schneetemperatur:/);
+  assert.doesNotMatch(modelResult, /Mitte der Schätzspanne/);
+  snowInput.value = "";
+  airInput.value = "-3";
+  airInput.dispatch("input");
+  assert.match(elements.get("recommendationList").innerHTML, /manuell eingegebenen Lufttemperatur/);
+  assert.doesNotMatch(elements.get("recommendationList").innerHTML, /Geschätzte Schneetemperatur:/);
+
+  airInput.value = "";
+  weatherWithHistory = false;
+  mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
+  await waitFor(() => elements.get("recommendationList").innerHTML.includes("fehlen ausreichende Wetterdaten"));
   assert.match(elements.get("locationStatus").textContent, /Kartenpunkt/);
   assert.equal(applyLocationSelectionBtn.classList.contains("hidden"), false);
   applyLocationSelectionBtn.dispatch("click");

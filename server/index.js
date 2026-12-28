@@ -22,6 +22,23 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+const noLogs =
+  process.argv.includes("--no-logs") || process.env.npm_config_logs === "";
+const isWorker = process.env.SKIBASE_SERVER_WORKER === "1";
+
+// Interactive terminal: run a small supervisor that handles the "stop" and
+// "restart" commands and starts the actual server as a child process.
+if (!isWorker && process.stdin.isTTY) {
+  require("./supervisor").run({ script: __filename, noLogs });
+  return;
+}
+
+if (noLogs) {
+  for (const method of ["debug", "info", "log", "warn", "error"]) {
+    console[method] = () => {};
+  }
+}
+
 const path = require("path");
 const os = require("os");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
@@ -37,16 +54,26 @@ app.disable("x-powered-by");
 const WAX_SUGGESTIONS_CONNECT_SOURCES = [
   "https://nominatim.openstreetmap.org",
   "https://api.open-meteo.com",
+  "https://geocoding-api.open-meteo.com",
   "https://ovp.dresel.systems",
   "https://overpass.private.coffee",
+].join(" ");
+const LOG_ENTRY_CONNECT_SOURCES = [
+  "https://geocoding-api.open-meteo.com",
+  "https://api.open-meteo.com",
 ].join(" ");
 
 app.use((req, res, next) => {
   const isWaxSuggestionsPage =
     req.path.toLowerCase() === "/wax-suggestions.html";
-  const connectSrc = isWaxSuggestionsPage
-    ? `'self' ws: wss: ${WAX_SUGGESTIONS_CONNECT_SOURCES}`
-    : "'self' ws: wss:";
+  const isNewLogEntryPage = req.path.toLowerCase() === "/new-log-entry.html";
+  const connectSrc = [
+    "'self' ws: wss:",
+    isWaxSuggestionsPage ? WAX_SUGGESTIONS_CONNECT_SOURCES : "",
+    isNewLogEntryPage ? LOG_ENTRY_CONNECT_SOURCES : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const imgSrc = isWaxSuggestionsPage
     ? "'self' data: blob: https://*.tile.openstreetmap.org"
     : "'self' data: blob:";
@@ -117,7 +144,24 @@ app.get("/api/health", (req, res) => {
 
 // Start server
 const server = http.createServer(app);
-initSocket(server);
+const io = initSocket(server);
+let shutdownInProgress = false;
+
+function shutdown() {
+  if (shutdownInProgress) return;
+  shutdownInProgress = true;
+
+  // Open keep-alive/socket connections would otherwise keep the server alive.
+  setTimeout(() => process.exit(0), 3000).unref();
+  io.close(() => process.exit(0));
+  if (typeof server.closeAllConnections === "function") {
+    server.closeAllConnections();
+  }
+}
+
+process.on("message", (message) => {
+  if (message && message.type === "shutdown") shutdown();
+});
 
 server.listen(PORT, HOST, () => {
   const ifaces = os.networkInterfaces();
@@ -130,9 +174,11 @@ server.listen(PORT, HOST, () => {
   if (HOST === "0.0.0.0") console.log(`  Network: http://${localIp}:${PORT}`);
   else console.log(`  Bind:    http://${HOST}:${PORT}`);
   console.log();
+  if (process.send) process.send({ type: "ready", port: PORT });
 });
 
 process.on("SIGINT", () => {
-  console.log("\nShutting down server...");
-  server.close(() => process.exit(0));
+  if (!isWorker) console.log("\nShutting down server...");
+  shutdown();
 });
+process.on("SIGTERM", shutdown);

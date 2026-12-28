@@ -29,6 +29,8 @@ import {
   updateSkiWaxStatus,
   updateSkiWaxHistoryEntry,
 } from "../data/ski-storage.js";
+import { showSavedScreen } from "../utils/feedback.js";
+import { flushSharedChanges } from "../data/shared-skis.js";
 import {
   WAX_CATALOG,
   getWaxById,
@@ -73,6 +75,26 @@ const CUSTOM_OPTION_VALUE = "__custom__";
 
 let activeSkiId = null;
 let editingWaxEntryId = null;
+let initialWaxEntrySnapshot = "";
+
+function getWaxEntryFormSnapshot() {
+  return JSON.stringify({
+    targetState,
+    glideIds: glideWaxPicker.getSelectedIds(),
+    gripIds: gripWaxPicker.getSelectedIds(),
+    timestamp: document.getElementById("waxTimestampInput")?.value || "",
+    note: document.getElementById("waxNoteInput")?.value || "",
+    baseCleaning: document.getElementById("waxBaseCleaningSelect")?.value || "",
+    baseCleaningCustom:
+      document.getElementById("waxBaseCleaningCustomInput")?.value || "",
+    handStructure:
+      document.getElementById("waxHandStructureSelect")?.value || "",
+    handStructureCustom:
+      document.getElementById("waxHandStructureCustomInput")?.value || "",
+    customGlide: document.getElementById("customGlideWaxInput")?.value || "",
+    customGrip: document.getElementById("customGripWaxInput")?.value || "",
+  });
+}
 let targetState = "fresh";
 let saveDestinationHref = "ski-detail.html";
 
@@ -915,7 +937,7 @@ function initListeners() {
   }
 
   if (form) {
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!activeSkiId) return;
 
@@ -952,6 +974,15 @@ function initListeners() {
         handStructureId: handStructureSelection.id,
         handStructure: handStructureSelection.label,
       };
+
+      try {
+      const hasChanges =
+        !editingWaxEntryId ||
+        getWaxEntryFormSnapshot() !== initialWaxEntrySnapshot;
+      if (editingWaxEntryId && !hasChanges) {
+        window.location.href = saveDestinationHref;
+        return;
+      }
 
       if (targetState === "dry") {
         const payload = {
@@ -1076,7 +1107,15 @@ function initListeners() {
         }
       }
 
-      window.location.href = saveDestinationHref;
+      await flushSharedChanges();
+      if (hasChanges) {
+        await showSavedScreen({ navigateTo: saveDestinationHref });
+      } else {
+        window.location.href = saveDestinationHref;
+      }
+      } catch (error) {
+        alert(error.message);
+      }
     });
   }
 
@@ -1233,4 +1272,7 @@ export function initNewWaxEntryPage() {
   updateStateButtons();
   glideWaxPicker.renderAll();
   gripWaxPicker.renderAll();
+  initialWaxEntrySnapshot = editingWaxEntryId
+    ? getWaxEntryFormSnapshot()
+    : "";
 }

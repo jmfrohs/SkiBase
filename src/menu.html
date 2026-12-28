@@ -27,7 +27,7 @@ SOFTWARE.
 
 <head>
   <meta charset="utf-8" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     name="viewport" />
   <title>SkiBase - Menü</title>
   <link rel="manifest" href="manifest.json" />
@@ -76,6 +76,113 @@ SOFTWARE.
         "GRAD" 0,
         "opsz" 24;
     }
+
+    @keyframes buttonScaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .btn-pop-in {
+      animation: buttonScaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .menu-edit-btn {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      background: transparent;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      transition:
+        transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.2s;
+    }
+
+    .menu-edit-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .menu-edit-btn:active {
+      transform: scale(0.93);
+    }
+
+    .menu-drag-handle {
+      display: none;
+      width: 36px;
+      height: 40px;
+      margin: -4px 0;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 24px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #menuMoreList.is-edit-mode .menu-chevron {
+      display: none;
+    }
+
+    #menuMoreList.is-edit-mode .menu-drag-handle {
+      display: flex;
+    }
+
+    #menuMoreList.is-edit-mode .menu-item {
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #menuMoreList.is-edit-mode .menu-item:active {
+      cursor: grabbing;
+    }
+
+    .menu-item--placeholder {
+      opacity: 0.25;
+    }
+
+    .menu-drag-ghost {
+      position: fixed;
+      z-index: 50;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .menu-drag-ghost.is-dropping {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .menu-drag-ghost-inner {
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      transform: scale(1) translateY(0);
+      transition:
+        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .menu-drag-ghost-inner.is-lifted {
+      transform: scale(1.035) translateY(-4px);
+      box-shadow:
+        0 26px 52px -10px rgba(0, 0, 0, 0.82),
+        0 0 0 1.5px rgba(96, 165, 250, 0.45);
+    }
   </style>
 
   <script type="module" src="js/lang/lang.js"></script>
@@ -83,7 +190,7 @@ SOFTWARE.
 
 <body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
   <div id="app-container"
-    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
     <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
       <!-- Header -->
       <header class="px-6 pt-2 pb-4 shrink-0">
@@ -92,9 +199,23 @@ SOFTWARE.
             <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="menu.title">
               Menü
             </h1>
-            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">
-              SkiBase
-            </p>
+            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span data-subscription-label></span></p>
+          </div>
+          <!-- Buttons -->
+          <div class="flex items-center gap-3">
+            <button id="menuEditBtn" type="button" class="menu-edit-btn btn-pop-in" aria-pressed="false"
+              data-i18n="overview.edit">Bearbeiten</button>
+            <button id="menuResetOrderBtn" type="button" disabled
+              class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
+              title="Zurücksetzen" aria-label="Zurücksetzen" data-i18n-title="filter.reset"
+              data-i18n-aria-label="filter.reset">
+              <span class="material-symbols-outlined text-[23px] font-bold">restart_alt</span>
+            </button>
+            <button id="menuFinishEditBtn" type="button"
+              class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-emerald-500 border border-emerald-400/60 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 active:scale-90 transition-all btn-pop-in"
+              title="Fertig" aria-label="Fertig" data-i18n-title="common.done" data-i18n-aria-label="common.done">
+              <span class="material-symbols-outlined text-[24px] font-bold">check</span>
+            </button>
           </div>
         </div>
       </header>
@@ -130,9 +251,9 @@ SOFTWARE.
           <h2 class="px-2 text-[13px] font-semibold uppercase tracking-wider text-light-blue-info/70">
             Weitere
           </h2>
-          <div class="bg-card-dark divide-y divide-subtle rounded-2xl border border-subtle overflow-hidden">
-            <a href="settings.html"
-              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+          <div id="menuMoreList" role="list" class="bg-card-dark divide-y divide-subtle rounded-2xl border border-subtle overflow-hidden">
+            <a href="settings.html" data-menu-item="settings" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-lg bg-zinc-500/20 flex items-center justify-center">
                   <span class="material-symbols-outlined text-zinc-400 text-xl">settings</span>
@@ -140,22 +261,37 @@ SOFTWARE.
                 <span class="text-off-white font-medium" data-i18n="menu.generalSettings">Allgemeine
                   Einstellungen</span>
               </span>
-              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben" data-i18n-title="card.dragToMove">drag_indicator</span>
             </a>
 
-            <a href="sync-settings.html"
-              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+            <a href="shared-skis.html" data-menu-item="shared-skis" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-amber-400 text-xl">group</span>
+                </span>
+                <span class="text-off-white font-medium" data-i18n="share.title">Geteilte Ski</span>
+              </span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben"
+                data-i18n-title="card.dragToMove">drag_indicator</span>
+            </a>
+
+            <a href="sync-settings.html" data-menu-item="sync-settings" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
                   <span class="material-symbols-outlined text-emerald-400 text-xl">sync</span>
                 </span>
                 <span class="text-off-white font-medium" data-i18n="settings.syncTitle">Synchronisierung</span>
               </span>
-              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben" data-i18n-title="card.dragToMove">drag_indicator</span>
             </a>
 
-            <a href="wax-library.html"
-              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+            <a href="wax-library.html" data-menu-item="wax-library" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
                   <span class="material-symbols-outlined text-blue-400 text-xl">inventory_2</span>
@@ -164,11 +300,12 @@ SOFTWARE.
                   <span class="text-off-white font-medium" data-i18n="menu.wax-library">Wachsbibliothek</span>
                 </span>
               </span>
-              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben" data-i18n-title="card.dragToMove">drag_indicator</span>
             </a>
 
-            <a href="ski-configuration.html"
-              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+            <a href="ski-configuration.html" data-menu-item="ski-configuration" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center">
                   <span class="material-symbols-outlined text-sky-400 text-xl">tune</span>
@@ -176,36 +313,39 @@ SOFTWARE.
                 <span class="text-off-white font-medium" data-i18n="skiConfiguration.title">Schliffe &amp;
                   Strukturen</span>
               </span>
-              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben" data-i18n-title="card.dragToMove">drag_indicator</span>
             </a>
 
-            <a href="gui-settings.html"
-              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+            <a href="gui-settings.html" data-menu-item="gui-settings" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-lg bg-fuchsia-500/20 flex items-center justify-center">
                   <span class="material-symbols-outlined text-fuchsia-400 text-xl">palette</span>
                 </span>
                 <span class="text-off-white font-medium" data-i18n="guiSettings.title">Benutzeroberfläche</span>
               </span>
-              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben" data-i18n-title="card.dragToMove">drag_indicator</span>
             </a>
 
-            <a href="about.html"
-              class="w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
+            <a href="about.html" data-menu-item="about" draggable="false"
+              class="menu-item w-full p-4 flex items-center justify-between gap-3 hover:bg-off-white/5 transition-colors text-left">
               <span class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-lg bg-slate-500/20 flex items-center justify-center">
                   <span class="material-symbols-outlined text-slate-400 text-xl">info</span>
                 </span>
                 <span class="text-off-white font-medium" data-i18n="about.title">Über &amp; Rechtliches</span>
               </span>
-              <span class="material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-chevron material-symbols-outlined text-zinc-600">chevron_right</span>
+              <span class="menu-drag-handle material-symbols-outlined" data-drag-handle title="Ziehen zum Verschieben" data-i18n-title="card.dragToMove">drag_indicator</span>
             </a>
           </div>
         </section>
       </main>
 
       <div class="bg-card-dark/50 border-t border-b border-subtle py-1 text-center shrink-0">
-        <span class="text-[10px] text-off-white/80 font-semibold tracking-wide">SkiBase - Version 1.0</span>
+        <span class="text-[10px] text-off-white/80 font-semibold tracking-wide">Version 1.0.1</span>
       </div>
     </div>
 
@@ -233,6 +373,7 @@ SOFTWARE.
     </nav>
   </div>
   <script type="module" src="js/pages/menu.js"></script>
+  <script type="module" src="js/components/subscription-label.js"></script>
 </body>
 
 </html>

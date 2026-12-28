@@ -28,6 +28,8 @@ import {
   deleteSkiById,
   deleteSkiWaxHistoryEntry,
 } from "../data/ski-storage.js";
+import { showConfirm, showToast } from "../utils/feedback.js";
+import { flushSharedChanges } from "../data/shared-skis.js";
 import {
   getWaxStateVisuals,
   resolveSkiWaxSummary,
@@ -42,6 +44,7 @@ import { formatWaxDateTime, formatRelativeWaxAge } from "../utils/wax-time.js";
 import { escapeHtml } from "../utils/dom.js";
 import { normalizeHexColor } from "../utils/colors.js";
 import { t } from "../lang/lang.js";
+import { initPlanLimitLinks } from "../components/plan-limit-links.js";
 
 const GRIND_I18N_KEYS = {
   "C1-1": "grind.c1_1",
@@ -211,7 +214,7 @@ function renderSkiLogbook(skiId) {
               </span>
             </div>
           </a>
-          <div class="flex items-center justify-end gap-1 px-3 py-2 border-t border-subtle/70 bg-black/10">
+          ${entry.sharedInfo?.permission === "view" ? "" : `<div class="flex items-center justify-end gap-1 px-3 py-2 border-t border-subtle/70 bg-black/10">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">
               <span class="material-symbols-outlined text-[15px]">edit</span>
               <span>${escapeHtml(t("logbook.editEntry"))}</span>
@@ -221,17 +224,26 @@ function renderSkiLogbook(skiId) {
               <span class="material-symbols-outlined text-[15px]">delete</span>
               <span>${escapeHtml(t("logbook.delete"))}</span>
             </button>
-          </div>
+          </div>`}
         </div>
       `;
     })
     .join("");
 
   listEl.querySelectorAll("[data-delete-log-entry]").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (!confirm(t("logbook.confirmDelete"))) return;
-      deleteLogEntry(button.getAttribute("data-delete-log-entry"));
-      renderSkiDetail(skiId);
+    button.addEventListener("click", async () => {
+      const confirmed = await showConfirm(t("logbook.confirmDelete"), {
+        confirmText: t("logbook.delete"),
+        cancelText: t("common.cancel"),
+      });
+      if (!confirmed) return;
+      try {
+        deleteLogEntry(button.getAttribute("data-delete-log-entry"));
+        await flushSharedChanges();
+        renderSkiDetail(skiId);
+      } catch (error) {
+        showToast(error.message);
+      }
     });
   });
 }
@@ -257,11 +269,14 @@ export function renderSkiDetail(skiId) {
   }
 
   activeSkiId = ski.id;
+  const canEdit = !ski.sharedInfo || ski.sharedInfo.permission === "edit";
+  const canLog = canEdit && (!ski.sharedInfo || ski.sharedInfo.includeLogbook);
 
   if (emptyStateEl) emptyStateEl.classList.add("hidden");
   if (contentEl) contentEl.classList.remove("hidden");
-  if (headerRewaxBtn) headerRewaxBtn.classList.remove("hidden");
-  if (headerLogBtn) headerLogBtn.classList.remove("hidden");
+  if (headerRewaxBtn) headerRewaxBtn.classList.toggle("hidden", !canEdit);
+  if (headerLogBtn) headerLogBtn.classList.toggle("hidden", !canLog);
+  document.getElementById("skiDetailDeleteBtn")?.classList.toggle("hidden", Boolean(ski.sharedInfo));
 
   // Hero Card Color Theme
   const heroCardEl = document.getElementById("skiDetailHeroSection");
@@ -684,7 +699,7 @@ export function renderSkiDetail(skiId) {
           ${baseCleaningLine}
           ${handStructureLine}
           ${noteLine}
-          <div class="flex items-center justify-end gap-1 pt-2 border-t border-subtle/70">
+          ${canEdit ? `<div class="flex items-center justify-end gap-1 pt-2 border-t border-subtle/70">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">
               <span class="material-symbols-outlined text-[15px]">edit</span>
               <span>${escapeHtml(t("waxDetail.editEntry"))}</span>
@@ -694,15 +709,24 @@ export function renderSkiDetail(skiId) {
               <span class="material-symbols-outlined text-[15px]">delete</span>
               <span>${escapeHtml(t("logbook.delete"))}</span>
             </button>
-          </div>
+          </div>` : ""}
         `;
         historyListEl.appendChild(itemEl);
         const deleteButton = itemEl.querySelector("[data-delete-wax-entry]");
         if (deleteButton) {
-          deleteButton.addEventListener("click", () => {
-            if (!confirm(t("waxDetail.confirmDeleteEntry"))) return;
-            deleteSkiWaxHistoryEntry(ski.id, entryReference);
-            renderSkiDetail(ski.id);
+          deleteButton.addEventListener("click", async () => {
+            const confirmed = await showConfirm(t("waxDetail.confirmDeleteEntry"), {
+              confirmText: t("logbook.delete"),
+              cancelText: t("common.cancel"),
+            });
+            if (!confirmed) return;
+            try {
+              deleteSkiWaxHistoryEntry(ski.id, entryReference);
+              await flushSharedChanges();
+              renderSkiDetail(ski.id);
+            } catch (error) {
+              showToast(error.message);
+            }
           });
         }
       });
@@ -738,12 +762,20 @@ export function renderSkiDetail(skiId) {
   const editUrl = `new-ski.html?${editParams.toString()}`;
 
   const menuEditBtn = document.getElementById("menuEditSkiBtn");
+  const menuShareBtn = document.getElementById("menuShareSkiBtn");
   const menuLogBtn = document.getElementById("menuLogSessionBtn");
   const menuRewaxBtn = document.getElementById("menuRewaxBtn");
   const actionLogBtn = document.getElementById("skiDetailActionLogBtn");
   const actionRewaxBtn = document.getElementById("skiDetailActionRewaxBtn");
 
-  if (menuEditBtn) menuEditBtn.setAttribute("href", editUrl);
+  if (menuEditBtn) {
+    menuEditBtn.setAttribute("href", editUrl);
+    menuEditBtn.classList.toggle("hidden", !canEdit);
+  }
+  if (menuShareBtn) {
+    menuShareBtn.classList.toggle("hidden", Boolean(ski.sharedInfo));
+    menuShareBtn.setAttribute("href", `share-ski.html?skiId=${encodeURIComponent(String(ski.id))}`);
+  }
   if (menuLogBtn) menuLogBtn.setAttribute("href", logUrl);
   if (menuRewaxBtn) menuRewaxBtn.setAttribute("href", rewaxUrl);
   if (actionLogBtn) actionLogBtn.setAttribute("href", logUrl);
@@ -815,11 +847,15 @@ function initListeners() {
 
   const deleteBtn = document.getElementById("skiDetailDeleteBtn");
   if (deleteBtn) {
-    deleteBtn.addEventListener("click", () => {
+    deleteBtn.addEventListener("click", async () => {
       if (!activeSkiId) return;
-      const confirmed = window.confirm(
+      const confirmed = await showConfirm(
         t("detail.confirmDelete") ||
           "Möchtest du diesen Ski wirklich aus deiner Liste löschen?",
+        {
+          confirmText: t("common.delete") || "Löschen",
+          cancelText: t("common.cancel") || "Abbrechen",
+        },
       );
       if (confirmed) {
         deleteSkiById(activeSkiId);
@@ -833,12 +869,16 @@ function initListeners() {
       renderSkiDetail(activeSkiId);
     }
   });
+  window.addEventListener("skibase:shared-updated", () => {
+    if (activeSkiId) renderSkiDetail(activeSkiId);
+  });
 }
 
 /**
  * Initializes the standalone Ski Detail page from URL query parameters.
  */
 export function initSkiDetailPage() {
+  initPlanLimitLinks();
   initListeners();
 
   let targetSkiId = null;

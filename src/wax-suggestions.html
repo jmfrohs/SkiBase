@@ -320,12 +320,78 @@ SOFTWARE.
       border-radius: 999px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
+
+    html[data-theme="light"] #locationMap {
+      background: #e2e8f0;
+    }
+
+    html[data-theme="light"] .wax-featured-card {
+      background: linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 14%, #ffffff),
+          color-mix(in srgb, var(--wax-color) 5%, #f8fafc) 58%,
+          #f8fafc);
+      box-shadow:
+        0 12px 26px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    html[data-theme="light"] .wax-featured-card--nearest {
+      border-color: rgba(180, 83, 9, 0.35);
+      background: linear-gradient(145deg,
+          rgba(245, 158, 11, 0.08),
+          transparent 58%),
+        linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 14%, #ffffff),
+          color-mix(in srgb, var(--wax-color) 5%, #f8fafc) 58%,
+          #f8fafc);
+    }
+
+    html[data-theme="light"] .wax-alternative-card {
+      border-color: color-mix(in srgb, var(--wax-color) 35%, rgba(15, 23, 42, 0.12));
+      background: linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 11%, #ffffff),
+          color-mix(in srgb, var(--wax-color) 4%, #f8fafc));
+    }
+
+    html[data-theme="light"] .temperature-panel {
+      border-color: rgba(15, 23, 42, 0.1);
+      background: linear-gradient(145deg,
+          rgba(255, 255, 255, 0.85),
+          rgba(241, 245, 249, 0.9));
+      box-shadow:
+        0 10px 22px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    html[data-theme="light"] .temperature-axis {
+      color: rgba(15, 23, 42, 0.55);
+    }
+
+    html[data-theme="light"] .temperature-current {
+      background: rgba(15, 23, 42, 0.85);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+    }
+
+    html[data-theme="light"] .temperature-current-label {
+      border-color: rgba(15, 23, 42, 0.18);
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    html[data-theme="light"] .wax-range-track {
+      border-color: rgba(15, 23, 42, 0.1);
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    html[data-theme="light"] .wax-range-bar {
+      border-color: rgba(15, 23, 42, 0.18);
+    }
   </style>
 </head>
 
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+<body data-modal-skeleton class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
   <div id="app-container"
-    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
     <div class="relative flex flex-col flex-1 min-h-0">
       <header class="px-6 pt-2 pb-4 shrink-0">
         <div class="flex items-end justify-between gap-4">
@@ -333,9 +399,8 @@ SOFTWARE.
             <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="waxSuggestions.title">
               Wachsvorschläge
             </h1>
-            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">
-              SkiBase
-            </p>
+            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span
+                data-subscription-label></span></p>
           </div>
           <div class="relative flex shrink-0 items-center gap-2">
             <button id="toggleDetailsBtn" type="button" aria-controls="recommendationConditionsModal"
@@ -365,8 +430,7 @@ SOFTWARE.
       </header>
 
       <main class="relative flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-        <section
-          id="recommendationPanel"
+        <section id="recommendationPanel"
           class="recommendation-panel rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl shadow-black/20">
           <div id="recommendationList" class="space-y-3" aria-live="polite"></div>
         </section>
@@ -480,7 +544,8 @@ SOFTWARE.
                 Suche einen Ort, nutze deinen Standort oder tippe einen Punkt
                 auf der Karte an.
               </p>
-              <div class="flex items-start gap-2 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.05] px-3 py-2.5">
+              <div
+                class="flex items-start gap-2 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.05] px-3 py-2.5">
                 <span class="material-symbols-outlined mt-px text-[18px] text-emerald-300" aria-hidden="true">
                   location_on
                 </span>
@@ -506,7 +571,8 @@ SOFTWARE.
                 </div>
               </div>
               <p class="text-[11px] leading-relaxed text-off-white/45" data-i18n="waxSuggestions.weatherSelectionHint">
-                Die Uhrzeit wird auf die nächste volle Stunde gerundet. Schneeart und Loipenzustand kannst du manuell ergänzen.
+                Die Uhrzeit wird auf die nächste volle Stunde gerundet. Schneeart und Loipenzustand kannst du manuell
+                ergänzen.
               </p>
               <form id="placeSearchForm" class="flex gap-2" role="search">
                 <label for="placeSearchInput" class="sr-only" data-i18n="waxSuggestions.locationPlaceholder">Ort
@@ -542,8 +608,8 @@ SOFTWARE.
               </p>
               <p class="text-[10px] leading-relaxed text-off-white/35" data-i18n="waxSuggestions.mapPrivacy">
                 Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert.
-                Die Ortssuche nutzt OpenStreetMap. Koordinaten werden für die
-                Wetterabfrage an Open-Meteo gesendet.
+                Die Ortssuche nutzt Open-Meteo; Kartenpunkte werden mit OpenStreetMap
+                benannt. Koordinaten werden für die Wetterabfrage an Open-Meteo gesendet.
               </p>
             </div>
           </div>
@@ -582,6 +648,7 @@ SOFTWARE.
   </div>
   <script src="vendor/leaflet/leaflet.js"></script>
   <script type="module" src="js/wax-suggestions.js"></script>
+  <script type="module" src="js/components/subscription-label.js"></script>
 </body>
 
 </html>

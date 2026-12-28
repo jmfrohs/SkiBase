@@ -30,7 +30,7 @@ SOFTWARE.
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     name="viewport" />
   <title data-i18n="logbook.newPageTitle">SkiBase</title>
 
@@ -249,10 +249,20 @@ SOFTWARE.
                 data-i18n="logbook.location">
                 Ort / Strecke
               </label>
-              <input id="entryLocation" name="location" list="locations"
-                class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all"
-                placeholder="z. B. Oberhof" data-i18n-placeholder="logbook.locationPlaceholder" />
-              <datalist id="locations"></datalist>
+              <div class="relative">
+                <input id="entryLocation" name="location"
+                  aria-controls="entryLocationSuggestions" aria-autocomplete="list" aria-expanded="false"
+                  class="w-full rounded-2xl bg-off-white/10 border border-subtle pl-4 pr-12 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all"
+                  placeholder="z. B. Oberhof" data-i18n-placeholder="logbook.locationPlaceholder" />
+                <button id="entryLocationToggle" type="button" aria-controls="entryLocationSuggestions" aria-expanded="false"
+                  aria-label="Gespeicherte und gefundene Orte anzeigen" data-i18n-aria-label="logbook.locationShowSuggestions"
+                  class="absolute inset-y-0 right-0 flex items-center justify-center px-3 text-off-white/80">
+                  <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                </button>
+              </div>
+              <div id="entryLocationSuggestions"
+                class="hidden max-h-40 space-y-1 overflow-y-auto rounded-2xl border border-white/10 bg-card-dark p-2"></div>
+              <p id="weatherStatus" class="min-h-4 text-xs text-off-white/55" role="status" aria-live="polite"></p>
             </div>
 
             <!-- Ski auswählen -->
@@ -313,6 +323,7 @@ SOFTWARE.
                   Schneetemp. °C
                 </label>
                 <input id="entrySnowTemp" name="snowTemp" type="number" step="0.1"
+                  aria-describedby="snowTemperatureEstimate"
                   class="w-full h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all"
                   placeholder="z. B. -3.5" />
               </div>
@@ -327,6 +338,7 @@ SOFTWARE.
                   placeholder="z. B. -1.0" />
               </div>
             </div>
+            <p id="snowTemperatureEstimate" class="text-xs text-off-white/55" role="status" aria-live="polite"></p>
 
             <!-- Niederschlag -->
             <div class="space-y-1.5">
@@ -457,6 +469,7 @@ SOFTWARE.
                 class="w-4 h-4 rounded bg-deep-charcoal border-subtle text-primary focus:ring-primary/30" />
               <span data-i18n="logbook.markUsed">Wachs-Status auf „Gefahren“ setzen</span>
             </label>
+            <p id="sharedMarkUsedHint" class="hidden text-xs text-off-white/60" data-i18n="share.markUsedHint">Den Wachsstatus geteilter Ski bitte separat ändern.</p>
           </section>
 
           <!-- Submit Actions -->

@@ -50,25 +50,35 @@ SOFTWARE.
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/login.css" />
     <script src="js/theme.js"></script>
   </head>
-  <body class="min-h-screen bg-zinc-950 text-off-white font-sans antialiased">
+  <body
+    id="loginPage"
+    class="min-h-screen bg-zinc-950 text-off-white font-sans antialiased"
+  >
     <div
+      id="loginShell"
       class="min-h-screen w-full max-w-[430px] mx-auto bg-deep-charcoal flex flex-col shadow-2xl md:my-5 md:min-h-[calc(100vh-2.5rem)] md:rounded-[55px] md:border-[8px] md:border-zinc-800 overflow-hidden"
     >
       <main
+        id="loginMain"
         class="flex-1 px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-8 flex flex-col"
       >
-        <header class="text-center">
+        <header id="loginBrand" class="text-center">
           <img
             src="assets/logo.jpg"
             alt="SkiBase"
             class="mx-auto h-24 w-24 rounded-[28px] object-cover border border-white/10 shadow-2xl shadow-primary/10"
           />
+          <h1 class="login-desktop-intro">Willkommen bei SkiBase</h1>
+          <p class="login-desktop-intro">
+            Deine Ski, Trainings und Wachsdaten – übersichtlich an einem Ort.
+          </p>
           <p
             class="mt-4 text-xs font-semibold uppercase tracking-[0.22em] text-light-blue-info"
           >
-            SkiBase · Version 1.0
+            Version 1.0.1
           </p>
           <p class="mt-1 text-xs text-off-white/40">
             Entwickelt von jmfrohs &amp; lBader44

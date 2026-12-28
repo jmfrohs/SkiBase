@@ -23,6 +23,8 @@ SOFTWARE.
 */
 
 import { brandModels } from "../data/ski-models.js";
+import { showSavedScreen, showToast } from "../utils/feedback.js";
+import { flushSharedChanges } from "../data/shared-skis.js";
 import { addSki, getSkiById, updateSkiById } from "../data/ski-storage.js";
 import {
   getSkiCatalog,
@@ -591,14 +593,46 @@ function initBrandAndModelSelectors() {
   }
 }
 
+function getSkiFormSnapshot() {
+  const fieldIds = [
+    "skiBrand",
+    "customBrandInput",
+    "skiType",
+    "skiModelSelect",
+    "customModelInput",
+    "skiYear",
+    "skiLength",
+    "skiStiffness",
+    "skiTendency",
+    "skiBaseNumber",
+    "skiConstruction",
+    "skiSerial",
+    "skiGrind",
+    "skiAthleteName",
+    "skiNotes",
+    "skiCondition",
+    "skiWax",
+    "skiTags",
+  ];
+  const entries = fieldIds.map((id) => [
+    id,
+    String(document.getElementById(id)?.value || ""),
+  ]);
+  const { color, colorName } = getSelectedColorInfo();
+  entries.push(["selectedColor", String(color || "")]);
+  entries.push(["selectedColorName", String(colorName || "")]);
+  return JSON.stringify(entries);
+}
+
 /**
  * Initializes the form submit listener and validation.
  */
 function initFormSubmission(editingSki = null, fromPage = "overview") {
   const form = document.getElementById("newSkiForm");
   if (!form) return;
+  const initialFormSnapshot = editingSki ? getSkiFormSnapshot() : "";
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     const brandSelect = document.getElementById("skiBrand");
@@ -622,7 +656,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
 
     let brand = getBrandName(brandSelect?.selectedOptions[0]);
     if (!brand) {
-      alert(t("newSki.alertSelectBrand"));
+      showToast(t("newSki.alertSelectBrand"));
       return;
     }
     if (brandSelect?.value === "Sonstige") {
@@ -638,7 +672,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
 
     const type = typeSelect?.value;
     if (!type) {
-      alert(t("newSki.alertSelectCategory"));
+      showToast(t("newSki.alertSelectCategory"));
       return;
     }
 
@@ -650,7 +684,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
     }
 
     if (!model) {
-      alert(t("newSki.alertSelectModel"));
+      showToast(t("newSki.alertSelectModel"));
       return;
     }
 
@@ -666,7 +700,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
         "Skimarke und Modell konnten nicht gespeichert werden:",
         error,
       );
-      alert(t("newSki.catalogSaveError"));
+      showToast(t("newSki.catalogSaveError"));
       return;
     }
 
@@ -744,30 +778,43 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
     };
 
     if (editingSki) {
-      const updatedSki = updateSkiById(editingSki.id, {
-        brand,
-        model,
-        name: fullName,
-        year,
-        length,
-        stiffness,
-        tendency,
-        baseNumber,
-        construction,
-        serial,
-        athleteName,
-        notes,
-        type,
-        grind,
-        color,
-        colorName,
-        updatedAt: new Date().toISOString(),
-      });
-      if (!updatedSki) {
+      const hasChanges = getSkiFormSnapshot() !== initialFormSnapshot;
+      if (!hasChanges) {
+        window.location.href = buildSkiDetailUrl(editingSki.id, fromPage);
         return;
       }
-      window.location.href = buildSkiDetailUrl(updatedSki.id, fromPage);
-      return;
+      try {
+        const updatedSki = updateSkiById(editingSki.id, {
+          brand,
+          model,
+          name: fullName,
+          year,
+          length,
+          stiffness,
+          tendency,
+          baseNumber,
+          construction,
+          serial,
+          athleteName,
+          notes,
+          type,
+          grind,
+          color,
+          colorName,
+          updatedAt: new Date().toISOString(),
+        });
+        if (!updatedSki) {
+          return;
+        }
+        await flushSharedChanges();
+        await showSavedScreen({
+          navigateTo: buildSkiDetailUrl(updatedSki.id, fromPage),
+        });
+        return;
+      } catch (error) {
+        showToast(error.message);
+        return;
+      }
     }
 
     const newSki = {
@@ -780,7 +827,9 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
     };
 
     addSki(newSki);
-    window.location.href = "index.html";
+    await showSavedScreen({
+      navigateTo: buildSkiDetailUrl(newSki.id, fromPage),
+    });
   });
 }
 
@@ -795,7 +844,7 @@ export function initNewSkiPage() {
     populateBrandSelect();
   } catch (error) {
     console.error("Skimarken und Modelle konnten nicht geladen werden:", error);
-    alert(t("newSki.catalogLoadError"));
+    showToast(t("newSki.catalogLoadError"));
     skiCatalog = [];
   }
   initBrandAndModelSelectors();

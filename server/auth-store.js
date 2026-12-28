@@ -287,9 +287,20 @@ class AuthStore {
   }
 
   delete(id) {
+    const user = this.findById(id);
     const previousLength = this.users.length;
     this.users = this.users.filter((user) => user.id !== id);
-    if (this.users.length !== previousLength) this.persist();
+    if (this.users.length !== previousLength) {
+      for (const owner of this.users) {
+        if (owner.skiShares) {
+          owner.skiShares = owner.skiShares.filter((share) =>
+            share.recipientId !== id &&
+            !(share.status === "pending" && share.recipientEmail === user.email),
+          );
+        }
+      }
+      this.persist();
+    }
     return this.users.length !== previousLength;
   }
 

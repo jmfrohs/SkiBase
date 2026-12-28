@@ -18,6 +18,66 @@ import {
   getGrindTemperatureRange,
   updateCustomGrind,
 } from "../src/js/data/ski-configuration-storage.js";
+import { estimateSnowTemperatureRange } from "../src/js/data/snow-temperature.js";
+
+function hourlySnowWeather() {
+  const start = Date.UTC(2026, 0, 1);
+  const time = Array.from({ length: 49 }, (_, index) =>
+    new Date(start + index * 3600000).toISOString().slice(0, 16),
+  );
+  return {
+    time,
+    temperature_2m: time.map(() => -5),
+    relative_humidity_2m: time.map(() => 75),
+    wind_speed_10m: time.map(() => 2),
+    shortwave_radiation: time.map(() => 0),
+    cloud_cover: time.map(() => 30),
+    snowfall: time.map(() => 0),
+    snow_depth: time.map(() => 0.2),
+  };
+}
+
+test("estimates an ordered snow temperature range from consecutive hourly history", () => {
+  const hourly = hourlySnowWeather();
+  const target = hourly.time.at(-1);
+  const dark = estimateSnowTemperatureRange(hourly, target);
+  assert.ok(dark);
+  assert.ok(dark.min < dark.max && dark.max <= 0);
+
+  hourly.shortwave_radiation.fill(500);
+  const sunny = estimateSnowTemperatureRange(hourly, target);
+  assert.ok(sunny.min > dark.min);
+  assert.ok(sunny.max <= 0);
+
+  for (const [field, values] of Object.entries(hourly)) {
+    values.push(field === "time" ? "2026-01-03T01:00" : 999);
+  }
+  assert.deepEqual(estimateSnowTemperatureRange(hourly, target), sunny);
+
+  hourly.time[20] = "2026-01-01T22:00";
+  assert.equal(estimateSnowTemperatureRange(hourly, target), null);
+});
+
+test("keeps the integration finite in strong wind and caps melting snow at zero", () => {
+  const hourly = hourlySnowWeather();
+  hourly.wind_speed_10m.fill(35);
+  hourly.temperature_2m.fill(8);
+  hourly.shortwave_radiation.fill(600);
+  const estimate = estimateSnowTemperatureRange(hourly, hourly.time.at(-1));
+  assert.ok(estimate);
+  assert.ok(estimate.min >= -80 && estimate.max === 0);
+});
+
+test("requires complete weather history and modelled snow cover", () => {
+  const hourly = hourlySnowWeather();
+  const target = hourly.time.at(-1);
+  assert.equal(estimateSnowTemperatureRange(hourly, hourly.time[47]), null);
+  hourly.relative_humidity_2m[10] = null;
+  assert.equal(estimateSnowTemperatureRange(hourly, target), null);
+  hourly.relative_humidity_2m[10] = 75;
+  hourly.snow_depth[10] = 0;
+  assert.equal(estimateSnowTemperatureRange(hourly, target), null);
+});
 
 test("recommends a stored ski whose grind matches the snow profile", () => {
   const skis = [
@@ -267,6 +327,17 @@ test("falls back to the nearest owned wax only for uncertain estimates", () => {
     }).glideWaxes[0].id,
     "swix-ps6",
   );
+});
+
+test("prefers wax covering the full estimated range, then partial overlaps", () => {
+  const owned = ["swix-ps6", "swix-ps7", "swix-ps8"];
+  const interval = { min: -8, max: -4 };
+  const recommendations = getWaxRecommendations(interval, 3, ["glide"], owned);
+  assert.ok(recommendations.length > 1);
+  const ranges = recommendations.map((wax) => parseWaxTemperatureRange(wax.tempRange));
+  assert.ok(ranges[0].min <= interval.min && ranges[0].max >= interval.max);
+  assert.ok(ranges.every((range) => range.min <= interval.max && range.max >= interval.min));
+  assert.deepEqual(getWaxRecommendations({ min: 0, max: -5 }, 3, ["glide"], owned), []);
 });
 
 test("supports the selectable glide and grip catalog categories", () => {

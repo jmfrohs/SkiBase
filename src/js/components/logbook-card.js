@@ -61,7 +61,7 @@ export function createLogbookCard(entry, onOpen) {
   const rgb = toRgb(entry.skiColor);
   article.className = rgb
     ? 'ski-card ski-card--colored w-full text-left border rounded-[22px] px-4 py-3.5 transition-all duration-300 cursor-pointer select-none active:scale-[0.99]'
-    : 'ski-card w-full text-left bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 shadow-lg transition-all duration-300 cursor-pointer select-none active:scale-[0.99] hover:border-subtle/80 hover:shadow-primary/5';
+    : 'ski-card w-full text-left bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 transition-all duration-300 cursor-pointer select-none active:scale-[0.99] hover:border-subtle/80';
   if (rgb) article.style.setProperty('--ski-rgb', rgb);
 
   if (entry.id != null) {
