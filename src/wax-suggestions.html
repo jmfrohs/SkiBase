@@ -147,6 +147,41 @@ SOFTWARE.
       text-align: center;
     }
 
+    .wax-canister--grip {
+      width: 5.5rem;
+      height: 11rem;
+      border-radius: 1.5rem 1.5rem 0.9rem 0.9rem;
+    }
+
+    .wax-canister--klister {
+      width: 5.75rem;
+      height: 12rem;
+      border-radius: 1.75rem 1.75rem 0.5rem 0.5rem;
+    }
+
+    .wax-canister--klister::before {
+      top: 0.35rem;
+      width: 2rem;
+      height: 0.85rem;
+      background: #475569;
+    }
+
+    .wax-details-dialog {
+      width: min(92vw, 430px);
+      max-height: 85vh;
+      overflow-y: auto;
+      border: 1px solid rgb(var(--theme-text) / 0.18);
+      border-radius: 1.75rem;
+      background: rgb(var(--theme-card));
+      color: rgb(var(--theme-text));
+      padding: 1.25rem;
+      margin: auto;
+    }
+
+    .wax-details-dialog::backdrop {
+      background: rgb(0 0 0 / 0.65);
+    }
+
     .wax-featured-content {
       display: flex;
       align-items: center;
@@ -357,6 +392,16 @@ SOFTWARE.
           class="recommendation-panel rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl shadow-black/20">
           <div id="recommendationList" class="space-y-3" aria-live="polite"></div>
         </section>
+
+        <dialog id="waxDetailsDialog" class="wax-details-dialog" aria-labelledby="waxDetailsTitle">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <h2 id="waxDetailsTitle" class="text-xl font-bold" data-i18n="waxSuggestions.waxDetails">Wachsdetails</h2>
+            <button id="closeWaxDetailsBtn" type="button" class="rounded-full border border-subtle p-2" data-i18n-aria-label="common.close" aria-label="Schließen">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div id="waxDetailsContent"></div>
+        </dialog>
 
         <section id="recommendationConditionsModal"
           class="hidden fixed inset-0 z-[1100] mx-auto w-full max-w-[430px] bg-deep-charcoal md:rounded-[55px] md:border-[8px] md:border-zinc-800"

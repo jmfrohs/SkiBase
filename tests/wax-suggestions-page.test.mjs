@@ -17,6 +17,9 @@ const requiredElementIds = [
   "recommendationConditionsModal",
   "closeConditionsModalBtn",
   "applyConditionsBtn",
+  "waxDetailsDialog",
+  "waxDetailsContent",
+  "closeWaxDetailsBtn",
 ];
 
 class FakeClassList {
@@ -64,10 +67,14 @@ class FakeElement {
     (this.listeners[type] ||= []).push(listener);
   }
 
-  dispatch(type) {
+  dispatch(type, event = {}) {
     for (const listener of this.listeners[type] || [])
-      listener({ preventDefault() {} });
+      listener({ preventDefault() {}, ...event });
   }
+
+  showModal() { this.open = true; }
+  close() { this.open = false; this.dispatch("close"); }
+  focus() { this.focused = true; }
 
   querySelectorAll() {
     return [];
@@ -211,6 +218,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
               "swix-ps8",
               "swix-hs7",
               "swix-v30",
+              "swix-kx30",
             ])
           : key === "skibase_skis"
             ? JSON.stringify([
@@ -367,6 +375,24 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /Steigwachs \/ Klister/,
   );
+  snowInput.value = "-6";
+  snowInput.dispatch("input");
+  for (const [id, packageClass] of [
+    ["swix-v30", "wax-canister--grip"],
+    ["swix-kx30", "wax-canister--klister"],
+  ]) {
+    assert.match(elements.get("recommendationList").innerHTML, new RegExp(`data-wax-details="${id}"`));
+    const trigger = new FakeElement();
+    trigger.dataset.waxDetails = id;
+    elements.get("recommendationList").dispatch("click", {
+      target: { closest: () => trigger },
+    });
+    assert.equal(elements.get("waxDetailsDialog").open, true);
+    assert.match(elements.get("waxDetailsContent").innerHTML, new RegExp(packageClass));
+    elements.get("closeWaxDetailsBtn").dispatch("click");
+    assert.equal(elements.get("waxDetailsDialog").open, false);
+    assert.equal(trigger.focused, true);
+  }
   assert.equal(
     elements.get("locationLoader").classList.contains("is-finished"),
     false,

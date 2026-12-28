@@ -28,6 +28,7 @@ export const SUPPORTED_LANGUAGES = ["de", "en"];
 
 export const translations = {
   de: {
+    "binding.title": "Bindungseinstellung",
     "app.name": "SkiBase",
 
     "common.back": "Zurück",
@@ -411,6 +412,8 @@ export const translations = {
     "logbook.glideWax": "Gleitwachs",
     "logbook.glideWaxPlaceholder": "Wachsname oder Katalogwert",
     "logbook.glideWaxSelectPlaceholder": "Gleitwachs wählen...",
+    "logbook.searchWax": "Wachs suchen",
+    "logbook.lastWax": "Zuletzt eingetragen",
     "logbook.customGlideWaxOption": "Anderes Gleitwachs eingeben...",
     "logbook.customGlideWaxPlaceholder": "Eigenes Gleitwachs eingeben...",
     "logbook.gripWax": "Steigwachs (optional)",
@@ -591,6 +594,8 @@ export const translations = {
     "waxSuggestions.waxKind": "Gesuchte Wachsart",
     "waxSuggestions.glideWax": "Gleitwachs",
     "waxSuggestions.gripWax": "Steigwachs / Klister",
+    "waxSuggestions.waxDetails": "Wachsdetails",
+    "waxSuggestions.waxType": "Wachsart",
     "waxSuggestions.recommend": "Wachsvorschläge anzeigen",
     "waxSuggestions.liquid": "Flüssigwachs",
     "waxSuggestions.klister": "Klister",
@@ -805,6 +810,7 @@ export const translations = {
   },
 
   en: {
+    "binding.title": "Binding setting",
     "app.name": "SkiBase",
 
     "common.back": "Back",
@@ -1178,6 +1184,8 @@ export const translations = {
     "logbook.glideWax": "Glide wax",
     "logbook.glideWaxPlaceholder": "Wax name or catalog option",
     "logbook.glideWaxSelectPlaceholder": "Select glide wax...",
+    "logbook.searchWax": "Search wax",
+    "logbook.lastWax": "Last entered",
     "logbook.customGlideWaxOption": "Enter another glide wax...",
     "logbook.customGlideWaxPlaceholder": "Enter custom glide wax...",
     "logbook.gripWax": "Grip wax (optional)",
@@ -1356,6 +1364,8 @@ export const translations = {
     "waxSuggestions.waxKind": "Wax type",
     "waxSuggestions.glideWax": "Glide wax",
     "waxSuggestions.gripWax": "Grip wax / klister",
+    "waxSuggestions.waxDetails": "Wax details",
+    "waxSuggestions.waxType": "Wax type",
     "waxSuggestions.recommend": "Show wax suggestions",
     "waxSuggestions.liquid": "Liquid wax",
     "waxSuggestions.klister": "Klister",
