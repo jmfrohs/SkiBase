@@ -35,6 +35,7 @@ import {
 import { escapeHtml } from '../utils/dom.js';
 import { normalizeHexColor } from '../utils/colors.js';
 import { t } from '../lang/lang.js';
+import { formatBindingSetting } from '../utils/binding-setting.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -320,6 +321,20 @@ export function renderLogDetail(entryId) {
     waxColor: entry.wax?.gripWaxColor,
     tempRange: '',
   });
+
+  const preparationFields = [
+    ['detailBaseCleaningRow', 'detailBaseCleaning', entry.baseCleaning],
+    ['detailHandStructureRow', 'detailHandStructure', entry.handStructure],
+    ['detailBindingRow', 'detailBinding', formatBindingSetting(entry.bindingSetting)],
+  ];
+  let hasPreparation = false;
+  for (const [rowId, fieldId, value] of preparationFields) {
+    const present = value !== null && value !== undefined && String(value).trim() !== '';
+    $(rowId)?.classList.toggle('hidden', !present);
+    if (present) setFieldValue(fieldId, value);
+    hasPreparation ||= present;
+  }
+  $('detailPreparation')?.classList.toggle('hidden', !hasPreparation);
 
   // Conditions Section
   const snowTempVal = entry.conditions?.snowTemp;

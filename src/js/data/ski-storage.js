@@ -22,6 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { normalizeBindingSetting } from '../utils/binding-setting.js';
 import { initializeDataSync, notifyDataChanged } from './account-sync.js';
 import { getSharedSkis, initializeSharedSkis, isSharedSkiId, updateSharedSki } from './shared-skis.js';
 
@@ -256,6 +257,7 @@ function applyLatestWaxHistoryEntry(ski, history) {
       handStructure: '',
       baseCleaningId: null,
       baseCleaning: '',
+      bindingSetting: null,
       waxNote: '',
       waxUpdatedAt: null,
       waxHistory: history,
@@ -312,6 +314,7 @@ function applyLatestWaxHistoryEntry(ski, history) {
     handStructure: latest.handStructure || '',
     baseCleaningId: latest.baseCleaningId || null,
     baseCleaning: latest.baseCleaning || '',
+    bindingSetting: normalizeBindingSetting(latest.bindingSetting),
     waxNote: latest.note || '',
     waxUpdatedAt: latest.timestamp || null,
     waxHistory: history,
@@ -563,6 +566,9 @@ export function updateSkiWaxStatus(id, payload) {
 
   const resolvedNote =
     payload.note !== undefined ? String(payload.note).trim() : '';
+  const resolvedBindingSetting = normalizeBindingSetting(
+    payload.bindingSetting !== undefined ? payload.bindingSetting : target.bindingSetting,
+  );
 
   const historyEntry = {
     id: `wax-log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -584,6 +590,7 @@ export function updateSkiWaxStatus(id, payload) {
     handStructure: resolvedHandStructure,
     baseCleaningId: historyBaseCleaningId,
     baseCleaning: historyBaseCleaning,
+    bindingSetting: resolvedBindingSetting,
     note: resolvedNote,
     timestamp,
   };
@@ -615,6 +622,7 @@ export function updateSkiWaxStatus(id, payload) {
     handStructure: resolvedHandStructure,
     baseCleaningId: resolvedBaseCleaningId,
     baseCleaning: resolvedBaseCleaning,
+    bindingSetting: resolvedBindingSetting,
     waxNote: resolvedNote,
     waxUpdatedAt: timestamp,
     waxHistory: nextHistory,

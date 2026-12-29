@@ -208,4 +208,32 @@ languageSelect.addEventListener("change", () => {
   setLanguage(languageSelect.value);
   renderSecurity();
 });
+
+const layoutButtons = [
+  [document.getElementById("settings-layout-mobile"), "mobile"],
+  [document.getElementById("settings-layout-desktop"), "desktop"],
+];
+
+function syncLayoutButtons() {
+  const currentLayout = window.skiBaseLayout.get();
+  for (const [button, layout] of layoutButtons) {
+    const selected = currentLayout === layout;
+    button.setAttribute("aria-pressed", String(selected));
+    button.classList.toggle("border-primary", selected);
+    button.classList.toggle("bg-primary/10", selected);
+  }
+}
+
+for (const [button, layout] of layoutButtons) {
+  button.addEventListener("click", () => {
+    if (!window.skiBaseLayout.set(layout)) {
+      alert(t("guiSettings.layoutSaveError"));
+      return;
+    }
+    syncLayoutButtons();
+  });
+}
+
+window.addEventListener("skibase:layoutchange", syncLayoutButtons);
+syncLayoutButtons();
 loadSecurity();

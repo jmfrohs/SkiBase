@@ -44,6 +44,7 @@ import { formatWaxDateTime, formatRelativeWaxAge } from "../utils/wax-time.js";
 import { escapeHtml } from "../utils/dom.js";
 import { normalizeHexColor } from "../utils/colors.js";
 import { t } from "../lang/lang.js";
+import { formatBindingSetting } from "../utils/binding-setting.js";
 import { initPlanLimitLinks } from "../components/plan-limit-links.js";
 
 const GRIND_I18N_KEYS = {
@@ -567,6 +568,11 @@ export function renderSkiDetail(skiId) {
     }
   }
 
+  const bindingLabel = formatBindingSetting(ski.bindingSetting);
+  document.getElementById("skiDetailBindingRow")?.classList.toggle("hidden", !bindingLabel);
+  const bindingEl = document.getElementById("skiDetailBinding");
+  if (bindingEl) bindingEl.textContent = bindingLabel;
+
   // Base-Cleaning (optional)
   const baseCleaningRowEl = document.getElementById("skiDetailBaseCleaningRow");
   const baseCleaningEl = document.getElementById("skiDetailBaseCleaning");
@@ -666,6 +672,9 @@ export function renderSkiDetail(skiId) {
         const handStructureLine = entrySummary.handStructureLabel
           ? `<div class="flex items-center gap-1.5 text-[11px] text-sky-300/85 truncate"><span class="truncate">${escapeHtml(t("waxDetail.handStructure"))}: ${escapeHtml(entrySummary.handStructureLabel)}</span></div>`
           : "";
+        const bindingLine = formatBindingSetting(entry.bindingSetting)
+          ? `<div class="text-[11px] text-light-blue-info/85">${escapeHtml(t("binding.title"))}: ${escapeHtml(formatBindingSetting(entry.bindingSetting))}</div>`
+          : "";
         const noteLine = entry.note
           ? `<div class="text-xs text-off-white/65 italic pt-0.5">"${escapeHtml(entry.note)}"</div>`
           : "";
@@ -698,6 +707,7 @@ export function renderSkiDetail(skiId) {
           ${gripLine}
           ${baseCleaningLine}
           ${handStructureLine}
+          ${bindingLine}
           ${noteLine}
           ${canEdit ? `<div class="flex items-center justify-end gap-1 pt-2 border-t border-subtle/70">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">

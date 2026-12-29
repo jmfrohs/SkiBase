@@ -67,6 +67,8 @@ let minimumLoaderTimer = 0;
 const MINIMUM_LOCATION_LOADER_MS = 1200;
 
 const $ = (id) => document.getElementById(id);
+const displayedWaxGroups = new Map();
+let waxDetailsTrigger = null;
 
 function getStoredLocation() {
   try {
@@ -504,6 +506,7 @@ function prefersKlister() {
 function getWaxCategoryLabel(wax) {
   if (wax.category === "liquid") return t("waxSuggestions.liquid");
   if (wax.category === "klister") return t("waxSuggestions.klister");
+  if (wax.category === "grip") return t("waxSuggestions.gripWax");
   return wax.ironTemp;
 }
 
@@ -552,6 +555,69 @@ function renderWaxDetails(wax) {
     </div>`;
 }
 
+function renderWaxPackage(wax) {
+  const packageType = ["grip", "klister"].includes(wax.category)
+    ? `wax-canister--${wax.category}`
+    : "";
+  return `
+    <div class="wax-canister ${packageType}" aria-hidden="true">
+      <div class="wax-canister-label" style="background:linear-gradient(160deg, ${escapeHtml(wax.color || "#64748b")}, color-mix(in srgb, ${escapeHtml(wax.color || "#64748b")} 72%, #18181b));">
+        <span class="text-[10px] font-black uppercase tracking-[0.2em]">${escapeHtml(wax.brand)}</span>
+        <span class="text-3xl font-black tracking-tight">${escapeHtml(getWaxCode(wax) || wax.name.split(" ")[0])}</span>
+        <span class="text-[9px] font-bold uppercase tracking-wider">${escapeHtml(wax.series || "")}</span>
+      </div>
+    </div>`;
+}
+
+function renderWaxDetailsButton(wax) {
+  return `<button type="button" class="mt-3 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-light-blue-info" data-wax-details="${escapeHtml(wax.id)}">${escapeHtml(t("waxSuggestions.waxDetails"))}</button>`;
+}
+
+function openWaxDetails(id, trigger) {
+  const wax = displayedWaxGroups.get(id);
+  const dialog = $("waxDetailsDialog");
+  const content = $("waxDetailsContent");
+  if (!wax || !dialog || !content) return;
+  waxDetailsTrigger = trigger;
+  content.innerHTML = `
+    <div class="space-y-4">
+      <div class="wax-featured-content">
+        ${renderWaxPackage(wax)}
+        <div class="min-w-0 flex-1 space-y-2">
+          <h3 class="break-words text-xl font-bold">${escapeHtml(wax.brand)} ${escapeHtml(getWaxFamilyName(wax))}</h3>
+          <p class="text-sm text-off-white/70">${escapeHtml(t(wax.category === "grip" ? "waxSuggestions.gripWax" : wax.category === "klister" ? "waxSuggestions.klister" : wax.category === "liquid" ? "waxSuggestions.liquid" : "waxSuggestions.glideWax"))}</p>
+          <p class="text-sm">${escapeHtml(t("waxSuggestions.snowRange"))} · ${escapeHtml(wax.tempRange)}</p>
+          ${wax.ironTemp && !["grip", "klister", "liquid"].includes(wax.category) ? `<p class="text-sm">${escapeHtml(t("waxSuggestions.ironTemperature"))} · ${escapeHtml(wax.ironTemp)}</p>` : ""}
+        </div>
+      </div>
+      ${wax.variants.map((variant) => `<div class="rounded-2xl border border-white/10 p-3">${renderWaxDetails({ ...variant, variants: [variant] })}</div>`).join("")}
+    </div>`;
+  dialog.showModal();
+}
+
+function initWaxDetailsDialog() {
+  const dialog = $("waxDetailsDialog");
+  $("recommendationList")?.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-wax-details]");
+    if (trigger) openWaxDetails(trigger.dataset.waxDetails, trigger);
+  });
+  $("closeWaxDetailsBtn")?.addEventListener("click", () => dialog?.close());
+  dialog?.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog?.addEventListener("close", () => {
+    waxDetailsTrigger?.focus();
+    waxDetailsTrigger = null;
+  });
+}
+
+function renderFeaturedWax(wax, index, temperature, allowNearest) {
+  const familyName = getWaxFamilyName(wax);
+  const range = parseWaxTemperatureRange(wax.tempRange);
+  const isNearestFallback =
+    allowNearest &&
+    range &&
+    (temperature < range.min || temperature > range.max);
 function waxRangeStatus(wax, temperature, allowNearest, estimateRange) {
   const range = parseWaxTemperatureRange(wax.tempRange);
   if (!range) return "";
@@ -582,13 +648,7 @@ function renderFeaturedWax(
   return `
     <article class="wax-featured-card ${isNearestFallback ? "wax-featured-card--nearest" : ""}" style="--wax-color:${escapeHtml(wax.color || "#64748b")}">
       <div class="wax-featured-content">
-        <div class="wax-canister" aria-hidden="true">
-          <div class="wax-canister-label" style="background:linear-gradient(160deg, ${escapeHtml(wax.color || "#64748b")}, color-mix(in srgb, ${escapeHtml(wax.color || "#64748b")} 72%, #18181b));">
-            <span class="text-[10px] font-black uppercase tracking-[0.2em]">${escapeHtml(wax.brand)}</span>
-            <span class="text-3xl font-black tracking-tight">${escapeHtml(codes[0] || wax.name.split(" ")[0])}</span>
-            <span class="text-[9px] font-bold uppercase tracking-wider">${escapeHtml(familySeries.join(" · "))}</span>
-          </div>
-        </div>
+        ${renderWaxPackage(wax)}
         <div class="wax-featured-copy min-w-0 flex-1">
           <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] ${isNearestFallback ? "text-amber-200" : "text-emerald-300"}">
             ${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : status === "partial" ? "waxSuggestions.partialRange" : "waxSuggestions.recommendedWax"))}
@@ -610,10 +670,11 @@ function renderFeaturedWax(
               <span class="mt-0.5 block whitespace-nowrap text-sm font-extrabold leading-none text-off-white">${escapeHtml(wax.tempRange)}</span>
             </div>
             <div class="min-w-0 rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2">
-              <span class="block whitespace-nowrap font-bold uppercase text-off-white/45" style="font-size:12px;letter-spacing:0">${escapeHtml(t("waxSuggestions.ironTemperature"))}</span>
+              <span class="block whitespace-nowrap font-bold uppercase text-off-white/45" style="font-size:12px;letter-spacing:0">${escapeHtml(t(["grip", "klister", "liquid"].includes(wax.category) ? "waxSuggestions.waxType" : "waxSuggestions.ironTemperature"))}</span>
               <span class="mt-0.5 block whitespace-nowrap text-sm font-extrabold leading-none text-off-white">${escapeHtml(getWaxCategoryLabel(wax))}</span>
             </div>
           </div>
+          ${renderWaxDetailsButton(wax)}
         </div>
       </div>
     </article>`;
@@ -634,6 +695,7 @@ function renderAlternativeWax(
               <span class="text-[11px] font-bold uppercase tracking-wider ${isNearestFallback ? "text-amber-200/70" : "text-off-white/50"}">${escapeHtml(t(isNearestFallback ? "waxSuggestions.nearestRange" : status === "partial" ? "waxSuggestions.partialRange" : "waxSuggestions.alternativeWax"))} ${index + 1}</span>
             </div>
             ${renderWaxDetails(wax)}
+            ${renderWaxDetailsButton(wax)}
           </article>`;
 }
 
@@ -905,6 +967,11 @@ function renderRecommendations() {
     "color",
     featuredWax?.color || "#64748b",
   );
+
+  displayedWaxGroups.clear();
+  for (const [, waxes] of sections) {
+    for (const wax of waxes) displayedWaxGroups.set(String(wax.id), wax);
+  }
 
   recommendationList.innerHTML =
     forecastContext +
@@ -1274,6 +1341,7 @@ function initListeners() {
 
 async function initWaxSuggestionsPage() {
   initI18n();
+  initWaxDetailsDialog();
   refreshSkiOptions();
   setSnowTypeOptions($("snowSelect"));
   setSelectOptions(

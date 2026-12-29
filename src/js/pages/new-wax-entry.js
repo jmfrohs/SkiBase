@@ -44,16 +44,17 @@ import {
 import {
   toLocalDatetimeInputValue,
   parseDatetimeInputToIso,
-} from "../utils/wax-time.js";
-import { escapeHtml } from "../utils/dom.js";
-import { normalizeHexColor } from "../utils/colors.js";
-import { t } from "../lang/lang.js";
-import { getCustomHandStructures } from "../data/ski-configuration-storage.js";
+} from '../utils/wax-time.js';
+import { escapeHtml } from '../utils/dom.js';
+import { normalizeHexColor } from '../utils/colors.js';
+import { t } from '../lang/lang.js';
+import { getCustomHandStructures } from '../data/ski-configuration-storage.js';
+import { initBindingSlider, normalizeBindingSetting, setBindingSlider } from '../utils/binding-setting.js';
 import {
   canAddWaxEntry,
   getSubscription,
   showPlanLimit,
-} from "../data/subscription.js";
+} from '../data/subscription.js';
 
 const GRIND_I18N_KEYS = {
   "C1-1": "grind.c1_1",
@@ -973,6 +974,7 @@ function initListeners() {
         baseCleaning: baseCleaningSelection.label,
         handStructureId: handStructureSelection.id,
         handStructure: handStructureSelection.label,
+        bindingSetting: normalizeBindingSetting(document.getElementById('bindingSetting')?.value) ?? 0,
       };
 
       try {
@@ -1135,6 +1137,7 @@ function initListeners() {
  * Initializes the standalone New Wax Entry page from URL query parameters.
  */
 export function initNewWaxEntryPage() {
+  initBindingSlider();
   void getSubscription();
   initListeners();
 
@@ -1238,9 +1241,10 @@ export function initNewWaxEntryPage() {
       existingEntry?.timestamp ? new Date(existingEntry.timestamp) : new Date(),
     );
   }
-  if (noteEl) noteEl.value = existingEntry?.note || "";
-  if (baseCleaningCustomEl) baseCleaningCustomEl.value = "";
-  if (handStructureCustomEl) handStructureCustomEl.value = "";
+  if (noteEl) noteEl.value = existingEntry?.note || '';
+  setBindingSlider(existingEntry ? existingEntry.bindingSetting : ski.bindingSetting);
+  if (baseCleaningCustomEl) baseCleaningCustomEl.value = '';
+  if (handStructureCustomEl) handStructureCustomEl.value = '';
 
   populateBaseCleaningSelect(false);
   populateHandStructureSelect(false);
