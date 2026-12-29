@@ -28,6 +28,9 @@ import { initSkiDetailPage } from './pages/ski-detail.js';
 function bootstrap() {
   initI18n();
   initSkiDetailPage();
+  if (typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event("skibase:content-ready"));
+  }
 }
 
 if (document.readyState === 'loading') {

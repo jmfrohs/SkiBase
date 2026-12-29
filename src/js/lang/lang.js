@@ -30,10 +30,43 @@ export const translations = {
   de: {
     "binding.title": "Bindungseinstellung",
     "app.name": "SkiBase",
+    "share.title": "Geteilte Ski",
+    "share.shareSki": "Ski teilen",
+    "share.sharedBadge": "Geteilt",
+    "share.outgoingBadge": "Freigegeben",
+    "share.intro": "Die Empfänger benötigen zum Annehmen ein SkiBase-Konto und bestätigen ihre E-Mail-Adresse.",
+    "share.email": "E-Mail-Adresse",
+    "share.add": "Hinzufügen",
+    "share.remove": "Entfernen",
+    "share.permissions": "Berechtigung",
+    "share.view": "Anschauen",
+    "share.edit": "Bearbeiten",
+    "share.editHint": "Bearbeiten umfasst den Ski, die Wachhistorie und freigegebene Logbucheinträge, aber nicht das Löschen des Skis.",
+    "share.includeLogbook": "Zugehörige Logbucheinträge teilen",
+    "share.send": "Einladungen senden",
+    "share.skiUnavailable": "Dieser Ski kann nicht geteilt werden.",
+    "share.invalidEmail": "Bitte eine gültige, noch nicht hinzugefügte E-Mail-Adresse eingeben.",
+    "share.addRecipient": "Bitte mindestens eine E-Mail-Adresse hinzufügen.",
+    "share.syncRequired": "Bitte melde dich an und aktiviere die Ski-Synchronisierung.",
+    "share.logSyncRequired": "Bitte aktiviere auch die Logbuch-Synchronisierung.",
+    "share.incoming": "Mit mir geteilt",
+    "share.outgoing": "Von mir geteilt",
+    "share.none": "Keine Einträge.",
+    "share.pending": "Einladung offen",
+    "share.accepted": "Angenommen",
+    "share.accept": "Annehmen",
+    "share.decline": "Ablehnen",
+    "share.open": "Ski öffnen",
+    "share.markUsedHint": "Den Wachsstatus geteilter Ski bitte separat ändern.",
+    "share.logbookIncluded": "Mit Logbuch",
+    "share.enterCode": "Gib den sechsstelligen Code aus deiner E-Mail ein.",
+    "share.verify": "Bestätigen",
+    "share.invitation": "Ski-Freigabe",
 
     "common.back": "Zurück",
     "common.cancel": "Abbrechen",
     "common.close": "Schließen",
+    "common.delete": "Löschen",
     "common.done": "Fertig",
     "common.unknown": "Unbekannt",
 
@@ -44,7 +77,7 @@ export const translations = {
     "nav.overview": "Ski-Übersicht",
     "nav.logbook": "Logbuch",
     "nav.waxStatus": "Wachs-Status",
-    "nav.waxSuggestions": "Wachs",
+    "nav.waxSuggestions": "Wachsvorschläge",
     "nav.settings": "Einstellungen",
 
     "menu.title": "Menü",
@@ -52,6 +85,32 @@ export const translations = {
     "menu.generalSettings": "Allgemeine Einstellungen",
 
     "waxLibrary.header": "Wachsbibliothek",
+    "waxLibrary.pageTitle": "SkiBase - Wachsbibliothek",
+    "waxLibrary.infoButton": "Informationen zur Wachsbibliothek",
+    "waxLibrary.infoTitle": "Welche Wachse besitzt du?",
+    "waxLibrary.infoDescription":
+      "Wähle nur die Wachse aus, die du tatsächlich verwendest. Die Wachsvorschläge berücksichtigen anschließend ausschließlich deine Auswahl.",
+    "waxLibrary.infoTip":
+      "Tipp: Öffne eine Serie und markiere einzelne Wachse. Über „Alle wählen“ kannst du eine komplette Serie hinzufügen. Die Auswahl wird automatisch gespeichert.",
+    "waxLibrary.searchPlaceholder": "Wachs oder Marke suchen",
+    "waxLibrary.filterCategoryLabel": "Wachsart filtern",
+    "waxLibrary.filterBrandLabel": "Marke filtern",
+    "waxLibrary.filterSeriesLabel": "Wachsserie filtern",
+    "waxLibrary.filterAll": "Alle",
+    "waxLibrary.glideWax": "Gleitwachs",
+    "waxLibrary.gripWax": "Steigwachs",
+    "waxLibrary.allSeries": "Alle Serien",
+    "waxLibrary.selectedCount": "{selected} von {total} Wachsen ausgewählt",
+    "waxLibrary.selectAll": "Alle auswählen",
+    "waxLibrary.deselectAll": "Alle abwählen",
+    "waxLibrary.seriesSelectedCount": "{selected} von {total} ausgewählt",
+    "waxLibrary.selectSeries": "Serie auswählen",
+    "waxLibrary.deselectSeries": "Serie abwählen",
+    "waxLibrary.selectSeriesShort": "Alle wählen",
+    "waxLibrary.deselectSeriesShort": "Abwählen",
+    "waxLibrary.empty": "Keine Wachse gefunden.",
+    "waxLibrary.save": "Speichern",
+    "waxLibrary.reset": "Auswahl aufheben",
 
     "skiConfiguration.title": "Schliffe & Strukturen",
     "skiConfiguration.description":
@@ -61,16 +120,19 @@ export const translations = {
       "Für neue und bestehende Ski. Der Temperaturbereich ist optional und verbessert die Wachsempfehlung.",
     "skiConfiguration.minTemperature": "Min. °C",
     "skiConfiguration.maxTemperature": "Max. °C",
-    "skiConfiguration.temperatureRangeLabel": "Temperaturbereich (°C, optional)",
+    "skiConfiguration.temperatureRangeLabel":
+      "Temperaturbereich (°C, optional)",
     "skiConfiguration.firstTemperature": "Erste Temperatur in °C",
     "skiConfiguration.secondTemperature": "Zweite Temperatur in °C",
     "skiConfiguration.rangeTo": "bis",
+    "skiConfiguration.temperatureRangePreview": "Bereich",
     "skiConfiguration.temperatureRangeHint":
-      "Beide Werte eingeben; die Reihenfolge ist egal.",
+      "Bereich mit den Reglern wählen; die Reihenfolge ist egal.",
     "skiConfiguration.temperatureRange": "{min} bis {max} °C",
     "skiConfiguration.temperatureRangeError":
       "Bitte beide Temperaturen gültig eingeben oder beide Felder leer lassen.",
     "skiConfiguration.handStructures": "Eigene Handstrukturen",
+    "skiConfiguration.structures": "Eigene Strukturen",
     "skiConfiguration.handStructuresHint": "Für den Wachs-Eintrag",
     "skiConfiguration.grindPlaceholder": "z. B. V3 / Fein",
     "skiConfiguration.handStructurePlaceholder":
@@ -125,10 +187,63 @@ export const translations = {
     "profile.saved": "Profildaten gespeichert.",
     "profile.saveError": "Die Profildaten konnten nicht gespeichert werden.",
     "profile.subscription": "Abonnement",
-    "profile.subscriptionStatus": "Bald verfügbar",
+    "profile.subscriptionStatus": "Free",
     "profile.subscriptionHint":
-      "Hier kannst du später deinen Plan und die Zahlungsdetails verwalten.",
-    "profile.subscriptionSoon": "Abos werden später aktiviert",
+      "Dein aktueller Plan und die enthaltenen Limits.",
+    "profile.subscriptionSoon": "Pro-Abonnement folgt",
+    "profile.planTrial": "14 Tage kostenlos testen",
+    "profile.planTrialHint": "Noch {days} Tage mit den Trial-Limits.",
+    "profile.planFree": "SkiBase Free",
+    "profile.planFreeHint":
+      "Du kannst weiterhin alle vorhandenen Daten nutzen und bearbeiten.",
+    "profile.planPro": "SkiBase Pro",
+    "profile.planProHint": "Alle Funktionen und keine Nutzungslimits.",
+    "profile.planLimitedUsage":
+      "Bis zu 3 Ski · 3 Logbucheinträge pro Tag · 3 Wachseinträge pro Tag · 1 Wachsvorschlag",
+    "profile.planProUsage":
+      "Unbegrenzt Ski, Logbuch- und Wachseinträge sowie vollständige Wachsvorschläge.",
+    "profile.chooseFree": "Weiter mit Free",
+    "profile.chooseFreeConfirm":
+      "Möchtest du den Test jetzt beenden und SkiBase Free nutzen? Du kannst deine vorhandenen Daten weiterhin verwenden.",
+    "profile.planFreeSelected": "SkiBase Free ist jetzt aktiv.",
+    "profile.giftCodeLabel": "Pro-Code einlösen",
+    "profile.giftCodePlaceholder": "SKB-XXXX-XXXX-XXXX",
+    "profile.redeemGiftCode": "Einlösen",
+    "profile.giftCodeRequired": "Bitte gib einen Pro-Code ein.",
+    "profile.giftCodeSuccess":
+      "Der Pro-Code wurde eingelöst. SkiBase Pro ist dauerhaft aktiv.",
+    "profile.subscribeMonthly": "Pro monatlich",
+    "profile.subscribeYearly": "Pro jährlich",
+    "profile.priceMonth": "{price} / Monat",
+    "profile.priceYear": "{price} / Jahr",
+    "profile.billingNote":
+      "Sichere Zahlung über Stripe. Das Abo verlängert sich automatisch und ist jederzeit kündbar.",
+    "profile.manageBilling": "Abo verwalten oder kündigen",
+    "profile.billingRenews": "Verlängert sich am {date}.",
+    "profile.billingEnds": "Läuft am {date} aus.",
+    "profile.billingPastDue":
+      "Die letzte Zahlung ist fehlgeschlagen. Bitte aktualisiere deine Zahlungsmethode über „Abo verwalten“.",
+    "profile.billingSuccess": "Vielen Dank! SkiBase Pro ist jetzt aktiv.",
+    "profile.billingPending":
+      "Zahlung erhalten. Pro wird gleich freigeschaltet – bitte lade die Seite in einem Moment neu.",
+    "profile.billingCancelled": "Der Bezahlvorgang wurde abgebrochen.",
+    "profile.billingError": "Die Zahlung konnte nicht gestartet werden.",
+    "subscription.limitSki":
+      "Mit deinem Plan kannst du höchstens {limit} Ski anlegen.",
+    "subscription.limitLog":
+      "Dein tägliches Limit von {limit} Logbucheinträgen ist erreicht.",
+    "subscription.limitWax":
+      "Dein tägliches Limit von {limit} Wachseinträgen ist erreicht.",
+    "subscription.limitHint":
+      "Bestehende Einträge können weiterhin bearbeitet werden. Pro hebt diese Grenzen auf.",
+    "subscription.limitEyebrow": "SkiBase",
+    "subscription.limitTitleSki": "Deine Ski-Sammlung ist voll",
+    "subscription.limitTitleLog": "Dein Logbuch-Limit ist erreicht",
+    "subscription.openProfile": "Abonnement öffnen?",
+    "subscription.blocked": "Hinzufügen blockiert.",
+    "subscription.openProfileLink": "Abonnement ansehen",
+    "subscription.suggestionLimited":
+      "Free und Trial zeigen nur die beste Wachsempfehlung. Mit Pro siehst du Alternativen und eine detaillierte Auswahl.",
     "profile.accountActions": "Kontoaktionen",
     "profile.accountActionsHint":
       "Sichere Abmeldung oder dauerhafte Änderung deines Kontos.",
@@ -147,11 +262,34 @@ export const translations = {
     "about.title": "Über & Rechtliches",
     "about.developers": "Entwickler",
     "about.privacy": "Datenschutzerklärung",
-    "about.privacyPlaceholder":
-      "Die Datenschutzerklärung wird hier später ergänzt.",
+    "about.privacyText": `
+      <p>Stand: 14. Dezember 2026</p>
+      <h3>1. Verantwortliche Stelle</h3>
+      <p>Verantwortlich für die Verarbeitung personenbezogener Daten ist der jeweilige Betreiber der SkiBase-Instanz. Bei der bereitgestellten Projektversion sind dies die Entwickler Julius Frohs und Lorenz Bader. Betreibst du eine eigene Instanz, bist du für deren technische Verarbeitung selbst verantwortlich.</p>
+      <h3>2. Lokal im Browser gespeicherte Daten</h3>
+      <p>Ski- und Logbuchdaten werden grundsätzlich im lokalen Speicher deines Browsers verarbeitet. Dazu können Skimodelle, Seriennummern, Athletennamen, Wachseinträge, Trainingsdaten, Orte, Bedingungen, Bewertungen und benutzerdefinierte Einstellungen gehören. Wenn du angemeldet bist, werden Ski- und Logbuchdaten standardmäßig mit deinem Konto synchronisiert und auf dem verschlüsselten Server gespeichert. Du kannst die Synchronisierung in den Einstellungen jederzeit deaktivieren; dabei werden die zugehörigen Serverdaten gelöscht, die lokalen Daten auf deinen Geräten bleiben erhalten.</p>
+      <p>Außerdem speichert SkiBase deine Auswahl für Sprache, Darstellung, Layout, Farben, persönliche Wachsbestände und Ski-Konfigurationen lokal. Die Daten bleiben bis zur Löschung über die App, den Browser-Cache bzw. die Website-Daten des Browsers erhalten.</p>
+      <h3>3. Optionales Benutzerkonto</h3>
+      <p>Wenn du ein Konto erstellst oder dich anmeldest, werden E-Mail-Adresse, Vorname, Nachname und gegebenenfalls ein Profilbild gespeichert. Passwörter werden nur als gesalzener Hash gespeichert. Bei einer Passkey-Anmeldung werden die erforderlichen öffentlichen Anmeldedaten und bei der Anmeldung über Google die jeweilige Anbieterkennung gespeichert.</p>
+      <p>Für den 14-tägigen Testzeitraum und den gewählten Tarif speichert SkiBase am Konto Plan, Trial-Startdatum und die Entscheidung für Free. Ohne Konto wird nur das lokale Trial-Startdatum im Browser gespeichert. Bei einem Pro-Abonnement speichert SkiBase zusätzlich Stripe-Kunden- und Abonnement-Kennung, Abostatus, Laufzeitende und Intervall. Die Zahlung wird über Stripe abgewickelt; Zahlungsdaten wie Kartennummern erhält SkiBase nicht.</p>
+      <p>Wenn du einen Pro-Geschenkcode einlöst, speichern wir den Einlösungszeitpunkt und eine interne Kennung des verwendeten Codes am Konto. Der eingegebene Klartext-Code wird nicht gespeichert.</p>
+      <p>Zur Anmeldung setzt SkiBase notwendige Session-Cookies. Sitzungen sind standardmäßig acht Stunden und mit „angemeldet bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für höchstens zehn Minuten dazu, die Anmeldung über Google abzusichern. Wenn du die E-Mail-Zwei-Faktor-Authentifizierung aktivierst, sendet SkiBase bei Anmeldungen einen einmaligen Code an deine Konto-E-Mail-Adresse. Dazu werden die E-Mail-Adresse und der Zeitpunkt der Code-Anforderung vom konfigurierten SMTP-Mailanbieter verarbeitet; der Code ist fünf Minuten gültig. Kontodaten können im Profil geändert und das Konto dort gelöscht werden.</p>
+      <h3>4. Technische Daten und Sicherheit</h3>
+      <p>Beim Aufruf der Anwendung verarbeitet der Server technisch erforderliche Verbindungsdaten, insbesondere IP-Adresse, Zeitpunkt, angeforderte Seite bzw. API-Pfad und HTTP-Methode. Diese Daten dienen dem sicheren Betrieb, der Fehleranalyse und dem Schutz vor missbräuchlichen Anmeldeversuchen. Kontodaten und Sitzungshashes werden in einer verschlüsselten Serverdatei gespeichert.</p>
+      <h3>5. Standort, Wetter und externe Dienste</h3>
+      <p>Die Standortfreigabe wird nur für die aktuelle Position auf der Seite „Wachsvorschläge“ angefordert. Ohne Zustimmung kannst du einen Ort manuell suchen. Koordinaten bzw. Suchbegriffe werden zur Bereitstellung der Funktion an Open-Meteo und an die OpenStreetMap-Dienste Nominatim und Kartenkacheln übermittelt. Der Anbieter verarbeitet dabei unter anderem deine IP-Adresse und erhält technische Verbindungsdaten.</p>
+      <p>Schriften werden von Google Fonts geladen. Beim Aufruf kann Google dabei technische Daten wie deine IP-Adresse erhalten. Wenn du die Anmeldung über Google auswählst, tauscht SkiBase mit dem jeweiligen Anbieter nur die für diese Anmeldung erforderlichen Daten aus. Dabei gelten zusätzlich die Datenschutzbestimmungen dieser Anbieter. Beim Abschluss oder bei der Verwaltung eines Pro-Abonnements wirst du zu Stripe weitergeleitet, das als eigenständiger Zahlungsdienstleister Zahlungs- und Kontaktdaten verarbeitet.</p>
+      <h3>6. Rechtsgrundlagen</h3>
+      <p>Die Verarbeitung dient der Bereitstellung der Anwendung und vertraglich angefragter Funktionen (Art. 6 Abs. 1 lit. b DSGVO), dem berechtigten Interesse an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO) oder erfolgt auf Grundlage deiner Einwilligung, etwa bei Standortzugriff und externen Anmeldeanbietern (Art. 6 Abs. 1 lit. a DSGVO).</p>
+      <h3>7. Speicherung und Löschung</h3>
+      <p>Lokale Browserdaten bleiben auf deinem Gerät, bis du sie entfernst. Kontodaten werden bis zur Löschung des Kontos gespeichert; abgelaufene Sitzungen werden bei ihrer Prüfung entfernt. Technische Protokolle werden nur so lange gespeichert, wie sie für Betriebssicherheit und Fehleranalyse erforderlich sind. Gesetzliche Aufbewahrungspflichten bleiben unberührt.</p>
+      <h3>8. Deine Rechte und Kontakt</h3>
+      <p>Du hast im gesetzlichen Rahmen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung kannst du mit Wirkung für die Zukunft widerrufen. Wende dich dazu an den Betreiber der von dir verwendeten SkiBase-Instanz. Du kannst dich außerdem bei einer zuständigen Datenschutzaufsichtsbehörde beschweren.</p>
+      <p>SkiBase verwendet weder Analyse- noch Werbe-Cookies. Diese Datenschutzerklärung wird bei Änderungen an Funktionen oder Datenverarbeitung angepasst.</p>
+    `,
     "about.acknowledgements": "Danksagung",
-    "about.acknowledgementsPlaceholder":
-      "Die Danksagung wird hier später ergänzt.",
+    "about.acknowledgementsText":
+      "Vielen Dank an alle, die uns Athleten unterstützen und die Entwicklung von SkiBase ermöglicht haben.",
 
     "settings.title": "Einstellungen",
     "settings.general": "Allgemein",
@@ -159,6 +297,34 @@ export const translations = {
     "settings.languageDescription": "Wähle die Sprache der App aus.",
     "settings.german": "Deutsch",
     "settings.english": "Englisch",
+    "settings.security": "Sicherheit",
+    "settings.emailTwoFactor": "Zwei-Faktor-Authentifizierung per E-Mail",
+    "settings.emailTwoFactorHint":
+      "Bei jeder Anmeldung wird ein einmaliger Code an deine Konto-E-Mail-Adresse gesendet.",
+    "settings.emailTwoFactorActive": "E-Mail-Code-Anmeldung ist aktiv.",
+    "settings.emailTwoFactorInactive": "E-Mail-Code-Anmeldung ist deaktiviert.",
+    "settings.emailTwoFactorUnavailable":
+      "Der Mailversand ist auf diesem Server nicht eingerichtet.",
+    "settings.enableEmailTwoFactor": "E-Mail-Code aktivieren",
+    "settings.disableEmailTwoFactor": "E-Mail-Code deaktivieren",
+    "settings.signIn": "Anmelden",
+    "settings.signInForSecurity": "Bitte melde dich an, um Sicherheitseinstellungen zu ändern.",
+    "settings.emailCodeSent": "Ein Bestätigungscode wurde an deine Konto-E-Mail-Adresse gesendet.",
+    "settings.enterEmailCode": "E-Mail-Code eingeben",
+    "settings.verifyEmailCode": "Code bestätigen",
+    "settings.resendEmailCode": "Code erneut senden",
+    "settings.securityError": "Die Sicherheitseinstellung konnte nicht geladen werden.",
+    "settings.confirmPassword": "Bitte bestätige die Änderung mit deinem aktuellen Passwort.",
+    "settings.passwordRequired": "Bitte gib dein aktuelles Passwort ein.",
+    "settings.syncTitle": "Synchronisierung",
+    "settings.syncHint": "Wähle aus, welche Daten automatisch mit deinem Konto und deinen anderen Geräten synchronisiert werden.",
+    "settings.syncSkis": "Ski und Wachsdaten",
+    "settings.syncLogbook": "Logbuchdaten",
+    "settings.signInForSync": "Bitte melde dich an, um die Synchronisierung einzurichten.",
+    "settings.syncActive": "Die ausgewählten Daten werden automatisch synchronisiert.",
+    "settings.syncInactive": "Die Synchronisierung ist deaktiviert. Deine Daten bleiben auf diesem Gerät.",
+    "settings.syncSaving": "Synchronisierungseinstellung wird gespeichert...",
+    "settings.syncError": "Die Synchronisierung konnte nicht abgeschlossen werden.",
 
     "guiSettings.title": "Benutzeroberfläche",
     "guiSettings.appearance": "Darstellung",
@@ -171,6 +337,9 @@ export const translations = {
     "guiSettings.layoutMode": "Ansicht",
     "guiSettings.layoutDescription":
       "Wähle zwischen mobiler und breiter Desktop-Ansicht.",
+    "guiSettings.layoutAuto": "Automatisch",
+    "guiSettings.layoutAutoDescription":
+      "Automatisch passt die Ansicht an das Gerät an. Der Schalter wählt sie manuell.",
     "guiSettings.mobile": "Mobil",
     "guiSettings.desktop": "Desktop",
     "guiSettings.layoutSaveError":
@@ -180,11 +349,51 @@ export const translations = {
     "overview.title": "Ski-Übersicht",
     "overview.addSkiTitle": "Neuen Ski hinzufügen",
     "overview.menuTitle": "Menü",
+    "overview.infoTitle": "Informationen zur Ski-Übersicht",
+    "overview.infoHeading": "Deine Ski auf einen Blick",
+    "overview.infoText":
+      "Hier siehst du alle deine Ski. Tippe auf einen Ski, um Details, Wachshistorie und Einstellungen zu öffnen. Mit „+“ legst du einen neuen Ski an.",
+    "overview.infoTip":
+      "Tipp: Über das Drei-Punkte-Menü kannst du Ski filtern oder in den Bearbeiten-Modus wechseln. Mit der Suche findest du Ski schnell nach Marke oder Modell.",
+    "logbook.infoTitle": "Informationen zum Logbuch",
+    "logbook.infoHeading": "Was steht im Logbuch?",
+    "logbook.infoText":
+      "Halte nach jedem Einsatz fest, welcher Ski und welches Wachs bei welchen Bedingungen gelaufen sind. Mit „+“ erstellst du einen neuen Eintrag, ein Tipp auf einen Eintrag zeigt die Details.",
+    "logbook.infoTip":
+      "Tipp: Über das Drei-Punkte-Menü kannst du Einträge nach Ski, Schnee, Ort oder Temperatur filtern und dein Logbuch als CSV oder JSON exportieren.",
     "overview.edit": "Bearbeiten",
+    "overview.resetOrder": "Reihenfolge zurücksetzen",
     "overview.filter": "Filter",
     "overview.searchPlaceholder": "Ski suchen...",
+    "search.didYouMean": "Meintest du …?",
+    "search.categorySki": "Ski",
+    "search.categoryBrand": "Marke",
+    "search.categoryModel": "Modell",
+    "search.categoryGrind": "Schliff",
+    "search.categoryWax": "Wachs",
+    "search.categoryAthlete": "Athlet",
+    "search.categoryCategory": "Kategorie",
+    "search.categoryLocation": "Ort",
+    "search.categorySnow": "Schnee",
+    "search.categoryConditions": "Bedingungen",
+    "search.categorySession": "Einsatzart",
+    "search.categoryTag": "Tag",
     "overview.emptyTitle": "Noch keine Ski vorhanden",
     "overview.addFirstSki": "Ersten Ski hinzufügen",
+    "overview.welcomeTitle": "Willkommen bei SkiBase",
+    "overview.welcomeHint":
+      "Verwalte deine Ski, dokumentiere Einsätze und erhalte passende Wachsvorschläge.",
+    "overview.setupStepSkiTitle": "Ski hinzufügen",
+    "overview.setupStepSkiHint":
+      "Starte mit Marke, Kategorie und Modell. Bei Unsicherheit zum Schliff wähle „UN1 (Universal)“.",
+    "overview.setupStepWaxTitle": "Wachse auswählen",
+    "overview.setupStepWaxHint":
+      "Markiere in der Wachsbibliothek die Produkte, die du besitzt oder verwendest.",
+    "overview.setupStepUseTitle": "Am Skitag loslegen",
+    "overview.setupStepUseHint":
+      "Nutze Wachsvorschläge, trage deinen Wachs-Status ein und dokumentiere den Einsatz im Logbuch.",
+    "overview.localDataHint":
+      "Du kannst ohne Konto starten. Deine Ski- und Nutzungsdaten werden lokal in diesem Browser gespeichert.",
     "overview.noResults": "Keine passenden Ski gefunden.",
     "overview.menuAndSettings": "Menü & Einstellungen",
 
@@ -408,6 +617,12 @@ export const translations = {
     "logbook.timeDisplay": "Uhrzeit",
     "logbook.location": "Ort / Strecke",
     "logbook.locationPlaceholder": "z. B. Oberhof",
+    "logbook.locationShowSuggestions": "Gespeicherte und gefundene Orte anzeigen",
+    "logbook.locationNoSaved": "Keine gespeicherten Orte. Tippe einen Ort ein, um zu suchen.",
+    "logbook.locationSearching": "Orte werden gesucht...",
+    "logbook.locationNoSuggestions": "Kein passender Ort gefunden.",
+    "logbook.locationSimilarSuggestions": "Meintest du vielleicht:",
+    "logbook.locationSearchError": "Orte konnten nicht gesucht werden.",
     "logbook.ski": "Ski auswählen",
     "logbook.glideWax": "Gleitwachs",
     "logbook.glideWaxPlaceholder": "Wachsname oder Katalogwert",
@@ -429,6 +644,14 @@ export const translations = {
     "logbook.trackConditionPlaceholder": "Streckenzustand wählen...",
     "logbook.snowTemp": "Schneetemp. °C",
     "logbook.airTemp": "Lufttemp. °C",
+    "logbook.weatherLoading": "Wetterdaten werden geladen...",
+    "logbook.weatherLoaded":
+      "Keine Schneetemperaturspanne verfügbar: Wetterdaten oder modellierte Schneedecke fehlen. Der vorgeschlagene Wert ist nur eine grobe Schätzung anhand der Lufttemperatur.",
+    "logbook.weatherLoadedModel": "Wetterdaten geladen. Schätzwerte bei Bedarf anpassen.",
+    "logbook.snowTemperatureEstimate":
+      "Geschätzte Schneetemperatur: {min} bis {max} °C. Falls das Feld frei ist, wird die Mitte vorgeschlagen; gespeichert wird nur der Feldwert. Keine Messung oder statistisch abgesicherte Spanne; Schmelzwasser wird nicht berücksichtigt.",
+    "logbook.weatherLocationNotFound": "Standort konnte nicht gefunden werden.",
+    "logbook.weatherUnavailable": "Wetterdaten für diesen Standort oder Zeitpunkt sind nicht verfügbar.",
     "logbook.conditionNote": "Wetter / Bedingungen",
     "logbook.conditionAdditionsLabel": "Zusätze zu den Bedingungen (optional)",
     "logbook.conditionAdditionsDisplay": "Zusätze zu den Bedingungen",
@@ -452,10 +675,18 @@ export const translations = {
     "logbook.markUsed": "Wachs-Status auf „Gefahren“ setzen",
     "logbook.save": "Speichern",
     "logbook.saveNext": "Speichern & weiteren Ski testen",
+    "logbook.precipGroupIntensity": "Niederschlagsintensität",
+    "logbook.precipGroupSpecial": "Besondere Formen",
     "logbook.snowGroupNewPowder": "Neuschnee & Pulver",
     "logbook.snowGroupFineGranular": "Fein & Körnig",
+    "logbook.snowGroupTransformedGranular": "Umgewandelt & körnig",
     "logbook.snowGroupOldHardIcy": "Altschnee, Harsch & Eis",
+    "logbook.snowGroupHardIcy": "Hart & eisig",
     "logbook.snowGroupWetRotten": "Wechsel-, Nass- & Faulschnee",
+    "logbook.snowGroupSpecialMixed": "Spezial & wechselhaft",
+    "logbook.trackGroupQuality": "Allgemeine Qualität",
+    "logbook.trackGroupSurface": "Festigkeit & Struktur",
+    "logbook.trackGroupImpaired": "Beeinträchtigt / Verschmutzt",
     "logbook.snowNew": "Neuschnee",
     "logbook.snowPolar": "Polar- / Kaltschnee",
     "logbook.snowPowder": "Kalter Pulver",
@@ -539,7 +770,7 @@ export const translations = {
     "waxSuggestions.useCoordinates": "Koordinaten verwenden",
     "waxSuggestions.mapAttribution": "Kartendaten © OpenStreetMap-Mitwirkende.",
     "waxSuggestions.mapPrivacy":
-      "Die Ortssuche nutzt OpenStreetMap. Koordinaten werden nur für die Wetterabfrage an Open-Meteo gesendet.",
+      "Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert. Die Ortssuche nutzt Open-Meteo; Kartenpunkte werden mit OpenStreetMap benannt. Koordinaten werden für die Wetterabfrage an Open-Meteo gesendet.",
     "waxSuggestions.locationIdle": "Noch kein Standort ausgewählt.",
     "waxSuggestions.nearbyTrails": "Loipen in der Nähe",
     "waxSuggestions.noTrailsYet": "Standort auswählen, um Loipen zu suchen.",
@@ -565,7 +796,16 @@ export const translations = {
     "waxSuggestions.recommendationEmpty":
       "Temperatur und Bedingungen eingeben und anschließend passende Wachse anzeigen.",
     "waxSuggestions.recommendationHelp":
-      "Die Vorschläge nutzen Temperatur, Wettertrend und die Bedingungen deines Standorts. Die letzten Wettertage fließen zu 25 % in die Schätzung ein.",
+      "Die Vorschläge nutzen Temperatur, Wetterverlauf und die Bedingungen deines Standorts. Die geschätzte Schneetemperatur ist keine Messung.",
+    "waxSuggestions.snowEstimateRange":
+      "Geschätzte Schneetemperatur: {min} bis {max} °C. Grobe Orientierung für Sonne und Schatten aus 48 Stunden Wetterverlauf, keine Messung oder statistisch abgesicherte Spanne. Schmelzwasser wird nicht berücksichtigt; vor dem Wachsen möglichst messen.",
+    "waxSuggestions.weatherEstimateFallback":
+      "Für eine Schneetemperaturspanne fehlen ausreichende Wetterdaten oder eine modellierte Schneedecke. Die Empfehlung nutzt nur eine grobe Lufttemperatur-Schätzung; möglichst Schneetemperatur messen.",
+    "waxSuggestions.manualAirFallback":
+      "Grobschätzung anhand der manuell eingegebenen Lufttemperatur; die Schneetemperatur wurde nicht gemessen.",
+    "waxSuggestions.partialRange": "Deckt einen Teil der Schätzspanne ab",
+    "waxSuggestions.rangeMidpoint": "Mitte der Schätzspanne",
+    "waxSuggestions.airComparison": "Luft-basierter Vergleichswert",
     "waxSuggestions.recommendationInfo": "Informationen zur Empfehlung",
     "waxSuggestions.adjustConditions": "Bedingungen anpassen",
     "waxSuggestions.applyConditions": "Wachsvorschläge aktualisieren",
@@ -651,6 +891,13 @@ export const translations = {
     "waxSuggestions.conditionContext": "Bedingungen",
     "waxSuggestions.noMatchingWax":
       "Kein ausgewähltes {kind} in deiner Wachsbibliothek deckt {temperature} °C ab.",
+    "waxSuggestions.noMatchingWaxRange":
+      "Kein ausgewähltes {kind} in deiner Wachsbibliothek passt zur Schätzspanne von {min} bis {max} °C.",
+    "waxSuggestions.noMatchingTitle": "Passendes Wachs fehlt noch",
+    "waxSuggestions.noMatchingHint":
+      "Ergänze die Wachse, die du besitzt oder verwendest. Prüfe alternativ, ob Ort und Bedingungen korrekt eingestellt sind.",
+    "waxSuggestions.openWaxLibrary": "Meine Wachse auswählen",
+    "waxSuggestions.reviewConditions": "Bedingungen erneut prüfen",
     "waxSuggestions.bestMatch": "Passend",
     "waxSuggestions.nearestRange": "Nächster Bereich",
     "waxSuggestions.searchingTrails": "Suche Loipen bei {location}...",
@@ -812,10 +1059,43 @@ export const translations = {
   en: {
     "binding.title": "Binding setting",
     "app.name": "SkiBase",
+    "share.title": "Shared skis",
+    "share.shareSki": "Share ski",
+    "share.sharedBadge": "Shared",
+    "share.outgoingBadge": "Shared by me",
+    "share.intro": "Recipients need a SkiBase account and must verify their email to accept.",
+    "share.email": "Email address",
+    "share.add": "Add",
+    "share.remove": "Remove",
+    "share.permissions": "Permission",
+    "share.view": "View",
+    "share.edit": "Edit",
+    "share.editHint": "Editing includes the ski, its wax history and shared logbook entries, but not deleting the ski.",
+    "share.includeLogbook": "Share associated logbook entries",
+    "share.send": "Send invitations",
+    "share.skiUnavailable": "This ski cannot be shared.",
+    "share.invalidEmail": "Enter a valid email address that has not already been added.",
+    "share.addRecipient": "Add at least one email address.",
+    "share.syncRequired": "Please sign in and enable ski synchronization.",
+    "share.logSyncRequired": "Please also enable logbook synchronization.",
+    "share.incoming": "Shared with me",
+    "share.outgoing": "Shared by me",
+    "share.none": "No entries.",
+    "share.pending": "Invitation pending",
+    "share.accepted": "Accepted",
+    "share.accept": "Accept",
+    "share.decline": "Decline",
+    "share.open": "Open ski",
+    "share.markUsedHint": "Please update a shared ski's wax status separately.",
+    "share.logbookIncluded": "Includes logbook",
+    "share.enterCode": "Enter the six-digit code sent to your email.",
+    "share.verify": "Confirm",
+    "share.invitation": "Ski invitation",
 
     "common.back": "Back",
     "common.cancel": "Cancel",
     "common.close": "Close",
+    "common.delete": "Delete",
     "common.done": "Done",
     "common.unknown": "Unknown",
 
@@ -826,7 +1106,7 @@ export const translations = {
     "nav.overview": "Ski Overview",
     "nav.logbook": "Logbook",
     "nav.waxStatus": "Wax Status",
-    "nav.waxSuggestions": "Wax",
+    "nav.waxSuggestions": "Wax Suggestions",
     "nav.settings": "Settings",
 
     "menu.title": "Menu",
@@ -834,6 +1114,32 @@ export const translations = {
     "menu.generalSettings": "General settings",
 
     "waxLibrary.header": "Wax Library",
+    "waxLibrary.pageTitle": "SkiBase - Wax Library",
+    "waxLibrary.infoButton": "Wax library information",
+    "waxLibrary.infoTitle": "Which waxes do you own?",
+    "waxLibrary.infoDescription":
+      "Select only the waxes you actually use. Wax suggestions will then exclusively consider your selection.",
+    "waxLibrary.infoTip":
+      "Tip: Open a series and select individual waxes. Use \"Select all\" to add an entire series. Your selection is saved automatically.",
+    "waxLibrary.searchPlaceholder": "Search wax or brand",
+    "waxLibrary.filterCategoryLabel": "Filter by wax type",
+    "waxLibrary.filterBrandLabel": "Filter by brand",
+    "waxLibrary.filterSeriesLabel": "Filter by wax series",
+    "waxLibrary.filterAll": "All",
+    "waxLibrary.glideWax": "Glide wax",
+    "waxLibrary.gripWax": "Grip wax",
+    "waxLibrary.allSeries": "All series",
+    "waxLibrary.selectedCount": "{selected} of {total} waxes selected",
+    "waxLibrary.selectAll": "Select all",
+    "waxLibrary.deselectAll": "Deselect all",
+    "waxLibrary.seriesSelectedCount": "{selected} of {total} selected",
+    "waxLibrary.selectSeries": "Select series",
+    "waxLibrary.deselectSeries": "Deselect series",
+    "waxLibrary.selectSeriesShort": "Select all",
+    "waxLibrary.deselectSeriesShort": "Deselect",
+    "waxLibrary.empty": "No waxes found.",
+    "waxLibrary.save": "Save",
+    "waxLibrary.reset": "Clear selection",
 
     "skiConfiguration.title": "Grinds & Structures",
     "skiConfiguration.description":
@@ -843,16 +1149,19 @@ export const translations = {
       "For new and existing skis. The optional temperature range improves wax recommendations.",
     "skiConfiguration.minTemperature": "Min. °C",
     "skiConfiguration.maxTemperature": "Max. °C",
-    "skiConfiguration.temperatureRangeLabel": "Temperature range (°C, optional)",
+    "skiConfiguration.temperatureRangeLabel":
+      "Temperature range (°C, optional)",
     "skiConfiguration.firstTemperature": "First temperature in °C",
     "skiConfiguration.secondTemperature": "Second temperature in °C",
     "skiConfiguration.rangeTo": "to",
+    "skiConfiguration.temperatureRangePreview": "Range",
     "skiConfiguration.temperatureRangeHint":
-      "Enter both values; the order does not matter.",
+      "Select the range with the sliders; the order does not matter.",
     "skiConfiguration.temperatureRange": "{min} to {max} °C",
     "skiConfiguration.temperatureRangeError":
       "Enter both valid temperatures or leave both fields blank.",
     "skiConfiguration.handStructures": "Custom hand structures",
+    "skiConfiguration.structures": "Custom structures",
     "skiConfiguration.handStructuresHint": "For wax entries",
     "skiConfiguration.grindPlaceholder": "e.g. V3 / Fine",
     "skiConfiguration.handStructurePlaceholder":
@@ -903,10 +1212,61 @@ export const translations = {
     "profile.saved": "Profile details saved.",
     "profile.saveError": "The profile details could not be saved.",
     "profile.subscription": "Subscription",
-    "profile.subscriptionStatus": "Coming soon",
-    "profile.subscriptionHint":
-      "Manage your plan and payment details here in the future.",
-    "profile.subscriptionSoon": "Subscriptions will be enabled later",
+    "profile.subscriptionStatus": "Free",
+    "profile.subscriptionHint": "Your current plan and included limits.",
+    "profile.subscriptionSoon": "Pro subscription coming soon",
+    "profile.planTrial": "14-day free trial",
+    "profile.planTrialHint": "{days} days remaining with trial limits.",
+    "profile.planFree": "SkiBase Free",
+    "profile.planFreeHint":
+      "You can continue using and editing all existing data.",
+    "profile.planPro": "SkiBase Pro",
+    "profile.planProHint": "All features and no usage limits.",
+    "profile.planLimitedUsage":
+      "Up to 3 skis · 3 log entries per day · 3 wax entries per day · 1 wax recommendation",
+    "profile.planProUsage":
+      "Unlimited skis, log and wax entries, plus complete wax recommendations.",
+    "profile.chooseFree": "Continue with Free",
+    "profile.chooseFreeConfirm":
+      "End the trial now and use SkiBase Free? You can still use your existing data.",
+    "profile.planFreeSelected": "SkiBase Free is now active.",
+    "profile.giftCodeLabel": "Redeem Pro code",
+    "profile.giftCodePlaceholder": "SKB-XXXX-XXXX-XXXX",
+    "profile.redeemGiftCode": "Redeem",
+    "profile.giftCodeRequired": "Please enter a Pro code.",
+    "profile.giftCodeSuccess":
+      "The Pro code was redeemed. SkiBase Pro is permanently active.",
+    "profile.subscribeMonthly": "Pro monthly",
+    "profile.subscribeYearly": "Pro yearly",
+    "profile.priceMonth": "{price} / month",
+    "profile.priceYear": "{price} / year",
+    "profile.billingNote":
+      "Secure payment via Stripe. The subscription renews automatically and can be cancelled at any time.",
+    "profile.manageBilling": "Manage or cancel subscription",
+    "profile.billingRenews": "Renews on {date}.",
+    "profile.billingEnds": "Ends on {date}.",
+    "profile.billingPastDue":
+      "The last payment failed. Please update your payment method under “Manage subscription”.",
+    "profile.billingSuccess": "Thank you! SkiBase Pro is now active.",
+    "profile.billingPending":
+      "Payment received. Pro will be activated shortly – please reload the page in a moment.",
+    "profile.billingCancelled": "The checkout was cancelled.",
+    "profile.billingError": "The payment could not be started.",
+    "subscription.limitSki": "Your plan allows up to {limit} skis.",
+    "subscription.limitLog":
+      "Your daily limit of {limit} log entries has been reached.",
+    "subscription.limitWax":
+      "Your daily limit of {limit} wax entries has been reached.",
+    "subscription.limitHint":
+      "Existing entries can still be edited. Pro removes these limits.",
+    "subscription.limitEyebrow": "SkiBase",
+    "subscription.limitTitleSki": "Your ski collection is full",
+    "subscription.limitTitleLog": "You’ve reached your logbook limit",
+    "subscription.openProfile": "Open subscription settings?",
+    "subscription.blocked": "Adding is blocked.",
+    "subscription.openProfileLink": "View subscription",
+    "subscription.suggestionLimited":
+      "Free and Trial show only the best wax recommendation. Pro adds alternatives and a detailed selection.",
     "profile.accountActions": "Account actions",
     "profile.accountActionsHint":
       "Sign out securely or permanently change your account.",
@@ -925,10 +1285,34 @@ export const translations = {
     "about.title": "About & Legal",
     "about.developers": "Developers",
     "about.privacy": "Privacy Policy",
-    "about.privacyPlaceholder": "The privacy policy will be added here later.",
+    "about.privacyText": `
+      <p>Last updated: December 14, 2026</p>
+      <h3>1. Controller</h3>
+      <p>The operator of the SkiBase instance you use is responsible for processing personal data. For the supplied project version, these are the developers Julius Frohs and Lorenz Bader. If you operate your own instance, you are responsible for its technical data processing.</p>
+      <h3>2. Data stored locally in your browser</h3>
+      <p>Ski and logbook data is generally processed in your browser's local storage. This may include ski models, serial numbers, athlete names, waxing records, training data, locations, conditions, ratings, and custom settings. When you are signed in, ski and logbook data is synchronized with your account by default and stored on the encrypted server. You can turn synchronization off in settings at any time; this deletes the related server data while local data on your devices remains intact.</p>
+      <p>SkiBase also stores your language, appearance, layout, colors, owned waxes, and ski configuration locally. The data remains until you delete it through the app, browser cache, or the browser's site-data settings.</p>
+      <h3>3. Optional user account</h3>
+      <p>If you create an account or sign in, your email address, first name, last name, and any profile picture are stored. Passwords are stored only as salted hashes. For passkey sign-in, the required public authentication data is stored; for Google sign-in, the relevant provider identifier is stored.</p>
+      <p>For the 14-day trial and selected plan, SkiBase stores the plan, trial start date, and Free selection with the account. Without an account, only the local trial start date is stored in the browser. For a Pro subscription, SkiBase also stores the Stripe customer and subscription IDs, subscription status, billing interval, and period end. Payments are processed by Stripe; SkiBase does not receive payment data such as card numbers.</p>
+      <p>When you redeem a Pro gift code, SkiBase stores the redemption time and an internal identifier for the used code with the account. The entered plain-text code is not stored.</p>
+      <p>SkiBase uses necessary session cookies for sign-in. Sessions normally last eight hours and up to 30 days when “stay signed in” is selected. OAuth state cookies protect Google sign-in and remain for no more than ten minutes. If you enable email two-factor authentication, SkiBase sends a one-time code to your account email address when you sign in. The configured SMTP email provider processes the address and time of the code request; the code expires after five minutes. Account data can be changed and the account can be deleted in the profile.</p>
+      <h3>4. Technical data and security</h3>
+      <p>When the application is accessed, the server processes technically required connection data, in particular IP address, time, requested page or API path, and HTTP method. This data is used for secure operation, troubleshooting, and protection against abusive sign-in attempts. Account data and session hashes are stored in an encrypted server file.</p>
+      <h3>5. Location, weather, and external services</h3>
+      <p>Location permission is requested only for the current position on the “Wax Suggestions” page. Without permission, you can search for a location manually. Coordinates or search terms are sent to Open-Meteo and to the OpenStreetMap services Nominatim and map tiles to provide this feature. Those providers process, among other data, your IP address and technical connection data.</p>
+      <p>Fonts are loaded from Google Fonts. When a page is opened, Google may receive technical data such as your IP address. If you choose Google sign-in, SkiBase exchanges only the data required for that sign-in with the selected provider. The providers' privacy policies also apply. When you subscribe to or manage Pro, you are redirected to Stripe, which processes payment and contact data as an independent payment provider.</p>
+      <h3>6. Legal basis</h3>
+      <p>Processing is carried out to provide the application and requested functions (Art. 6(1)(b) GDPR), on the basis of legitimate interests in secure and stable operation (Art. 6(1)(f) GDPR), or on the basis of your consent, for example for location access and external sign-in providers (Art. 6(1)(a) GDPR).</p>
+      <h3>7. Storage and deletion</h3>
+      <p>Local browser data remains on your device until you remove it. Account data is retained until the account is deleted; expired sessions are removed when checked. Technical logs are retained only as long as required for operational security and troubleshooting. Statutory retention obligations remain unaffected.</p>
+      <h3>8. Your rights and contact</h3>
+      <p>Subject to applicable law, you have rights to access, rectification, erasure, restriction of processing, data portability, and objection. You may withdraw consent with effect for the future. Contact the operator of the SkiBase instance you use to exercise these rights. You may also complain to a competent data protection authority.</p>
+      <p>SkiBase does not use analytics or advertising cookies. This privacy policy will be updated when functions or data processing change.</p>
+    `,
     "about.acknowledgements": "Acknowledgements",
-    "about.acknowledgementsPlaceholder":
-      "The acknowledgements will be added here later.",
+    "about.acknowledgementsText":
+      "Thank you to all who support us athletes and have made the development of SkiBase possible.",
 
     "settings.title": "Settings",
     "settings.general": "General",
@@ -936,6 +1320,34 @@ export const translations = {
     "settings.languageDescription": "Choose the app language.",
     "settings.german": "German",
     "settings.english": "English",
+    "settings.security": "Security",
+    "settings.emailTwoFactor": "Email two-factor authentication",
+    "settings.emailTwoFactorHint":
+      "A one-time code will be sent to your account email address at each sign-in.",
+    "settings.emailTwoFactorActive": "Email-code sign-in is enabled.",
+    "settings.emailTwoFactorInactive": "Email-code sign-in is disabled.",
+    "settings.emailTwoFactorUnavailable":
+      "Email delivery is not configured on this server.",
+    "settings.enableEmailTwoFactor": "Enable email codes",
+    "settings.disableEmailTwoFactor": "Disable email codes",
+    "settings.signIn": "Sign in",
+    "settings.signInForSecurity": "Sign in to change security settings.",
+    "settings.emailCodeSent": "A confirmation code was sent to your account email address.",
+    "settings.enterEmailCode": "Enter email code",
+    "settings.verifyEmailCode": "Verify code",
+    "settings.resendEmailCode": "Resend code",
+    "settings.securityError": "Could not load the security setting.",
+    "settings.confirmPassword": "Confirm this change with your current password.",
+    "settings.passwordRequired": "Please enter your current password.",
+    "settings.syncTitle": "Synchronization",
+    "settings.syncHint": "Choose which data is automatically synchronized with your account and other devices.",
+    "settings.syncSkis": "Skis and waxing data",
+    "settings.syncLogbook": "Logbook data",
+    "settings.signInForSync": "Sign in to set up synchronization.",
+    "settings.syncActive": "The selected data is synchronized automatically.",
+    "settings.syncInactive": "Synchronization is off. Your data stays on this device.",
+    "settings.syncSaving": "Saving synchronization settings...",
+    "settings.syncError": "Synchronization could not be completed.",
 
     "guiSettings.title": "Appearance",
     "guiSettings.appearance": "Appearance",
@@ -948,6 +1360,9 @@ export const translations = {
     "guiSettings.layoutMode": "View",
     "guiSettings.layoutDescription":
       "Choose between the mobile and wide desktop layout.",
+    "guiSettings.layoutAuto": "Automatic",
+    "guiSettings.layoutAutoDescription":
+      "Automatic adapts the view to the device. Use the switch to choose manually.",
     "guiSettings.mobile": "Mobile",
     "guiSettings.desktop": "Desktop",
     "guiSettings.layoutSaveError": "The layout could not be saved.",
@@ -956,11 +1371,51 @@ export const translations = {
     "overview.title": "Ski Overview",
     "overview.addSkiTitle": "Add new ski",
     "overview.menuTitle": "Menu",
+    "overview.infoTitle": "About the ski overview",
+    "overview.infoHeading": "All your skis at a glance",
+    "overview.infoText":
+      "This is where you see all your skis. Tap a ski to open its details, wax history and settings. Use “+” to add a new ski.",
+    "overview.infoTip":
+      "Tip: Use the three-dot menu to filter skis or switch to edit mode. The search helps you find skis by brand or model.",
+    "logbook.infoTitle": "About the logbook",
+    "logbook.infoHeading": "What goes into the logbook?",
+    "logbook.infoText":
+      "After each session, record which ski and wax you used in which conditions. Use “+” to create a new entry; tap an entry to see its details.",
+    "logbook.infoTip":
+      "Tip: Use the three-dot menu to filter entries by ski, snow, location or temperature and to export your logbook as CSV or JSON.",
     "overview.edit": "Edit",
+    "overview.resetOrder": "Reset order",
     "overview.filter": "Filter",
     "overview.searchPlaceholder": "Search skis...",
+    "search.didYouMean": "Did you mean…?",
+    "search.categorySki": "Ski",
+    "search.categoryBrand": "Brand",
+    "search.categoryModel": "Model",
+    "search.categoryGrind": "Grind",
+    "search.categoryWax": "Wax",
+    "search.categoryAthlete": "Athlete",
+    "search.categoryCategory": "Category",
+    "search.categoryLocation": "Location",
+    "search.categorySnow": "Snow",
+    "search.categoryConditions": "Conditions",
+    "search.categorySession": "Session",
+    "search.categoryTag": "Tag",
     "overview.emptyTitle": "No skis added yet",
     "overview.addFirstSki": "Add First Ski",
+    "overview.welcomeTitle": "Welcome to SkiBase",
+    "overview.welcomeHint":
+      "Manage your skis, record sessions, and get suitable wax suggestions.",
+    "overview.setupStepSkiTitle": "Add a ski",
+    "overview.setupStepSkiHint":
+      "Start with brand, category, and model. If unsure about the grind, choose “UN1 (Universal)”.",
+    "overview.setupStepWaxTitle": "Select your waxes",
+    "overview.setupStepWaxHint":
+      "Mark the products you own or use in the wax library.",
+    "overview.setupStepUseTitle": "Get ready for ski day",
+    "overview.setupStepUseHint":
+      "Get wax suggestions, update the wax status, and record the session in your logbook.",
+    "overview.localDataHint":
+      "You can start without an account. Your ski and usage data is stored locally in this browser.",
     "overview.noResults": "No matching skis found.",
     "overview.menuAndSettings": "Menu & Settings",
 
@@ -1180,6 +1635,12 @@ export const translations = {
     "logbook.timeDisplay": "Time",
     "logbook.location": "Location / trail",
     "logbook.locationPlaceholder": "e.g. Oberhof",
+    "logbook.locationShowSuggestions": "Show saved and recently found places",
+    "logbook.locationNoSaved": "No saved places. Type a location to search.",
+    "logbook.locationSearching": "Searching for places...",
+    "logbook.locationNoSuggestions": "No matching places found.",
+    "logbook.locationSimilarSuggestions": "Did you mean:",
+    "logbook.locationSearchError": "Places could not be searched.",
     "logbook.ski": "Select ski",
     "logbook.glideWax": "Glide wax",
     "logbook.glideWaxPlaceholder": "Wax name or catalog option",
@@ -1201,6 +1662,14 @@ export const translations = {
     "logbook.trackConditionPlaceholder": "Select track condition...",
     "logbook.snowTemp": "Snow temp. °C",
     "logbook.airTemp": "Air temp. °C",
+    "logbook.weatherLoading": "Loading weather data...",
+    "logbook.weatherLoaded":
+      "No snow temperature range available: weather data or modelled snow cover is missing. The suggested value is only a rough air-temperature estimate.",
+    "logbook.weatherLoadedModel": "Weather data loaded. Adjust estimates as needed.",
+    "logbook.snowTemperatureEstimate":
+      "Estimated snow temperature: {min} to {max} °C. If the field is empty, the midpoint is suggested; only the field value is saved. This is not a measurement or statistically validated interval; meltwater is not modelled.",
+    "logbook.weatherLocationNotFound": "Location could not be found.",
+    "logbook.weatherUnavailable": "Weather data is unavailable for this location or time.",
     "logbook.conditionNote": "Weather / conditions",
     "logbook.conditionAdditionsLabel": "Additional condition notes (optional)",
     "logbook.conditionAdditionsDisplay": "Additional condition notes",
@@ -1224,10 +1693,18 @@ export const translations = {
     "logbook.markUsed": "Set ski wax status to “Used”",
     "logbook.save": "Save",
     "logbook.saveNext": "Save & test another ski",
+    "logbook.precipGroupIntensity": "Precipitation intensity",
+    "logbook.precipGroupSpecial": "Special forms",
     "logbook.snowGroupNewPowder": "Fresh & Powder",
     "logbook.snowGroupFineGranular": "Fine & Granular",
+    "logbook.snowGroupTransformedGranular": "Transformed & granular",
     "logbook.snowGroupOldHardIcy": "Old, Crust & Icy",
+    "logbook.snowGroupHardIcy": "Hard & icy",
     "logbook.snowGroupWetRotten": "Variable, Wet & Slush",
+    "logbook.snowGroupSpecialMixed": "Special & variable",
+    "logbook.trackGroupQuality": "Overall quality",
+    "logbook.trackGroupSurface": "Firmness & structure",
+    "logbook.trackGroupImpaired": "Impaired / dirty",
     "logbook.snowNew": "Fresh snow",
     "logbook.snowPolar": "Polar / cold snow",
     "logbook.snowPowder": "Cold powder",
@@ -1310,7 +1787,7 @@ export const translations = {
     "waxSuggestions.useCoordinates": "Use coordinates",
     "waxSuggestions.mapAttribution": "Map data © OpenStreetMap contributors.",
     "waxSuggestions.mapPrivacy":
-      "Place search uses OpenStreetMap. Coordinates are sent to Open-Meteo only for the weather request.",
+      "The last selected location is saved on this device. Place search uses Open-Meteo; map points are named with OpenStreetMap. Coordinates are sent to Open-Meteo for weather.",
     "waxSuggestions.locationIdle": "No location selected yet.",
     "waxSuggestions.nearbyTrails": "Nearby trails",
     "waxSuggestions.noTrailsYet": "Select a location to search for trails.",
@@ -1335,7 +1812,16 @@ export const translations = {
     "waxSuggestions.recommendationEmpty":
       "Enter a temperature and conditions, then show matching waxes.",
     "waxSuggestions.recommendationHelp":
-      "Suggestions use temperature, weather trends, and the conditions at your location. The latest weather days contribute 25% to the estimate.",
+      "Suggestions use temperature, weather history, and local conditions. Estimated snow temperature is not a measurement.",
+    "waxSuggestions.snowEstimateRange":
+      "Estimated snow temperature: {min} to {max} °C. A rough guide for sun and shade based on 48 hours of weather, not a measurement or statistically validated interval. Meltwater is not modelled; measure before waxing if possible.",
+    "waxSuggestions.weatherEstimateFallback":
+      "Insufficient weather history or no modelled snow cover for a snow temperature range. This suggestion uses a rough air-temperature estimate; measure snow temperature if possible.",
+    "waxSuggestions.manualAirFallback":
+      "Rough estimate based on manually entered air temperature; snow temperature was not measured.",
+    "waxSuggestions.partialRange": "Covers part of the estimated range",
+    "waxSuggestions.rangeMidpoint": "Estimated range midpoint",
+    "waxSuggestions.airComparison": "Air-based comparison",
     "waxSuggestions.recommendationInfo": "Information about the recommendation",
     "waxSuggestions.adjustConditions": "Adjust conditions",
     "waxSuggestions.applyConditions": "Update wax suggestions",
@@ -1420,6 +1906,13 @@ export const translations = {
     "waxSuggestions.conditionContext": "Conditions",
     "waxSuggestions.noMatchingWax":
       "No selected {kind} in your wax library covers {temperature} °C.",
+    "waxSuggestions.noMatchingWaxRange":
+      "No selected {kind} in your wax library matches the estimated range of {min} to {max} °C.",
+    "waxSuggestions.noMatchingTitle": "A matching wax is still missing",
+    "waxSuggestions.noMatchingHint":
+      "Add the waxes you own or use. Alternatively, check whether the location and conditions are correct.",
+    "waxSuggestions.openWaxLibrary": "Select my waxes",
+    "waxSuggestions.reviewConditions": "Review conditions",
     "waxSuggestions.bestMatch": "Best match",
     "waxSuggestions.nearestRange": "Nearest range",
     "waxSuggestions.searchingTrails": "Searching for trails near {location}...",

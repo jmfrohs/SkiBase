@@ -28,7 +28,9 @@ SOFTWARE.
 <head>
   <meta charset="utf-8" />
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     name="viewport" />
   <title data-i18n="logbook.detailPageTitle">SkiBase</title>
 
@@ -77,7 +79,7 @@ SOFTWARE.
   </style>
 </head>
 
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+<body data-modal-skeleton class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
   <div id="app-container"
     class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
     <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">

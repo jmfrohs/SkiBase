@@ -50,6 +50,7 @@ function parseSkiColor(rawColor) {
  * @param {(ski: object) => void} onSelect
  * @param {{
  *   isEditMode?: boolean,
+ *   sharedByMe?: boolean,
  *   index?: number,
  *   total?: number,
  *   onMoveUp?: () => void,
@@ -62,6 +63,7 @@ export function createSkiCard(ski, onSelect, options = {}) {
     isEditMode = false,
     index = 0,
     total = 1,
+    sharedByMe = false,
     onMoveUp,
     onMoveDown,
   } = options;
@@ -74,7 +76,7 @@ export function createSkiCard(ski, onSelect, options = {}) {
 
   article.className = parsedColor
     ? `ski-card ski-card--colored border rounded-[22px] px-4 py-3.5 transition-all duration-300 ${interactionClasses}`
-    : `ski-card bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 shadow-lg transition-all duration-300 ${interactionClasses} hover:border-subtle/80 hover:shadow-primary/5`;
+    : `ski-card bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 transition-all duration-300 ${interactionClasses} hover:border-subtle/80`;
 
   if (parsedColor) {
     article.style.setProperty('--ski-rgb', parsedColor.rgb);
@@ -164,6 +166,8 @@ export function createSkiCard(ski, onSelect, options = {}) {
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeBadgeClass}">
             ${escapeHtml(typeLabel)}
           </span>
+          ${ski.sharedInfo ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t('share.sharedBadge'))}</span>` : ''}
+          ${sharedByMe ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t('share.outgoingBadge'))}</span>` : ''}
         </div>
 
         <p class="text-[14px] sm:text-[15px] font-semibold text-off-white/80 leading-snug truncate">

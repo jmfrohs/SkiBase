@@ -27,6 +27,8 @@ SOFTWARE.
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
     <meta
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
       name="viewport"
@@ -48,25 +50,35 @@ SOFTWARE.
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/login.css" />
     <script src="js/theme.js"></script>
   </head>
-  <body class="min-h-screen bg-zinc-950 text-off-white font-sans antialiased">
+  <body
+    id="loginPage"
+    class="min-h-screen bg-zinc-950 text-off-white font-sans antialiased"
+  >
     <div
+      id="loginShell"
       class="min-h-screen w-full max-w-[430px] mx-auto bg-deep-charcoal flex flex-col shadow-2xl md:my-5 md:min-h-[calc(100vh-2.5rem)] md:rounded-[55px] md:border-[8px] md:border-zinc-800 overflow-hidden"
     >
       <main
+        id="loginMain"
         class="flex-1 px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-8 flex flex-col"
       >
-        <header class="text-center">
+        <header id="loginBrand" class="text-center">
           <img
             src="assets/logo.jpg"
             alt="SkiBase"
             class="mx-auto h-24 w-24 rounded-[28px] object-cover border border-white/10 shadow-2xl shadow-primary/10"
           />
+          <h1 class="login-desktop-intro">Willkommen bei SkiBase</h1>
+          <p class="login-desktop-intro">
+            Deine Ski, Trainings und Wachsdaten – übersichtlich an einem Ort.
+          </p>
           <p
             class="mt-4 text-xs font-semibold uppercase tracking-[0.22em] text-light-blue-info"
           >
-            SkiBase · Version 0.1.0
+            Version 1.0.1
           </p>
           <p class="mt-1 text-xs text-off-white/40">
             Entwickelt von jmfrohs &amp; lBader44
@@ -75,6 +87,7 @@ SOFTWARE.
 
         <section class="mt-8">
           <div
+            id="authModeTabs"
             class="grid grid-cols-2 rounded-2xl bg-card-dark-secondary p-1 border border-subtle"
           >
             <button
@@ -96,7 +109,7 @@ SOFTWARE.
           </div>
 
           <form id="authForm" class="mt-6 space-y-4" novalidate>
-            <div class="space-y-2">
+            <div id="emailField" class="space-y-2">
               <label for="email" class="block text-sm font-semibold"
                 >E-Mail</label
               >
@@ -113,7 +126,7 @@ SOFTWARE.
               />
             </div>
 
-            <div class="space-y-2">
+            <div id="passwordField" class="space-y-2">
               <label for="password" class="block text-sm font-semibold"
                 >Passwort</label
               >
@@ -145,6 +158,7 @@ SOFTWARE.
             </div>
 
             <label
+              id="rememberField"
               class="flex items-center justify-between gap-4 rounded-2xl bg-card-dark border border-subtle px-4 py-3"
             >
               <span>
@@ -189,6 +203,48 @@ SOFTWARE.
               />
             </label>
 
+            <div id="emailCodeFields" class="hidden space-y-3">
+              <p class="text-sm text-off-white/70">
+                Wir haben einen Anmeldecode an
+                <span
+                  id="emailCodeAddress"
+                  class="font-semibold text-off-white"
+                ></span>
+                gesendet.
+              </p>
+              <label for="emailCode" class="block text-sm font-semibold">
+                E-Mail-Code
+              </label>
+              <input
+                id="emailCode"
+                name="emailCode"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                required
+                placeholder="6-stelliger Code"
+                class="w-full rounded-2xl bg-card-dark border border-subtle px-4 py-3.5 text-center text-xl tracking-wider text-off-white placeholder:text-off-white/25 focus:border-primary focus:ring-primary"
+              />
+              <div class="flex items-center justify-between text-xs">
+                <button
+                  id="resendEmailCode"
+                  type="button"
+                  class="text-light-blue-info underline"
+                >
+                  Code erneut senden
+                </button>
+                <button
+                  id="cancelEmailCode"
+                  type="button"
+                  class="text-off-white/55 underline"
+                >
+                  Zurück
+                </button>
+              </div>
+            </div>
+
             <button
               id="submitButton"
               type="submit"
@@ -214,13 +270,13 @@ SOFTWARE.
           </button>
         </section>
 
-        <div class="my-7 flex items-center gap-3">
+        <div id="socialLoginDivider" class="my-7 flex items-center gap-3">
           <span class="h-px flex-1 bg-subtle"></span>
           <span class="text-xs text-off-white/35">oder weiter mit</span>
           <span class="h-px flex-1 bg-subtle"></span>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div id="socialLoginOptions" class="grid gap-3">
           <a
             id="googleLogin"
             href="/api/auth/google"
@@ -246,28 +302,20 @@ SOFTWARE.
             </svg>
             Google
           </a>
-          <a
-            id="appleLogin"
-            href="/api/auth/apple"
-            class="flex items-center justify-center gap-2 rounded-2xl bg-black px-4 py-3 text-sm font-semibold text-white border border-white/15 hover:bg-zinc-900 transition-colors"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              class="h-5 w-5 fill-current"
-            >
-              <path
-                d="M17.05 12.54c.02-2.01 1.64-2.98 1.72-3.03a3.7 3.7 0 0 0-2.91-1.57c-1.22-.13-2.4.74-3.02.74-.63 0-1.58-.72-2.61-.7a3.84 3.84 0 0 0-3.24 1.98c-1.4 2.42-.36 5.98.98 7.94.67.95 1.44 2 2.45 1.96 1-.04 1.37-.63 2.58-.63 1.2 0 1.55.63 2.6.61 1.07-.02 1.74-.96 2.38-1.92a7.9 7.9 0 0 0 1.09-2.22 3.46 3.46 0 0 1-2.02-3.16Zm-1.97-5.91A3.5 3.5 0 0 0 15.9 4a3.6 3.6 0 0 0-2.36 1.25 3.36 3.36 0 0 0-.84 2.53 2.98 2.98 0 0 0 2.38-1.15Z"
-              />
-            </svg>
-            Apple
-          </a>
         </div>
 
         <p
           class="mt-auto pt-8 text-center text-[11px] leading-relaxed text-off-white/35"
         >
           Kontodaten werden verschlüsselt auf dem SkiBase-Server gespeichert.
+          Ski- und Trainingsdaten werden lokal in diesem Browser gespeichert und
+          nicht durch die Anmeldung synchronisiert.<br />
+          Mehr dazu in der
+          <a
+            href="about.html#privacy"
+            class="text-light-blue-info underline decoration-light-blue-info/40 underline-offset-2 hover:text-light-blue-info/80"
+            >Datenschutzerklärung</a
+          >.
         </p>
       </main>
     </div>

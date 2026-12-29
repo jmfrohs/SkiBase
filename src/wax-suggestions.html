@@ -28,6 +28,8 @@ SOFTWARE.
 <head>
   <meta charset="utf-8" />
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
   <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
   <title data-i18n="waxSuggestions.pageTitle">
     SkiBase - Wachsvorschläge
@@ -81,7 +83,7 @@ SOFTWARE.
     .recommendation-panel {
       background:
         radial-gradient(circle at 0% 0%,
-          rgba(52, 211, 153, 0.12),
+          color-mix(in srgb, var(--wax-color) 12%, transparent),
           transparent 34%),
         rgb(var(--theme-card));
     }
@@ -102,11 +104,12 @@ SOFTWARE.
 
     .wax-featured-card {
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid color-mix(in srgb, var(--wax-color) 42%, transparent);
       border-radius: 1.75rem;
       background: linear-gradient(145deg,
-          rgba(52, 211, 153, 0.08),
-          rgba(255, 255, 255, 0.025) 58%);
+          color-mix(in srgb, var(--wax-color) 18%, #1a2026),
+          color-mix(in srgb, var(--wax-color) 6%, #18181b) 58%,
+          #18181b);
       padding: 1rem;
       box-shadow:
         0 14px 30px rgba(0, 0, 0, 0.2),
@@ -116,8 +119,19 @@ SOFTWARE.
     .wax-featured-card--nearest {
       border-color: rgba(252, 211, 77, 0.28);
       background: linear-gradient(145deg,
-          rgba(252, 211, 77, 0.07),
-          rgba(255, 255, 255, 0.025) 58%);
+          rgba(252, 211, 77, 0.05),
+          transparent 58%),
+        linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 18%, #1a2026),
+          color-mix(in srgb, var(--wax-color) 6%, #18181b) 58%,
+          #18181b);
+    }
+
+    .wax-alternative-card {
+      border-color: color-mix(in srgb, var(--wax-color) 28%, transparent);
+      background: linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 12%, #1a2026),
+          color-mix(in srgb, var(--wax-color) 4%, #18181b));
     }
 
     .wax-canister::before {
@@ -188,7 +202,7 @@ SOFTWARE.
       gap: 1rem;
     }
 
-    @media (max-width: 340px) {
+    @media (max-width: 400px) {
       .wax-featured-content {
         flex-direction: column;
         align-items: stretch;
@@ -206,6 +220,12 @@ SOFTWARE.
 
       .wax-featured-copy .flex {
         justify-content: center;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .wax-input-grid {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -335,12 +355,78 @@ SOFTWARE.
       border-radius: 999px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
+
+    html[data-theme="light"] #locationMap {
+      background: #e2e8f0;
+    }
+
+    html[data-theme="light"] .wax-featured-card {
+      background: linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 14%, #ffffff),
+          color-mix(in srgb, var(--wax-color) 5%, #f8fafc) 58%,
+          #f8fafc);
+      box-shadow:
+        0 12px 26px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    html[data-theme="light"] .wax-featured-card--nearest {
+      border-color: rgba(180, 83, 9, 0.35);
+      background: linear-gradient(145deg,
+          rgba(245, 158, 11, 0.08),
+          transparent 58%),
+        linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 14%, #ffffff),
+          color-mix(in srgb, var(--wax-color) 5%, #f8fafc) 58%,
+          #f8fafc);
+    }
+
+    html[data-theme="light"] .wax-alternative-card {
+      border-color: color-mix(in srgb, var(--wax-color) 35%, rgba(15, 23, 42, 0.12));
+      background: linear-gradient(145deg,
+          color-mix(in srgb, var(--wax-color) 11%, #ffffff),
+          color-mix(in srgb, var(--wax-color) 4%, #f8fafc));
+    }
+
+    html[data-theme="light"] .temperature-panel {
+      border-color: rgba(15, 23, 42, 0.1);
+      background: linear-gradient(145deg,
+          rgba(255, 255, 255, 0.85),
+          rgba(241, 245, 249, 0.9));
+      box-shadow:
+        0 10px 22px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    html[data-theme="light"] .temperature-axis {
+      color: rgba(15, 23, 42, 0.55);
+    }
+
+    html[data-theme="light"] .temperature-current {
+      background: rgba(15, 23, 42, 0.85);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+    }
+
+    html[data-theme="light"] .temperature-current-label {
+      border-color: rgba(15, 23, 42, 0.18);
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    html[data-theme="light"] .wax-range-track {
+      border-color: rgba(15, 23, 42, 0.1);
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    html[data-theme="light"] .wax-range-bar {
+      border-color: rgba(15, 23, 42, 0.18);
+    }
   </style>
 </head>
 
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+<body data-modal-skeleton class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
   <div id="app-container"
-    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
     <div class="relative flex flex-col flex-1 min-h-0">
       <header class="px-6 pt-2 pb-4 shrink-0">
         <div class="flex items-end justify-between gap-4">
@@ -348,9 +434,8 @@ SOFTWARE.
             <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="waxSuggestions.title">
               Wachsvorschläge
             </h1>
-            <p class="text-sm text-light-blue-info font-medium" data-i18n="app.name">
-              SkiBase
-            </p>
+            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span
+                data-subscription-label></span></p>
           </div>
           <div class="relative flex shrink-0 items-center gap-2">
             <button id="toggleDetailsBtn" type="button" aria-controls="recommendationConditionsModal"
@@ -361,7 +446,7 @@ SOFTWARE.
               <span class="material-symbols-outlined text-[23px]">tune</span>
             </button>
             <button id="locationMenuBtn" type="button" aria-controls="locationPanel" aria-expanded="false"
-              class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-emerald-400 active:scale-90 transition-all"
+              class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 active:scale-90 transition-all"
               title="Standort auswählen" data-i18n-title="waxSuggestions.locationTitle"
               data-i18n-aria-label="waxSuggestions.locationTitle">
               <span class="material-symbols-outlined text-[23px]">location_on</span>
@@ -380,15 +465,7 @@ SOFTWARE.
       </header>
 
       <main class="relative flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-        <div id="locationLoader"
-          class="location-loader absolute inset-0 z-[100] flex flex-col items-center justify-center gap-5" role="status"
-          aria-live="polite" aria-label="Wachsvorschläge laden..." data-i18n-aria-label="waxSuggestions.loading">
-          <div class="location-loader-spinner" aria-hidden="true"></div>
-          <p class="text-sm font-semibold tracking-wide text-white/75" data-i18n="waxSuggestions.loading">
-            Wachsvorschläge laden...
-          </p>
-        </div>
-        <section
+        <section id="recommendationPanel"
           class="recommendation-panel rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl shadow-black/20">
           <div id="recommendationList" class="space-y-3" aria-live="polite"></div>
         </section>
@@ -437,7 +514,7 @@ SOFTWARE.
                   <select id="skiSelect"
                     class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all"></select>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="wax-input-grid grid grid-cols-2 gap-2.5">
                   <div class="space-y-1.5">
                     <label for="entrySnowTemp"
                       class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
@@ -490,10 +567,6 @@ SOFTWARE.
               <h2 class="text-xl font-bold" data-i18n="waxSuggestions.locationTitle">
                 Standort auswählen
               </h2>
-              <p id="locationStatus" class="mt-0.5 text-xs text-light-blue-info/75" role="status" aria-live="polite"
-                data-i18n="waxSuggestions.locationIdle">
-                Noch kein Standort ausgewählt.
-              </p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <button id="closeLocationPanelBtn" type="button"
@@ -516,7 +589,17 @@ SOFTWARE.
                 Suche einen Ort, nutze deinen Standort oder tippe einen Punkt
                 auf der Karte an.
               </p>
-              <div class="grid grid-cols-2 gap-2.5">
+              <div
+                class="flex items-start gap-2 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.05] px-3 py-2.5">
+                <span class="material-symbols-outlined mt-px text-[18px] text-emerald-300" aria-hidden="true">
+                  location_on
+                </span>
+                <p id="locationStatus" class="min-w-0 text-xs font-medium leading-relaxed text-light-blue-info"
+                  role="status" aria-live="polite" data-i18n="waxSuggestions.locationIdle">
+                  Noch kein Standort ausgewählt.
+                </p>
+              </div>
+              <div class="wax-input-grid grid grid-cols-2 gap-2.5">
                 <div class="space-y-1.5">
                   <label for="weatherDate"
                     class="block text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
@@ -533,7 +616,8 @@ SOFTWARE.
                 </div>
               </div>
               <p class="text-[11px] leading-relaxed text-off-white/45" data-i18n="waxSuggestions.weatherSelectionHint">
-                Die Uhrzeit wird auf die nächste volle Stunde gerundet. Schneeart und Loipenzustand kannst du manuell ergänzen.
+                Die Uhrzeit wird auf die nächste volle Stunde gerundet. Schneeart und Loipenzustand kannst du manuell
+                ergänzen.
               </p>
               <form id="placeSearchForm" class="flex gap-2" role="search">
                 <label for="placeSearchInput" class="sr-only" data-i18n="waxSuggestions.locationPlaceholder">Ort
@@ -568,13 +652,23 @@ SOFTWARE.
                 Karte wird geladen...
               </p>
               <p class="text-[10px] leading-relaxed text-off-white/35" data-i18n="waxSuggestions.mapPrivacy">
-                Die Ortssuche nutzt OpenStreetMap. Koordinaten werden nur für
-                die Wetterabfrage an Open-Meteo gesendet.
+                Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert.
+                Die Ortssuche nutzt Open-Meteo; Kartenpunkte werden mit OpenStreetMap
+                benannt. Koordinaten werden für die Wetterabfrage an Open-Meteo gesendet.
               </p>
             </div>
           </div>
         </div>
       </section>
+
+      <div id="locationLoader"
+        class="location-loader absolute inset-0 z-[100] flex flex-col items-center justify-center gap-5" role="status"
+        aria-live="polite" aria-label="Wachsvorschläge laden..." data-i18n-aria-label="waxSuggestions.loading">
+        <div class="location-loader-spinner" aria-hidden="true"></div>
+        <p class="text-sm font-semibold tracking-wide text-white/75" data-i18n="waxSuggestions.loading">
+          Wachsvorschläge laden...
+        </p>
+      </div>
     </div>
 
     <nav
@@ -589,7 +683,7 @@ SOFTWARE.
       </a>
       <a href="wax-suggestions.html" class="flex flex-col items-center gap-1 text-primary">
         <span class="material-symbols-outlined text-[22px] fill-1">iron</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachs</span>
+        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachsvorschläge</span>
       </a>
       <a href="menu.html" class="flex flex-col items-center gap-1 text-off-white/50">
         <span class="material-symbols-outlined text-[22px]">more_horiz</span>
@@ -599,6 +693,7 @@ SOFTWARE.
   </div>
   <script src="vendor/leaflet/leaflet.js"></script>
   <script type="module" src="js/wax-suggestions.js"></script>
+  <script type="module" src="js/components/subscription-label.js"></script>
 </body>
 
 </html>

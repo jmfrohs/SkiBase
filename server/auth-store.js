@@ -25,6 +25,7 @@ SOFTWARE.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { PRO_STATUSES } = require("./billing");
 
 const DATA_DIR = process.env.AUTH_DATA_DIR
   ? path.resolve(process.env.AUTH_DATA_DIR)
@@ -90,10 +91,11 @@ function decryptStore(raw, key) {
     decipher.final(),
   ]);
   const data = JSON.parse(plaintext.toString("utf8"));
-  if (Array.isArray(data)) return { users: data, sessions: [] };
+  if (Array.isArray(data)) return { users: data, sessions: [], giftCodes: [] };
   return {
     users: Array.isArray(data.users) ? data.users : [],
     sessions: Array.isArray(data.sessions) ? data.sessions : [],
+    giftCodes: Array.isArray(data.giftCodes) ? data.giftCodes : [],
   };
 }
 
@@ -102,9 +104,10 @@ class AuthStore {
     this.key = loadEncryptionKey();
     const data = fs.existsSync(STORE_PATH)
       ? decryptStore(fs.readFileSync(STORE_PATH, "utf8"), this.key)
-      : { users: [], sessions: [] };
+      : { users: [], sessions: [], giftCodes: [] };
     this.users = data.users;
     this.sessions = data.sessions;
+    this.giftCodes = data.giftCodes;
   }
 
   persist() {
@@ -112,7 +115,14 @@ class AuthStore {
     const temporaryPath = `${STORE_PATH}.${process.pid}.tmp`;
     fs.writeFileSync(
       temporaryPath,
-      encryptStore({ users: this.users, sessions: this.sessions }, this.key),
+      encryptStore(
+        {
+          users: this.users,
+          sessions: this.sessions,
+          giftCodes: this.giftCodes,
+        },
+        this.key,
+      ),
       {
         encoding: "utf8",
         mode: 0o600,
@@ -134,6 +144,13 @@ class AuthStore {
 
   findById(id) {
     return this.users.find((user) => user.id === id);
+  }
+
+  findByStripeCustomer(customerId) {
+    if (!customerId) return undefined;
+    return this.users.find(
+      (user) => user.subscription?.billing?.customerId === customerId,
+    );
   }
 
   findByProvider(provider, subject) {
@@ -160,10 +177,130 @@ class AuthStore {
     return user;
   }
 
+  normalizeGiftCode(code) {
+    return String(code || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+  }
+
+  hashGiftCode(code) {
+    const normalized = this.normalizeGiftCode(code);
+    return normalized
+      ? crypto.createHash("sha256").update(normalized).digest("hex")
+      : "";
+  }
+
+  createGiftCode(note = "", now = Date.now()) {
+    let code = "";
+    let codeHash = "";
+    do {
+      const random = crypto.randomBytes(6).toString("hex").toUpperCase();
+      code = `SKB-${random.slice(0, 4)}-${random.slice(4, 8)}-${random.slice(8)}`;
+      codeHash = this.hashGiftCode(code);
+    } while (this.giftCodes.some((item) => item.codeHash === codeHash));
+
+    const giftCode = {
+      id: crypto.randomUUID(),
+      codeHash,
+      note: String(note || "")
+        .trim()
+        .slice(0, 120),
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
+      redeemedAt: null,
+      redeemedBy: null,
+    };
+    this.giftCodes.push(giftCode);
+    this.persist();
+    return { code, ...giftCode, codeHash: undefined };
+  }
+
+  listGiftCodes() {
+    const now = Date.now();
+    return this.giftCodes
+      .map(({ codeHash, ...giftCode }) => ({
+        ...giftCode,
+        status: giftCode.redeemedAt
+          ? "redeemed"
+          : Date.parse(giftCode.expiresAt) <= now
+            ? "expired"
+            : "active",
+      }))
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  }
+
+  removeGiftCode(id) {
+    const giftCode = this.giftCodes.find((item) => item.id === id);
+    const user = this.users.find(
+      (item) =>
+        item.subscription?.plan === "pro" &&
+        item.subscription?.source === "gift-code" &&
+        item.subscription?.giftCodeId === id,
+    );
+    if (!giftCode && !user) return false;
+
+    if (user) {
+      const { giftedAt, giftCodeId, ...subscription } = user.subscription;
+      const hasActiveBilling = PRO_STATUSES.has(subscription.billing?.status);
+      const now = new Date().toISOString();
+      user.subscription = {
+        ...subscription,
+        plan: hasActiveBilling ? "pro" : "free",
+        source: hasActiveBilling ? "stripe" : undefined,
+        ...(hasActiveBilling
+          ? {}
+          : {
+              trialStartedAt: subscription.trialStartedAt || now,
+              freeSelectedAt: subscription.freeSelectedAt || now,
+            }),
+      };
+      user.updatedAt = now;
+    }
+    this.giftCodes = this.giftCodes.filter((item) => item.id !== id);
+    this.persist();
+    return true;
+  }
+
+  redeemGiftCode(rawCode, userId) {
+    const codeHash = this.hashGiftCode(rawCode);
+    const giftCode = this.giftCodes.find((item) => item.codeHash === codeHash);
+    if (!giftCode) throw new Error("gift-code-invalid");
+    if (giftCode.redeemedAt) throw new Error("gift-code-used");
+    if (Date.parse(giftCode.expiresAt) <= Date.now())
+      throw new Error("gift-code-expired");
+
+    const user = this.findById(userId);
+    if (!user) throw new Error("gift-code-user-missing");
+    giftCode.redeemedAt = new Date().toISOString();
+    giftCode.redeemedBy = userId;
+    user.subscription = {
+      ...(user.subscription || {}),
+      plan: "pro",
+      source: "gift-code",
+      giftedAt: giftCode.redeemedAt,
+      giftCodeId: giftCode.id,
+    };
+    user.updatedAt = giftCode.redeemedAt;
+    this.persist();
+    return user;
+  }
+
   delete(id) {
+    const user = this.findById(id);
     const previousLength = this.users.length;
     this.users = this.users.filter((user) => user.id !== id);
-    if (this.users.length !== previousLength) this.persist();
+    if (this.users.length !== previousLength) {
+      for (const owner of this.users) {
+        if (owner.skiShares) {
+          owner.skiShares = owner.skiShares.filter((share) =>
+            share.recipientId !== id &&
+            !(share.status === "pending" && share.recipientEmail === user.email),
+          );
+        }
+      }
+      this.persist();
+    }
     return this.users.length !== previousLength;
   }
 

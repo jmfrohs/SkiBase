@@ -27,6 +27,7 @@ import {
   getSkiById,
   updateSkiWaxStatus,
 } from '../data/ski-storage.js';
+import { flushSharedChanges } from '../data/shared-skis.js';
 import {
   getWaxStateVisuals,
   resolveSkiWaxSummary,
@@ -115,7 +116,7 @@ function hasRecordedWax(ski) {
  * @param {string} skiId
  * @param {'fresh'|'waxed'|'scraped'|'used'|'dry'} nextState
  */
-function handleQuickStatusTransition(skiId, nextState) {
+async function handleQuickStatusTransition(skiId, nextState) {
   const ski = getSkiById(skiId);
   if (!ski) return;
 
@@ -131,6 +132,7 @@ function handleQuickStatusTransition(skiId, nextState) {
     timestamp: new Date().toISOString(),
   });
 
+  await flushSharedChanges();
   renderWaxDetail(skiId);
 }
 
@@ -160,7 +162,7 @@ export function renderWaxDetail(skiId) {
       'href',
       buildNewWaxEntryUrl(ski.id, defaultState)
     );
-    openPickerBtn.classList.remove('hidden');
+    openPickerBtn.classList.toggle('hidden', ski.sharedInfo?.permission === 'view');
   }
   if (emptyEl) emptyEl.classList.add('hidden');
 
@@ -185,6 +187,7 @@ export function renderWaxDetail(skiId) {
   const dateTimeEl = document.getElementById('waxDetailDateTime');
   const noteTextEl = document.getElementById('waxDetailNoteText');
   const quickContainer = document.getElementById('waxQuickActionsContainer');
+  if (quickContainer) quickContainer.classList.toggle('hidden', ski.sharedInfo?.permission === 'view');
   const historyCountEl = document.getElementById('waxHistoryCount');
   const historyListEl = document.getElementById('waxHistoryList');
 
@@ -480,7 +483,7 @@ export function renderWaxDetail(skiId) {
       btn.addEventListener('click', () => {
         const nextSt = btn.getAttribute('data-quick-state');
         if (nextSt) {
-          handleQuickStatusTransition(ski.id, nextSt);
+          handleQuickStatusTransition(ski.id, nextSt).catch((error) => alert(error.message));
         }
       });
     });

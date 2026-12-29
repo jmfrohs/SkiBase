@@ -1,0 +1,18 @@
+[Unit]
+Description=SkiBase Node Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/SkiBase
+ExecStart=/usr/bin/node /opt/SkiBase/server/index.js
+Restart=always
+RestartSec=5
+EnvironmentFile=/opt/SkiBase/server/.env
+User=skibase
+Group=skibase
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

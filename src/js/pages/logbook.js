@@ -28,6 +28,8 @@ import {
   getUniqueLocations,
 } from '../data/logbook-storage.js';
 import { createLogbookCard } from '../components/logbook-card.js';
+import { initPlanLimitLinks } from '../components/plan-limit-links.js';
+import { initInfoToggle } from '../components/info-toggle.js';
 import {
   SNOW_TYPE_GROUPS,
   SNOW_TYPES,
@@ -37,6 +39,8 @@ import {
 } from '../data/conditions-catalog.js';
 import { escapeHtml } from '../utils/dom.js';
 import { t } from '../lang/lang.js';
+import { attachSearchSuggestions } from '../components/search-suggestions.js';
+import { buildLogbookSearchCandidates } from '../utils/search-suggestions.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -260,8 +264,8 @@ function setMenuOpen(open) {
   }
   if (openMenuBtn) {
     openMenuBtn.setAttribute('aria-expanded', String(isMenuOpen));
-    openMenuBtn.classList.toggle('border-white/50', isMenuOpen);
-    openMenuBtn.classList.toggle('border-white/20', !isMenuOpen);
+    openMenuBtn.classList.toggle('border-violet-300', isMenuOpen);
+    openMenuBtn.classList.toggle('border-violet-400/50', !isMenuOpen);
   }
 }
 
@@ -728,6 +732,7 @@ function render() {
         </div>
         <a
           href="${escapeHtml(newEntryHref)}"
+          data-plan-limit="log"
           class="mt-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-primary text-white text-xs font-bold shadow-lg shadow-primary/25 active:scale-95 transition-all"
         >
           <span class="material-symbols-outlined text-[18px]">add</span>
@@ -853,6 +858,8 @@ function initFilterAndMenuListeners() {
   const tempInput = $('tempFilter');
   const sortSelect = $('sortFilter');
   const activeFiltersBar = $('activeFiltersBar');
+
+  initInfoToggle();
 
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
@@ -1006,6 +1013,7 @@ function initFilterAndMenuListeners() {
 }
 
 export function initLogbookPage() {
+  initPlanLimitLinks();
   const params = new URLSearchParams(location.search);
   const directEntryId = params.get('entryId') || params.get('id') || '';
   if (directEntryId) {
@@ -1026,11 +1034,46 @@ export function initLogbookPage() {
 
   initFilterAndMenuListeners();
 
-  $('searchInput').addEventListener('input', render);
+  const searchInputEl = $('searchInput');
+  searchInputEl?.addEventListener('input', render);
+
+  attachSearchSuggestions({
+    inputEl: searchInputEl,
+    containerEl: $('searchSuggestions'),
+    getCandidates: () =>
+      buildLogbookSearchCandidates(getLogEntries(), {
+        translateSnowType,
+        translateTrackCondition,
+        translatePrecipitation,
+        translateSessionType: (sessionType) => {
+          if (sessionType === 'race') return t('logbook.race');
+          if (sessionType === 'test') return t('logbook.test');
+          return t('logbook.training');
+        },
+        labels: {
+          location: t('search.categoryLocation'),
+          ski: t('search.categorySki'),
+          brand: t('search.categoryBrand'),
+          model: t('search.categoryModel'),
+          wax: t('search.categoryWax'),
+          athlete: t('search.categoryAthlete'),
+          snow: t('search.categorySnow'),
+          conditions: t('search.categoryConditions'),
+          session: t('search.categorySession'),
+        },
+      }),
+    onSelect: () => {
+      render();
+    },
+    getStrings: () => ({
+      didYouMean: t('search.didYouMean'),
+    }),
+  });
 
   window.addEventListener('skibase:languagechange', () => {
     render();
   });
+  window.addEventListener('skibase:shared-updated', render);
 
   render();
 }

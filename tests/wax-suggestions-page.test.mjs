@@ -20,6 +20,8 @@ const requiredElementIds = [
   "waxDetailsDialog",
   "waxDetailsContent",
   "closeWaxDetailsBtn",
+  "recommendationPanel",
+  "locationMenuBtn",
 ];
 
 class FakeClassList {
@@ -55,6 +57,11 @@ class FakeElement {
     this.listeners = {};
     this.classList = new FakeClassList();
     this.dataset = {};
+    this.style = {
+      setProperty: (name, value) => {
+        this.style[name] = value;
+      },
+    };
   }
 
   get options() {
@@ -74,7 +81,11 @@ class FakeElement {
 
   showModal() { this.open = true; }
   close() { this.open = false; this.dispatch("close"); }
+  click() {
+    this.dispatch("click");
+  }
   focus() { this.focused = true; }
+
 
   querySelectorAll() {
     return [];
@@ -108,10 +119,14 @@ test("wax suggestions page provides all controls expected by its module", async 
   assert.doesNotMatch(html, /id="weatherSummary"/);
   assert.doesNotMatch(html, /id="weatherUpdatedAt"/);
   assert.match(html, /id="recommendationList"/);
+  assert.match(html, /--wax-color/);
+  assert.match(html, /\.recommendation-panel[\s\S]*var\(--wax-color\)/);
+  assert.match(html, /\.wax-featured-card[\s\S]*var\(--wax-color\)/);
+  assert.match(html, /\.wax-alternative-card[\s\S]*var\(--wax-color\)/);
   assert.match(html, /class="location-loader-spinner"/);
   assert.match(
     html,
-    /<main[^>]*class="relative[^"]*"[\s\S]*?id="locationLoader"[\s\S]*?<\/main>/,
+    /<\/main>[\s\S]*?id="locationPanel"[\s\S]*?<\/section>\s*<div id="locationLoader"[\s\S]*?<nav/,
   );
   assert.match(
     html,
@@ -142,6 +157,15 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   const tileListeners = {};
   const requests = [];
   const polylineOptions = [];
+  const storedValues = new Map();
+  let weatherWithHistory = false;
+  let ownedWaxIds = [
+    "swix-ps6",
+    "swix-ps7",
+    "swix-ps8",
+    "swix-hs7",
+    "swix-v30",
+  ];
   let releaseTrailSearch;
   const trailSearch = new Promise((resolve) => {
     releaseTrailSearch = resolve;
@@ -212,14 +236,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
       key === "skibase_owned_waxes_version"
         ? "2"
         : key === "skibase_owned_waxes"
-          ? JSON.stringify([
-              "swix-ps6",
-              "swix-ps7",
-              "swix-ps8",
-              "swix-hs7",
-              "swix-v30",
-              "swix-kx30",
-            ])
+          ? JSON.stringify(ownedWaxIds)
           : key === "skibase_skis"
             ? JSON.stringify([
                 {
@@ -239,9 +256,9 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
                   type: "classic",
                 },
               ])
-            : null,
-    removeItem() {},
-    setItem() {},
+            : storedValues.get(key) ?? null,
+    removeItem: (key) => storedValues.delete(key),
+    setItem: (key, value) => storedValues.set(key, String(value)),
   };
   globalThis.fetch = async (url) => {
     requests.push(String(url));
@@ -308,7 +325,35 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
                 },
               ],
             }
-          : {
+          : weatherWithHistory
+            ? {
+                current: { temperature_2m: -3, time: "2026-01-01T10:30" },
+                hourly: (() => {
+                  const start = Date.UTC(2025, 11, 30, 10);
+                  const time = Array.from({ length: 64 }, (_, index) =>
+                    new Date(start + index * 3600000).toISOString().slice(0, 16),
+                  );
+                  return {
+                    time,
+                    temperature_2m: time.map(() => -5),
+                    relative_humidity_2m: time.map(() => 75),
+                    wind_speed_10m: time.map(() => 2),
+                    shortwave_radiation: time.map(() => 100),
+                    cloud_cover: time.map(() => 30),
+                    precipitation: time.map(() => 0),
+                    snowfall: time.map(() => 0),
+                    snow_depth: time.map(() => 0.2),
+                    precipitation_probability: time.map(() => 0),
+                    weather_code: time.map(() => 0),
+                  };
+                })(),
+                daily: {
+                  time: ["2025-12-29", "2025-12-30", "2025-12-31"],
+                  temperature_2m_mean: [-5, -5, -5],
+                  snowfall_sum: [0, 0, 0],
+                },
+              }
+            : {
               current: { temperature_2m: -3, time: "2026-01-01T10:30" },
               hourly: {
                 time: ["2026-01-01T10:00", "2026-01-01T11:00", "2026-01-02T00:00"],
@@ -331,6 +376,9 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   await import("../src/js/wax-suggestions.js");
   for (const listener of documentListeners.DOMContentLoaded) listener();
 
+  await waitFor(() =>
+    elements.get("recommendationList").innerHTML.includes("chooseLocationBtn"),
+  );
   const applyLocationSelectionBtn = elements.get("applyLocationSelectionBtn");
   assert.equal(applyLocationSelectionBtn.classList.contains("hidden"), true);
   mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
@@ -353,6 +401,20 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   airInput.value = "-3";
   airInput.dispatch("input");
   assert.match(elements.get("recommendationList").innerHTML, /Swix/);
+  const featuredWaxColor = elements
+    .get("recommendationList")
+    .innerHTML.match(
+      /class="wax-featured-card[^"]*" style="--wax-color:(#[0-9a-f]{6})"/i,
+    )?.[1];
+  assert.ok(featuredWaxColor);
+  assert.equal(
+    elements.get("recommendationPanel").style["--wax-color"],
+    featuredWaxColor,
+  );
+  assert.equal(
+    elements.get("locationMenuBtn").style.color,
+    featuredWaxColor,
+  );
   assert.doesNotMatch(elements.get("recommendationList").innerHTML, /Toko/);
   assert.match(elements.get("recommendationList").innerHTML, /Empfohlener Ski/);
   assert.match(elements.get("recommendationList").innerHTML, /Wet Ski/);
@@ -422,6 +484,9 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   assert.match(weatherRequest, /past_days=3/);
   assert.match(weatherRequest, /forecast_days=16/);
   assert.match(weatherRequest, /hourly=.*temperature_2m/);
+  assert.match(weatherRequest, /relative_humidity_2m/);
+  assert.match(weatherRequest, /shortwave_radiation/);
+  assert.match(weatherRequest, /wind_speed_unit=ms/);
   assert.match(weatherRequest, /daily=temperature_2m_mean/);
   assert.equal(elements.get("weatherDate").value, "2026-01-01");
   assert.equal(elements.get("weatherTime").value, "10:00");
@@ -437,6 +502,31 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /temperature-current-label">0[,.]5°</,
   );
+  assert.match(elements.get("recommendationList").innerHTML, /fehlen ausreichende Wetterdaten/);
+
+  weatherWithHistory = true;
+  mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
+  await waitFor(() => elements.get("recommendationList").innerHTML.includes("Geschätzte Schneetemperatur:"));
+  let modelResult = elements.get("recommendationList").innerHTML;
+  assert.match(modelResult, /Geschätzte Schneetemperatur: -?\d+(?:[,.]\d+)? bis -?\d+(?:[,.]\d+)? °C/);
+  assert.match(modelResult, /keine Messung oder statistisch abgesicherte Spanne/);
+  assert.match(modelResult, /Mitte der Schätzspanne/);
+
+  snowInput.value = "-6";
+  snowInput.dispatch("input");
+  modelResult = elements.get("recommendationList").innerHTML;
+  assert.doesNotMatch(modelResult, /Geschätzte Schneetemperatur:/);
+  assert.doesNotMatch(modelResult, /Mitte der Schätzspanne/);
+  snowInput.value = "";
+  airInput.value = "-3";
+  airInput.dispatch("input");
+  assert.match(elements.get("recommendationList").innerHTML, /manuell eingegebenen Lufttemperatur/);
+  assert.doesNotMatch(elements.get("recommendationList").innerHTML, /Geschätzte Schneetemperatur:/);
+
+  airInput.value = "";
+  weatherWithHistory = false;
+  mapListeners.click({ latlng: { lat: 50.7, lng: 10.7 } });
+  await waitFor(() => elements.get("recommendationList").innerHTML.includes("fehlen ausreichende Wetterdaten"));
   assert.match(elements.get("locationStatus").textContent, /Kartenpunkt/);
   assert.equal(applyLocationSelectionBtn.classList.contains("hidden"), false);
   applyLocationSelectionBtn.dispatch("click");
@@ -467,6 +557,100 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /keine stündliche Vorhersage verfügbar/,
   );
+
+  ownedWaxIds = ["swix-ps10"];
+  snowInput.value = "5.2";
+  snowInput.dispatch("input");
+  let recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(recommendations, /PS10/);
+  assert.match(recommendations, /Kein ausgewähltes Steigwachs \/ Klister/);
+  assert.doesNotMatch(recommendations, /Kein ausgewähltes Gleitwachs/);
+  assert.match(recommendations, /Ausgewählter Ski/);
+
+  ownedWaxIds = ["swix-v30"];
+  snowInput.value = "-6";
+  snowInput.dispatch("input");
+  recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(recommendations, /V30/);
+  assert.match(recommendations, /Kein ausgewähltes Gleitwachs/);
+  assert.doesNotMatch(recommendations, /Kein ausgewähltes Steigwachs/);
+  assert.match(recommendations, /Ausgewählter Ski/);
+
+  ownedWaxIds = [];
+  snowInput.dispatch("input");
+  recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(
+    recommendations,
+    /Kein ausgewähltes Gleitwachs \/ Steigwachs \/ Klister/,
+  );
+  assert.doesNotMatch(recommendations, /wax-featured-card/);
+
+  skiSelect.value = "wet-ski";
+  skiSelect.dispatch("change");
+  recommendations = elements.get("recommendationList").innerHTML;
+  assert.match(recommendations, /Kein ausgewähltes Gleitwachs/);
+  assert.doesNotMatch(recommendations, /Steigwachs \/ Klister/);
+
+  const locationKey = "skibase_wax_suggestions_location";
+  assert.deepEqual(JSON.parse(storedValues.get(locationKey)), {
+    latitude: 50.7,
+    longitude: 10.7,
+    label: "Kartenpunkt",
+  });
+
+  function resetPage() {
+    elements.clear();
+    for (const match of html.matchAll(/\bid="([^"]+)"/g)) {
+      elements.set(match[1], new FakeElement());
+    }
+    elements.get("locationPanel").classList.add("hidden");
+    documentListeners.DOMContentLoaded = [];
+  }
+
+  resetPage();
+  const previousWeatherRequests = requests.filter((url) =>
+    url.includes("api.open-meteo.com"),
+  ).length;
+  await import("../src/js/wax-suggestions.js?revisit");
+  for (const listener of documentListeners.DOMContentLoaded) listener();
+  await waitFor(() =>
+    elements.get("locationStatus").textContent.includes("Kartenpunkt"),
+  );
+  assert.equal(
+    requests.filter((url) => url.includes("api.open-meteo.com")).length,
+    previousWeatherRequests + 1,
+  );
+  assert.match(elements.get("recommendationList").innerHTML, /Kartenpunkt/);
+  assert.match(elements.get("recommendationList").innerHTML, /Vorhersage/);
+  assert.equal(
+    elements.get("applyLocationSelectionBtn").classList.contains("hidden"),
+    false,
+  );
+  elements.get("locationMenuBtn").click();
+  assert.equal(
+    elements.get("locationPanel").classList.contains("hidden"),
+    false,
+  );
+
+  mapListeners.click({ latlng: { lat: 51, lng: 11 } });
+  await waitFor(() => JSON.parse(storedValues.get(locationKey)).latitude === 51);
+  await waitFor(() =>
+    elements.get("locationStatus").textContent.includes("Kartenpunkt"),
+  );
+  assert.equal(JSON.parse(storedValues.get(locationKey)).longitude, 11);
+
+  storedValues.set(
+    locationKey,
+    JSON.stringify({ latitude: 999, longitude: 11, label: "Ungültig" }),
+  );
+  resetPage();
+  const requestsBeforeInvalidLocation = requests.length;
+  await import("../src/js/wax-suggestions.js?invalid-location");
+  for (const listener of documentListeners.DOMContentLoaded) listener();
+  await waitFor(() =>
+    elements.get("recommendationList").innerHTML.includes("chooseLocationBtn"),
+  );
+  assert.equal(requests.length, requestsBeforeInvalidLocation);
 });
 
 async function waitFor(predicate) {

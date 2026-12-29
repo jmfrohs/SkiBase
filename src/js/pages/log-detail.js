@@ -23,6 +23,8 @@ SOFTWARE.
 */
 
 import { getSkiById } from '../data/ski-storage.js';
+import { showConfirm, showToast } from '../utils/feedback.js';
+import { flushSharedChanges } from '../data/shared-skis.js';
 import { getLogEntryById, deleteLogEntry } from '../data/logbook-storage.js';
 import { getWaxById } from '../data/wax-catalog.js';
 import {
@@ -409,7 +411,11 @@ export function renderLogDetail(entryId) {
 
   // Edit button link
   const editBtn = $('editLogEntryBtn');
+  const deleteBtn = $('deleteLogEntryBtn');
+  const readOnly = entry.sharedInfo?.permission === 'view';
+  if (deleteBtn) deleteBtn.classList.toggle('hidden', readOnly);
   if (editBtn) {
+    editBtn.classList.toggle('hidden', readOnly);
     const params = new URLSearchParams();
     params.set('editId', String(entry.id));
     params.set('from', 'log-detail');
@@ -450,11 +456,19 @@ export function initLogDetailPage() {
 
   const deleteBtn = $('deleteLogEntryBtn');
   if (deleteBtn) {
-    deleteBtn.addEventListener('click', () => {
+    deleteBtn.addEventListener('click', async () => {
       if (!activeEntryId) return;
-      if (confirm(t('logbook.confirmDelete'))) {
+      const confirmed = await showConfirm(t('logbook.confirmDelete'), {
+        confirmText: t('logbook.delete'),
+        cancelText: t('common.cancel'),
+      });
+      if (!confirmed) return;
+      try {
         deleteLogEntry(activeEntryId);
+        await flushSharedChanges();
         window.location.href = logDetailBackHref;
+      } catch (error) {
+        showToast(error.message);
       }
     });
   }
@@ -462,4 +476,5 @@ export function initLogDetailPage() {
   window.addEventListener('skibase:languagechange', () => {
     renderLogDetail(activeEntryId || entryId);
   });
+  window.addEventListener('skibase:shared-updated', () => renderLogDetail(activeEntryId || entryId));
 }

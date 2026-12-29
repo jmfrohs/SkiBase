@@ -48,6 +48,10 @@ const configs = [
     placeholderKey: "skiConfiguration.grindPlaceholder",
     minTemperatureId: "grindMinTemperature",
     maxTemperatureId: "grindMaxTemperature",
+    temperatureSlidersId: "grindTemperatureSliders",
+    temperatureRulerId: "grindTemperatureRuler",
+    temperatureRangeValueId: "grindTemperatureRangeValue",
+    temperatureRangeFillId: "grindTemperatureRangeFill",
   },
   {
     key: "handStructures",
@@ -76,6 +80,96 @@ function showStatus(message, isError = false) {
   statusTimeout = window.setTimeout(() => {
     status.textContent = "";
   }, 4000);
+}
+
+function renderTemperatureRuler(config) {
+  const ruler = document.getElementById(config.temperatureRulerId);
+  const minInput = document.getElementById(config.minTemperatureId);
+  const maxInput = document.getElementById(config.maxTemperatureId);
+  if (!ruler || !minInput || !maxInput) return;
+
+  const min = Number(minInput.min ?? -20);
+  const max = Number(maxInput.max ?? 15);
+  const ticks = [];
+  const labels = [];
+
+  for (let temp = min; temp <= max; temp += 1) {
+    const isMajor = temp % 5 === 0;
+    const height = isMajor ? "10px" : "5px";
+    const width = isMajor ? "1.5px" : "1px";
+    const color = isMajor ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.2)";
+    ticks.push(
+      `<span class="block shrink-0" style="width:${width};height:${height};background-color:${color};"></span>`,
+    );
+    if (isMajor) {
+      const label = temp > 0 ? `+${temp}` : String(temp);
+      labels.push(`<span class="text-center" style="width:24px;margin-inline:-12px;">${label}</span>`);
+    }
+  }
+
+  ruler.innerHTML = `
+    <div class="flex items-start justify-between" style="padding-inline:11px;">${ticks.join("")}</div>
+    <div class="mt-1 flex items-center justify-between text-[10px] text-off-white/45 tabular-nums" style="padding-inline:11px;">${labels.join("")}</div>
+  `;
+}
+
+function syncTemperatureSliders(config, changedSource) {
+  if (!config.minTemperatureId || !config.maxTemperatureId) return;
+  const minInput = document.getElementById(config.minTemperatureId);
+  const maxInput = document.getElementById(config.maxTemperatureId);
+  const rangeValue = document.getElementById(config.temperatureRangeValueId);
+  const rangeFill = document.getElementById(config.temperatureRangeFillId);
+  if (!minInput || !maxInput) return;
+
+  const sliderMin = Number(minInput.min ?? -20);
+  const sliderMax = Number(minInput.max ?? 15);
+  let minVal = Number(minInput.value);
+  let maxVal = Number(maxInput.value);
+
+  if (changedSource === "min" && minVal > maxVal) {
+    minVal = maxVal;
+    minInput.value = String(minVal);
+  } else if (changedSource === "max" && maxVal < minVal) {
+    maxVal = minVal;
+    maxInput.value = String(maxVal);
+  } else if (minVal > maxVal) {
+    [minVal, maxVal] = [maxVal, minVal];
+    minInput.value = String(minVal);
+    maxInput.value = String(maxVal);
+  }
+
+  if (minVal === maxVal && minVal >= sliderMax) {
+    minInput.style.zIndex = "3";
+    maxInput.style.zIndex = "2";
+  } else if (changedSource === "min") {
+    minInput.style.zIndex = "3";
+    maxInput.style.zIndex = "2";
+  } else {
+    minInput.style.zIndex = "2";
+    maxInput.style.zIndex = "3";
+  }
+
+  if (rangeValue) {
+    rangeValue.textContent = t("skiConfiguration.temperatureRange", {
+      min: minVal,
+      max: maxVal,
+    });
+  }
+  if (rangeFill && sliderMax > sliderMin) {
+    const span = sliderMax - sliderMin;
+    const minPct = ((minVal - sliderMin) / span) * 100;
+    const maxPct = ((maxVal - sliderMin) / span) * 100;
+    rangeFill.style.left = `${minPct}%`;
+    rangeFill.style.width = `${Math.max(0, maxPct - minPct)}%`;
+  }
+}
+
+function getTemperatureRangeValues(config) {
+  if (!config.minTemperatureId || !config.maxTemperatureId) return ["", ""];
+  return [
+    document.getElementById(config.minTemperatureId)?.value ?? "",
+    document.getElementById(config.maxTemperatureId)?.value ?? "",
+  ];
 }
 
 function renderConfig(config) {
@@ -135,8 +229,16 @@ function renderConfig(config) {
     input.value = activeItem.name;
     const minTemperature = document.getElementById(config.minTemperatureId);
     const maxTemperature = document.getElementById(config.maxTemperatureId);
-    if (minTemperature) minTemperature.value = activeItem.minTemperature ?? "";
-    if (maxTemperature) maxTemperature.value = activeItem.maxTemperature ?? "";
+    const hasTemperatureRange =
+      Number.isFinite(activeItem.minTemperature) &&
+      Number.isFinite(activeItem.maxTemperature);
+    if (minTemperature) {
+      minTemperature.value = hasTemperatureRange ? activeItem.minTemperature : "-8";
+    }
+    if (maxTemperature) {
+      maxTemperature.value = hasTemperatureRange ? activeItem.maxTemperature : "0";
+    }
+    syncTemperatureSliders(config);
   }
   const submit = document.querySelector(
     `#${config.formId} [data-config-submit]`,
@@ -154,8 +256,9 @@ function resetEditor(config) {
   if (input) input.value = "";
   const minTemperature = document.getElementById(config.minTemperatureId);
   const maxTemperature = document.getElementById(config.maxTemperatureId);
-  if (minTemperature) minTemperature.value = "";
-  if (maxTemperature) maxTemperature.value = "";
+  if (minTemperature) minTemperature.value = "-8";
+  if (maxTemperature) maxTemperature.value = "0";
+  syncTemperatureSliders(config);
   renderConfig(config);
 }
 
@@ -170,20 +273,12 @@ function initConfig(config) {
     if (!form.reportValidity()) return;
 
     const activeId = editing.get(config.key);
+    const [minTemp, maxTemp] = getTemperatureRangeValues(config);
     try {
       if (activeId) {
-        config.update(
-          activeId,
-          input.value,
-          document.getElementById(config.minTemperatureId)?.value ?? "",
-          document.getElementById(config.maxTemperatureId)?.value ?? "",
-        );
+        config.update(activeId, input.value, minTemp, maxTemp);
       } else {
-        config.add(
-          input.value,
-          document.getElementById(config.minTemperatureId)?.value ?? "",
-          document.getElementById(config.maxTemperatureId)?.value ?? "",
-        );
+        config.add(input.value, minTemp, maxTemp);
       }
       resetEditor(config);
       showStatus(t("skiConfiguration.saved"));
@@ -226,6 +321,17 @@ function initConfig(config) {
       showStatus(t("skiConfiguration.deleteError"), true);
     }
   });
+
+  if (config.minTemperatureId && config.maxTemperatureId) {
+    renderTemperatureRuler(config);
+    document
+      .getElementById(config.minTemperatureId)
+      ?.addEventListener("input", () => syncTemperatureSliders(config, "min"));
+    document
+      .getElementById(config.maxTemperatureId)
+      ?.addEventListener("input", () => syncTemperatureSliders(config, "max"));
+    syncTemperatureSliders(config);
+  }
 
   renderConfig(config);
 }

@@ -22,6 +22,23 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+const noLogs =
+  process.argv.includes("--no-logs") || process.env.npm_config_logs === "";
+const isWorker = process.env.SKIBASE_SERVER_WORKER === "1";
+
+// Interactive terminal: run a small supervisor that handles the "stop" and
+// "restart" commands and starts the actual server as a child process.
+if (!isWorker && process.stdin.isTTY) {
+  require("./supervisor").run({ script: __filename, noLogs });
+  return;
+}
+
+if (noLogs) {
+  for (const method of ["debug", "info", "log", "warn", "error"]) {
+    console[method] = () => {};
+  }
+}
+
 const path = require("path");
 const os = require("os");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
@@ -31,21 +48,32 @@ const { initSocket } = require("./socket-handler");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const HOST = process.env.HOST || "0.0.0.0";
 
 app.disable("x-powered-by");
 const WAX_SUGGESTIONS_CONNECT_SOURCES = [
   "https://nominatim.openstreetmap.org",
   "https://api.open-meteo.com",
+  "https://geocoding-api.open-meteo.com",
   "https://ovp.dresel.systems",
   "https://overpass.private.coffee",
+].join(" ");
+const LOG_ENTRY_CONNECT_SOURCES = [
+  "https://geocoding-api.open-meteo.com",
+  "https://api.open-meteo.com",
 ].join(" ");
 
 app.use((req, res, next) => {
   const isWaxSuggestionsPage =
     req.path.toLowerCase() === "/wax-suggestions.html";
-  const connectSrc = isWaxSuggestionsPage
-    ? `'self' ws: wss: ${WAX_SUGGESTIONS_CONNECT_SOURCES}`
-    : "'self' ws: wss:";
+  const isNewLogEntryPage = req.path.toLowerCase() === "/new-log-entry.html";
+  const connectSrc = [
+    "'self' ws: wss:",
+    isWaxSuggestionsPage ? WAX_SUGGESTIONS_CONNECT_SOURCES : "",
+    isNewLogEntryPage ? LOG_ENTRY_CONNECT_SOURCES : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const imgSrc = isWaxSuggestionsPage
     ? "'self' data: blob: https://*.tile.openstreetmap.org"
     : "'self' data: blob:";
@@ -63,8 +91,18 @@ app.use((req, res, next) => {
 });
 
 // Middleware
+// Stripe prüft die Signatur über den unveränderten Request-Body.
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  (req, res) => require("./routes/auth").billing.webhookHandler(req, res),
+);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: false }));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "src", "index.html"));
+});
 
 // Connection logger
 const connectedIps = new Map();
@@ -106,9 +144,26 @@ app.get("/api/health", (req, res) => {
 
 // Start server
 const server = http.createServer(app);
-initSocket(server);
+const io = initSocket(server);
+let shutdownInProgress = false;
 
-server.listen(PORT, "0.0.0.0", () => {
+function shutdown() {
+  if (shutdownInProgress) return;
+  shutdownInProgress = true;
+
+  // Open keep-alive/socket connections would otherwise keep the server alive.
+  setTimeout(() => process.exit(0), 3000).unref();
+  io.close(() => process.exit(0));
+  if (typeof server.closeAllConnections === "function") {
+    server.closeAllConnections();
+  }
+}
+
+process.on("message", (message) => {
+  if (message && message.type === "shutdown") shutdown();
+});
+
+server.listen(PORT, HOST, () => {
   const ifaces = os.networkInterfaces();
   const localIp =
     Object.values(ifaces)
@@ -116,10 +171,14 @@ server.listen(PORT, "0.0.0.0", () => {
       .find((i) => i.family === "IPv4" && !i.internal)?.address || "localhost";
   console.log(`\n  SkiBase Server running`);
   console.log(`  Local:   http://localhost:${PORT}`);
-  console.log(`  Network: http://${localIp}:${PORT}\n`);
+  if (HOST === "0.0.0.0") console.log(`  Network: http://${localIp}:${PORT}`);
+  else console.log(`  Bind:    http://${HOST}:${PORT}`);
+  console.log();
+  if (process.send) process.send({ type: "ready", port: PORT });
 });
 
 process.on("SIGINT", () => {
-  console.log("\nShutting down server...");
-  server.close(() => process.exit(0));
+  if (!isWorker) console.log("\nShutting down server...");
+  shutdown();
 });
+process.on("SIGTERM", shutdown);

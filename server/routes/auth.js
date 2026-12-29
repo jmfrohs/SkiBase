@@ -24,6 +24,7 @@ SOFTWARE.
 
 const crypto = require("crypto");
 const express = require("express");
+const nodemailer = require("nodemailer");
 const {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -31,19 +32,121 @@ const {
   verifyRegistrationResponse,
 } = require("@simplewebauthn/server");
 const store = require("../auth-store");
+const Stripe = require("stripe");
+const { createBilling, BillingError } = require("../billing");
+const {
+  mergeCategoryData,
+  validateDeletions,
+  validateItems,
+} = require("../data-sync");
 
 const router = express.Router();
 const challenges = new Map();
+const emailCodeChallenges = new Map();
 const loginAttempts = new Map();
 const oauthStates = new Map();
 
 const COOKIE_NAME = "skibase_session";
 const OAUTH_COOKIE_NAME = "skibase_oauth_state";
+const EMAIL_CODE_COOKIE_NAME = "skibase_email_code";
+const EMAIL_CODE_HASH_KEY = crypto.randomBytes(32);
 const SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
 const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 const RECENT_AUTHENTICATION_MAX_AGE = 5 * 60 * 1000;
+const EMAIL_CODE_TTL = 5 * 60 * 1000;
+const EMAIL_CODE_RESEND_DELAY = 30 * 1000;
+const EMAIL_CODE_MAX_ATTEMPTS = 5;
+const EMAIL_CODE_MAX_RESENDS = 3;
+const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 const appOrigin = process.env.APP_ORIGIN || "http://localhost:3001";
 const rpID = process.env.WEBAUTHN_RP_ID || new URL(appOrigin).hostname;
+const billing = createBilling({
+  store,
+  appOrigin,
+  createClient: (key) => new Stripe(key),
+});
+
+function createEmailTransport() {
+  const host = String(process.env.SMTP_HOST || "").trim();
+  const portValue = String(process.env.SMTP_PORT || "").trim();
+  const from = String(process.env.SMTP_FROM || "").trim();
+  const user = String(process.env.SMTP_USER || "");
+  const pass = String(process.env.SMTP_PASS || "");
+  const secureValue = String(process.env.SMTP_SECURE || "").toLowerCase();
+  if (!host && !portValue && !from && !user && !pass && !secureValue) {
+    return null;
+  }
+
+  const port = Number(portValue);
+  if (
+    !host ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535 ||
+    !from ||
+    Boolean(user) !== Boolean(pass) ||
+    (secureValue && !["true", "false"].includes(secureValue))
+  ) {
+    throw new Error(
+      "SMTP-Konfiguration unvollständig. Prüfe SMTP_HOST, SMTP_PORT, SMTP_FROM sowie SMTP_USER/SMTP_PASS und SMTP_SECURE.",
+    );
+  }
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: secureValue ? secureValue === "true" : port === 465,
+    ...(user ? { auth: { user, pass } } : {}),
+  });
+}
+
+const emailTransport = createEmailTransport();
+
+function subscriptionFor(user) {
+  const isPro = user.subscription?.plan === "pro";
+  const storedStart = Date.parse(user.subscription?.trialStartedAt);
+  const trialStartedAt = Number.isFinite(storedStart)
+    ? storedStart
+    : Date.now();
+  const trialEndsAt = trialStartedAt + TRIAL_DURATION_MS;
+  return {
+    plan: isPro
+      ? "pro"
+      : !user.subscription?.freeSelectedAt && Date.now() < trialEndsAt
+        ? "trial"
+        : "free",
+    trialStartedAt: new Date(trialStartedAt).toISOString(),
+    trialEndsAt: new Date(trialEndsAt).toISOString(),
+    trialDaysRemaining:
+      !isPro && !user.subscription?.freeSelectedAt && Date.now() < trialEndsAt
+        ? Math.max(
+            1,
+            Math.ceil((trialEndsAt - Date.now()) / (24 * 60 * 60 * 1000)),
+          )
+        : 0,
+    billing: billing.billingSummary(user.subscription?.billing),
+    limits: isPro
+      ? null
+      : {
+          maxSkis: 3,
+          maxLogEntriesPerDay: 3,
+          maxWaxEntriesPerDay: 3,
+          maxWaxRecommendations: 1,
+        },
+  };
+}
+
+function ensureSubscription(user) {
+  if (user.subscription?.trialStartedAt || user.subscription?.plan === "pro") {
+    return user;
+  }
+  return store.update(user.id, {
+    subscription: {
+      plan: "free",
+      trialStartedAt: new Date().toISOString(),
+    },
+  });
+}
 
 function publicUser(user) {
   return {
@@ -55,8 +158,25 @@ function publicUser(user) {
     providers: (user.providers || []).map((account) => account.provider),
     hasPassword: Boolean(user.passwordHash),
     hasPasskey: Boolean(user.credentials?.length),
+    hasEmailTwoFactor: Boolean(user.emailTwoFactorEnabled),
     createdAt: user.createdAt,
+    subscription: subscriptionFor(user),
   };
+}
+
+function requireGiftCodeAdmin(req, res, next) {
+  const configured = String(process.env.GIFT_CODE_ADMIN_SECRET || "");
+  const supplied = String(req.get("x-skibase-admin-secret") || "");
+  if (configured.length < 32) {
+    return res.status(503).json({
+      error:
+        "Die Code-Erstellung ist deaktiviert. Setze GIFT_CODE_ADMIN_SECRET mit mindestens 32 Zeichen.",
+    });
+  }
+  if (!safeEqual(configured, supplied)) {
+    return res.status(403).json({ error: "Ungültiger Admin-Zugang." });
+  }
+  next();
 }
 
 function setOAuthState(res, provider, nonce) {
@@ -95,21 +215,23 @@ function consumeOAuthState(req, res, provider) {
 }
 
 function oauthUser(provider, subject, email, firstName = "", lastName = "") {
-  let user = store.findByProvider(provider, subject);
-  if (!user) user = store.findByEmail(email);
+  const providerUser = store.findByProvider(provider, subject);
+  if (providerUser) return providerUser;
 
-  if (user) {
-    const providers = user.providers || [];
-    if (
-      !providers.some(
-        (account) =>
-          account.provider === provider && account.subject === subject,
-      )
-    ) {
-      providers.push({ provider, subject });
-      store.update(user.id, { providers });
+  const emailUser = store.findByEmail(email);
+  if (emailUser) {
+    if (emailUser.providers?.length) {
+      throw new Error(
+        "Dieses Konto ist bereits mit einem anderen Anmeldeanbieter verknüpft.",
+      );
     }
-    return user;
+
+    store.deleteUserSessions(emailUser.id);
+    return store.update(emailUser.id, {
+      passwordHash: null,
+      providers: [{ provider, subject }],
+      credentials: [],
+    });
   }
 
   const now = new Date().toISOString();
@@ -121,67 +243,13 @@ function oauthUser(provider, subject, email, firstName = "", lastName = "") {
     passwordHash: null,
     providers: [{ provider, subject }],
     credentials: [],
+    subscription: {
+      plan: "free",
+      trialStartedAt: now,
+    },
     createdAt: now,
     updatedAt: now,
   });
-}
-
-function jwtPart(value) {
-  return Buffer.from(JSON.stringify(value)).toString("base64url");
-}
-
-function createAppleClientSecret() {
-  const now = Math.floor(Date.now() / 1000);
-  const header = jwtPart({ alg: "ES256", kid: process.env.APPLE_KEY_ID });
-  const payload = jwtPart({
-    iss: process.env.APPLE_TEAM_ID,
-    iat: now,
-    exp: now + 5 * 60,
-    aud: "https://appleid.apple.com",
-    sub: process.env.APPLE_CLIENT_ID,
-  });
-  const signingInput = `${header}.${payload}`;
-  const signature = crypto.sign("sha256", Buffer.from(signingInput), {
-    key: String(process.env.APPLE_PRIVATE_KEY).replace(/\\n/g, "\n"),
-    dsaEncoding: "ieee-p1363",
-  });
-  return `${signingInput}.${signature.toString("base64url")}`;
-}
-
-async function verifyAppleIdentityToken(token, audience, expectedNonce) {
-  const parts = token.split(".");
-  if (parts.length !== 3) throw new Error("Ungültige Apple-Anmeldung.");
-  const header = JSON.parse(
-    Buffer.from(parts[0], "base64url").toString("utf8"),
-  );
-  const claims = JSON.parse(
-    Buffer.from(parts[1], "base64url").toString("utf8"),
-  );
-  const response = await fetch("https://appleid.apple.com/auth/keys");
-  if (!response.ok)
-    throw new Error("Die Apple-Signatur konnte nicht geprüft werden.");
-  const { keys } = await response.json();
-  const jwk = keys.find((key) => key.kid === header.kid);
-  if (!jwk) throw new Error("Unbekannter Apple-Signaturschlüssel.");
-  const verified = crypto.verify(
-    "sha256",
-    Buffer.from(`${parts[0]}.${parts[1]}`),
-    {
-      key: crypto.createPublicKey({ key: jwk, format: "jwk" }),
-      dsaEncoding: "ieee-p1363",
-    },
-    Buffer.from(parts[2], "base64url"),
-  );
-  if (
-    !verified ||
-    claims.iss !== "https://appleid.apple.com" ||
-    claims.aud !== audience ||
-    claims.exp <= Math.floor(Date.now() / 1000) ||
-    claims.nonce !== expectedNonce
-  ) {
-    throw new Error("Die Apple-Anmeldung ist nicht vertrauenswürdig.");
-  }
-  return claims;
 }
 
 function parseCookies(header = "") {
@@ -234,6 +302,198 @@ function createSession(res, userId, remember) {
   });
 }
 
+function emailCodeHash(code) {
+  return crypto
+    .createHmac("sha256", EMAIL_CODE_HASH_KEY)
+    .update(code)
+    .digest("base64url");
+}
+
+function maskEmail(email) {
+  const [local, domain] = String(email).split("@");
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
+function clearEmailCodeCookie(res) {
+  res.clearCookie(EMAIL_CODE_COOKIE_NAME, { path: "/api/auth" });
+}
+
+async function sendEmailCode(user, code, purpose = "login") {
+  if (!emailTransport) throw new Error("email-code-unavailable");
+  const isShare = purpose.startsWith("share:");
+  const subject = isShare ? "Dein SkiBase-Freigabecode" : "Dein SkiBase-Anmeldecode";
+  const action = isShare ? "keine Ski-Freigabe annehmen möchtest" : "dich nicht anmelden möchtest";
+  try {
+    await emailTransport.sendMail({
+      from: process.env.SMTP_FROM,
+      to: user.email,
+      subject,
+      text: `Dein SkiBase-Code lautet: ${code}\n\nDer Code ist 5 Minuten gültig. Wenn du ${action}, kannst du diese E-Mail ignorieren.`,
+      html: `<p>${subject} lautet:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${code}</p><p>Der Code ist 5 Minuten gültig. Wenn du ${action}, kannst du diese E-Mail ignorieren.</p>`,
+    });
+  } catch (error) {
+    console.error(
+      "SkiBase-Anmeldecode konnte nicht gesendet werden:",
+      error.message,
+    );
+    throw new Error("email-code-delivery-failed");
+  }
+}
+
+async function beginEmailCodeChallenge(res, user, purpose, remember = false) {
+  if (!emailTransport) throw new Error("email-code-unavailable");
+  clearEmailCodeCookie(res);
+
+  const now = Date.now();
+  for (const [id, challenge] of emailCodeChallenges) {
+    if (
+      challenge.expiresAt <= now ||
+      (challenge.userId === user.id && challenge.purpose === purpose)
+    ) {
+      emailCodeChallenges.delete(id);
+    }
+  }
+
+  const id = crypto.randomBytes(32).toString("base64url");
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  emailCodeChallenges.set(id, {
+    userId: user.id,
+    purpose,
+    codeHash: emailCodeHash(code),
+    remember: Boolean(remember),
+    expiresAt: now + EMAIL_CODE_TTL,
+    attempts: 0,
+    resends: 0,
+    lastSentAt: now,
+  });
+
+  try {
+    await sendEmailCode(user, code, purpose);
+  } catch (error) {
+    emailCodeChallenges.delete(id);
+    throw error;
+  }
+
+  res.cookie(EMAIL_CODE_COOKIE_NAME, id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: appOrigin.startsWith("https://"),
+    maxAge: EMAIL_CODE_TTL,
+    path: "/api/auth",
+  });
+  return { requiresEmailCode: true, email: maskEmail(user.email) };
+}
+
+function emailCodeErrorMessage(error) {
+  const messages = {
+    "email-code-expired":
+      "Der Code ist abgelaufen. Bitte fordere einen neuen Code an.",
+    "email-code-invalid": "Der Code ist ungültig.",
+    "email-code-locked":
+      "Zu viele falsche Eingaben. Bitte starte die Anmeldung erneut.",
+    "email-code-unavailable":
+      "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet.",
+    "email-code-delivery-failed":
+      "Der Code konnte nicht gesendet werden. Bitte versuche es später erneut.",
+  };
+  return messages[error.message] || "Die E-Mail-Prüfung ist fehlgeschlagen.";
+}
+
+function emailCodeErrorStatus(error) {
+  return ["email-code-unavailable", "email-code-delivery-failed"].includes(
+    error.message,
+  )
+    ? 503
+    : 400;
+}
+
+function getEmailCodeChallenge(req, res, expectedPurpose) {
+  const id = parseCookies(req.headers.cookie)[EMAIL_CODE_COOKIE_NAME];
+  const pending = id && emailCodeChallenges.get(id);
+  if (
+    !pending ||
+    pending.purpose !== expectedPurpose ||
+    pending.expiresAt <= Date.now()
+  ) {
+    if (id) emailCodeChallenges.delete(id);
+    clearEmailCodeCookie(res);
+    throw new Error("email-code-expired");
+  }
+  return { id, pending };
+}
+
+async function resendEmailCode(req, res, expectedPurpose) {
+  const { id, pending } = getEmailCodeChallenge(req, res, expectedPurpose);
+  const now = Date.now();
+  if (pending.resends >= EMAIL_CODE_MAX_RESENDS) {
+    return res.status(429).json({
+      error: "Du hast bereits zu viele neue Codes angefordert.",
+    });
+  }
+  if (now - pending.lastSentAt < EMAIL_CODE_RESEND_DELAY) {
+    return res.status(429).json({
+      error: "Bitte warte kurz, bevor du einen neuen Code anforderst.",
+    });
+  }
+  const user = store.findById(pending.userId);
+  if (!user) {
+    emailCodeChallenges.delete(id);
+    clearEmailCodeCookie(res);
+    return res.status(400).json({
+      error: "Die E-Mail-Prüfung ist fehlgeschlagen.",
+    });
+  }
+
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  pending.lastSentAt = now;
+  try {
+    await sendEmailCode(user, code, pending.purpose);
+  } catch (error) {
+    return res.status(503).json({ error: emailCodeErrorMessage(error) });
+  }
+
+  pending.codeHash = emailCodeHash(code);
+  pending.resends += 1;
+  pending.expiresAt = Date.now() + EMAIL_CODE_TTL;
+  res.cookie(EMAIL_CODE_COOKIE_NAME, id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: appOrigin.startsWith("https://"),
+    maxAge: EMAIL_CODE_TTL,
+    path: "/api/auth",
+  });
+  res.json({ message: "Ein neuer Code wurde gesendet." });
+}
+
+async function completeLogin(res, user, remember) {
+  if (user.emailTwoFactorEnabled) {
+    return beginEmailCodeChallenge(res, user, "login", remember);
+  }
+  createSession(res, user.id, remember);
+  return { user: publicUser(user) };
+}
+
+function verifyEmailCode(req, res, expectedPurpose) {
+  const { id, pending } = getEmailCodeChallenge(req, res, expectedPurpose);
+
+  const code = String(req.body?.code || "");
+  const matches =
+    /^\d{6}$/.test(code) && safeEqual(emailCodeHash(code), pending.codeHash);
+  if (!matches) {
+    pending.attempts += 1;
+    if (pending.attempts >= EMAIL_CODE_MAX_ATTEMPTS) {
+      emailCodeChallenges.delete(id);
+      clearEmailCodeCookie(res);
+      throw new Error("email-code-locked");
+    }
+    throw new Error("email-code-invalid");
+  }
+
+  emailCodeChallenges.delete(id);
+  clearEmailCodeCookie(res);
+  return pending;
+}
+
 function hashSessionToken(token) {
   return crypto.createHash("sha256").update(token).digest("base64url");
 }
@@ -243,6 +503,11 @@ function getSession(req) {
   if (!token) return null;
   const session = store.findSession(hashSessionToken(token));
   return session ? { token, ...session } : null;
+}
+
+function getUserFromRequest(req) {
+  const session = getSession(req);
+  return session ? store.findById(session.userId) : null;
 }
 
 function requireUser(req, res, next) {
@@ -257,7 +522,6 @@ function requireUser(req, res, next) {
 
 function requireSameOrigin(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  if (req.path === "/apple/callback") return next();
 
   const fetchSite = req.get("sec-fetch-site");
   if (fetchSite === "cross-site") {
@@ -396,23 +660,285 @@ function validateAvatar(value) {
 
 router.use(requireSameOrigin);
 
-router.get("/config", (req, res) => {
+router.get("/config", async (req, res) => {
   res.json({
     googleEnabled: Boolean(
       process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
     ),
-    appleEnabled: Boolean(
-      process.env.APPLE_CLIENT_ID &&
-      process.env.APPLE_TEAM_ID &&
-      process.env.APPLE_KEY_ID &&
-      process.env.APPLE_PRIVATE_KEY,
-    ),
     passkeysEnabled: true,
+    emailOtpAvailable: Boolean(emailTransport),
+    billing: {
+      enabled: billing.isEnabled(),
+      plans: await billing.publicPlans(),
+    },
   });
 });
 
 router.get("/me", requireUser, (req, res) => {
+  req.authUser = ensureSubscription(req.authUser);
   res.json({ user: publicUser(req.authUser) });
+});
+
+function userDataSync(user) {
+  return (
+    user.dataSync || {
+      preferences: { skis: true, logbook: true },
+      data: { skis: [], logbook: [] },
+      deleted: { skis: [], logbook: [] },
+    }
+  );
+}
+
+function syncRevision(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+function syncRevisions(sync) {
+  const result = { skis: Object.create(null), logbook: Object.create(null) };
+  for (const category of ["skis", "logbook"]) {
+    for (const item of [...sync.data[category], ...sync.deleted[category]]) {
+      result[category][String(item.id)] = syncRevision(item);
+    }
+  }
+  return result;
+}
+
+function protectedSyncIds(user, sync) {
+  const shares = (user.skiShares || []).filter(
+    (share) => share.status === "accepted" && share.permission === "edit",
+  );
+  const skiIds = new Set(shares.map((share) => share.skiId));
+  const logSkiIds = new Set(shares.filter((share) => share.includeLogbook).map((share) => share.skiId));
+  for (const id of user.sharedSyncProtected?.skis || []) skiIds.add(id);
+  const logIds = new Set(user.sharedSyncProtected?.logbook || []);
+  for (const entry of [...sync.data.logbook, ...sync.deleted.logbook]) {
+    if (logSkiIds.has(String(entry.skiId))) logIds.add(String(entry.id));
+  }
+  return {
+    skis: [...skiIds],
+    logbook: [...logIds],
+  };
+}
+
+function publicDataSync(sync, user) {
+  return {
+    accountId: user.id,
+    revisions: syncRevisions(sync),
+    protectedIds: protectedSyncIds(user, sync),
+    preferences: sync.preferences,
+    data: {
+      skis: sync.preferences.skis ? sync.data.skis : [],
+      logbook: sync.preferences.logbook ? sync.data.logbook : [],
+    },
+    deleted: {
+      skis: sync.preferences.skis ? sync.deleted.skis : [],
+      logbook: sync.preferences.logbook ? sync.deleted.logbook : [],
+    },
+  };
+}
+
+router.get("/sync", requireUser, (req, res) => {
+  res.json(publicDataSync(userDataSync(req.authUser), req.authUser));
+});
+
+router.put("/sync", requireUser, (req, res) => {
+  const preferences = req.body?.preferences;
+  const data = req.body?.data;
+  const deleted = req.body?.deleted || {};
+  if (
+    !preferences ||
+    typeof preferences.skis !== "boolean" ||
+    typeof preferences.logbook !== "boolean"
+  ) {
+    return res.status(400).json({ error: "Ungültige Synchronisierungsauswahl." });
+  }
+
+  const current = userDataSync(req.authUser);
+  const revisions = syncRevisions(current);
+  const protectedIds = protectedSyncIds(req.authUser, current);
+  const next = {
+    preferences,
+    data: {},
+    deleted: {},
+  };
+  for (const category of ["skis", "logbook"]) {
+    if (!preferences[category]) {
+      next.data[category] = [];
+      next.deleted[category] = [];
+      continue;
+    }
+    if (
+      !validateItems(data?.[category]) ||
+      !validateDeletions(deleted[category] || [])
+    ) {
+      return res.status(400).json({ error: "Ungültige Synchronisierungsdaten." });
+    }
+    const protectedSet = new Set(protectedIds[category]);
+    for (const item of [...data[category], ...(deleted[category] || [])]) {
+      const id = String(item.id);
+      if (!protectedSet.has(id) || !revisions[category][id]) continue;
+      if (syncRevision(item) === revisions[category][id]) continue;
+      if (req.body?.baseRevisions?.[category]?.[id] !== revisions[category][id]) {
+        return res.status(409).json({
+          code: "shared-sync-conflict",
+          error: "Geteilte Daten wurden zwischenzeitlich geändert. Bitte synchronisiere erneut.",
+        });
+      }
+    }
+
+    const serializedSize = Buffer.byteLength(
+      JSON.stringify({
+        items: data[category],
+        deleted: deleted[category] || [],
+      }),
+    );
+    if (serializedSize > 4 * 1024 * 1024) {
+      return res.status(413).json({
+        error: "Die Synchronisierungsdaten überschreiten die zulässige Größe.",
+      });
+    }
+
+    const merged = mergeCategoryData(
+      current.data[category] || [],
+      current.deleted[category] || [],
+      data[category].map((item) => ({ ...item, id: String(item.id) })),
+      deleted[category] || [],
+    );
+    next.data[category] = merged.items;
+    next.deleted[category] = merged.deleted;
+  }
+
+  const skiIds = new Set(next.data.skis.map((ski) => String(ski.id)));
+  const skiShares = (req.authUser.skiShares || []).filter((share) => skiIds.has(share.skiId));
+  const user = store.update(req.authUser.id, { dataSync: next, skiShares });
+  res.json(publicDataSync(user.dataSync, user));
+});
+
+require("../ski-shares")(router, {
+  store, requireUser, checkRateLimit, beginEmailCodeChallenge, verifyEmailCode,
+  emailCodeErrorMessage, emailCodeErrorStatus,
+});
+
+function sendBillingError(res, error) {
+  if (error instanceof BillingError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  console.error("Stripe-Anfrage fehlgeschlagen:", error.message);
+  res.status(502).json({
+    error:
+      "Der Zahlungsanbieter ist gerade nicht erreichbar. Bitte versuche es später erneut.",
+  });
+}
+
+router.post(
+  "/billing/checkout",
+  requireUser,
+  checkRateLimit,
+  async (req, res) => {
+    try {
+      const url = await billing.createCheckoutSession(
+        req.authUser,
+        String(req.body?.interval || ""),
+      );
+      res.json({ url });
+    } catch (error) {
+      sendBillingError(res, error);
+    }
+  },
+);
+
+router.post(
+  "/billing/portal",
+  requireUser,
+  checkRateLimit,
+  async (req, res) => {
+    try {
+      res.json({ url: await billing.createPortalSession(req.authUser) });
+    } catch (error) {
+      sendBillingError(res, error);
+    }
+  },
+);
+
+router.post("/subscription/free", requireUser, (req, res) => {
+  if (req.authUser.subscription?.plan === "pro") {
+    return res.status(400).json({
+      error: "Ein dauerhaftes Pro-Geschenk kann nicht herabgestuft werden.",
+    });
+  }
+  const updated = store.update(req.authUser.id, {
+    subscription: {
+      ...(req.authUser.subscription || {}),
+      plan: "free",
+      trialStartedAt:
+        req.authUser.subscription?.trialStartedAt ||
+        new Date(Date.now() - TRIAL_DURATION_MS).toISOString(),
+      freeSelectedAt: new Date().toISOString(),
+    },
+  });
+  res.json({ user: publicUser(updated) });
+});
+
+router.post(
+  "/subscription/gift-codes",
+  checkRateLimit,
+  requireGiftCodeAdmin,
+  (req, res) => {
+    const giftCode = store.createGiftCode(req.body?.note);
+    res.status(201).json({ giftCode });
+  },
+);
+
+router.get(
+  "/subscription/gift-codes",
+  checkRateLimit,
+  requireGiftCodeAdmin,
+  (req, res) => {
+    res.json({ giftCodes: store.listGiftCodes() });
+  },
+);
+
+router.delete(
+  "/subscription/gift-codes/:id",
+  checkRateLimit,
+  requireGiftCodeAdmin,
+  (req, res) => {
+    if (!store.removeGiftCode(req.params.id)) {
+      return res
+        .status(404)
+        .json({ error: "Der Pro-Code wurde nicht gefunden." });
+    }
+    res.status(204).end();
+  },
+);
+
+router.post("/subscription/redeem", requireUser, checkRateLimit, (req, res) => {
+  if (req.authUser.subscription?.plan === "pro") {
+    return res
+      .status(409)
+      .json({ error: "Für dieses Konto ist Pro bereits aktiv." });
+  }
+  const code = String(req.body?.code || "");
+  if (!code || code.length > 64) {
+    return res
+      .status(400)
+      .json({ error: "Bitte gib einen gültigen Code ein." });
+  }
+  try {
+    const updated = store.redeemGiftCode(code, req.authUser.id);
+    res.json({ user: publicUser(updated) });
+  } catch (error) {
+    const messages = {
+      "gift-code-invalid": "Der Pro-Code ist ungültig.",
+      "gift-code-used": "Dieser Pro-Code wurde bereits verwendet.",
+      "gift-code-expired": "Dieser Pro-Code ist abgelaufen.",
+    };
+    res.status(400).json({
+      error:
+        messages[error.message] ||
+        "Der Pro-Code konnte nicht eingelöst werden.",
+    });
+  }
 });
 
 router.post("/register", checkRateLimit, validateProfile, (req, res) => {
@@ -437,6 +963,10 @@ router.post("/register", checkRateLimit, validateProfile, (req, res) => {
     passwordHash: hashPassword(password),
     providers: [],
     credentials: [],
+    subscription: {
+      plan: "free",
+      trialStartedAt: now,
+    },
     createdAt: now,
     updatedAt: now,
   });
@@ -446,15 +976,153 @@ router.post("/register", checkRateLimit, validateProfile, (req, res) => {
   });
 });
 
-router.post("/login", checkRateLimit, (req, res) => {
+router.post("/login", checkRateLimit, async (req, res, next) => {
   const user = store.findByEmail(req.body.email);
   if (!user || !verifyPassword(req.body.password, user.passwordHash)) {
     return res
       .status(401)
       .json({ error: "E-Mail-Adresse oder Passwort ist falsch." });
   }
-  createSession(res, user.id, Boolean(req.body.remember));
+  try {
+    res.json(await completeLogin(res, user, Boolean(req.body.remember)));
+  } catch (error) {
+    if (
+      ["email-code-unavailable", "email-code-delivery-failed"].includes(
+        error.message,
+      )
+    ) {
+      return res.status(503).json({ error: emailCodeErrorMessage(error) });
+    }
+    next(error);
+  }
+});
+
+router.post("/email-2fa/verify-login", checkRateLimit, (req, res) => {
+  let pending;
+  try {
+    pending = verifyEmailCode(req, res, "login");
+  } catch (error) {
+    res.status(400).json({ error: emailCodeErrorMessage(error) });
+    return;
+  }
+  const user = store.findById(pending.userId);
+  if (!user || !user.emailTwoFactorEnabled) {
+    return res.status(401).json({
+      error: "Die Anmeldung ist nicht mehr gültig. Bitte starte sie erneut.",
+    });
+  }
+  createSession(res, user.id, pending.remember);
   res.json({ user: publicUser(user) });
+});
+
+router.post("/email-2fa/resend-login", checkRateLimit, async (req, res) => {
+  try {
+    await resendEmailCode(req, res, "login");
+  } catch (error) {
+    res
+      .status(emailCodeErrorStatus(error))
+      .json({ error: emailCodeErrorMessage(error) });
+  }
+});
+
+router.post("/email-2fa/cancel-login", (req, res) => {
+  const id = parseCookies(req.headers.cookie)[EMAIL_CODE_COOKIE_NAME];
+  if (id) emailCodeChallenges.delete(id);
+  clearEmailCodeCookie(res);
+  res.status(204).end();
+});
+
+router.post(
+  "/email-2fa/enable",
+  requireUser,
+  checkRateLimit,
+  requireSensitiveConfirmation,
+  async (req, res) => {
+    if (req.authUser.emailTwoFactorEnabled) {
+      return res.status(409).json({ error: "E-Mail-2FA ist bereits aktiv." });
+    }
+    try {
+      res.json(await beginEmailCodeChallenge(res, req.authUser, "enable"));
+    } catch (error) {
+      res
+        .status(emailCodeErrorStatus(error))
+        .json({ error: emailCodeErrorMessage(error) });
+    }
+  },
+);
+
+router.post(
+  "/email-2fa/enable/verify",
+  requireUser,
+  checkRateLimit,
+  (req, res) => {
+    let pending;
+    try {
+      pending = verifyEmailCode(req, res, "enable");
+    } catch (error) {
+      res
+        .status(emailCodeErrorStatus(error))
+        .json({ error: emailCodeErrorMessage(error) });
+      return;
+    }
+    if (pending.userId !== req.authUser.id) {
+      return res.status(400).json({
+        error: "Die E-Mail-Prüfung ist fehlgeschlagen.",
+      });
+    }
+    const updated = store.update(req.authUser.id, {
+      emailTwoFactorEnabled: true,
+    });
+    res.json({ enabled: true, user: publicUser(updated) });
+  },
+);
+
+router.post(
+  "/email-2fa/enable/resend",
+  requireUser,
+  checkRateLimit,
+  async (req, res) => {
+    try {
+      const { pending } = getEmailCodeChallenge(req, res, "enable");
+      if (pending.userId !== req.authUser.id) {
+        return res.status(400).json({
+          error: "Die E-Mail-Prüfung ist fehlgeschlagen.",
+        });
+      }
+      await resendEmailCode(req, res, "enable");
+    } catch (error) {
+      res
+        .status(emailCodeErrorStatus(error))
+        .json({ error: emailCodeErrorMessage(error) });
+    }
+  },
+);
+
+router.post(
+  "/email-2fa/disable",
+  requireUser,
+  checkRateLimit,
+  requireSensitiveConfirmation,
+  (req, res) => {
+    if (!req.authUser.emailTwoFactorEnabled) {
+      return res.status(400).json({ error: "E-Mail-2FA ist nicht aktiv." });
+    }
+    for (const [id, challenge] of emailCodeChallenges) {
+      if (challenge.userId === req.authUser.id) emailCodeChallenges.delete(id);
+    }
+    const updated = store.update(req.authUser.id, {
+      emailTwoFactorEnabled: false,
+    });
+    res.json({ enabled: false, user: publicUser(updated) });
+  },
+);
+
+router.post("/email-2fa/enable/cancel", requireUser, (req, res) => {
+  const id = parseCookies(req.headers.cookie)[EMAIL_CODE_COOKIE_NAME];
+  const pending = id && emailCodeChallenges.get(id);
+  if (pending?.userId === req.authUser.id) emailCodeChallenges.delete(id);
+  clearEmailCodeCookie(res);
+  res.status(204).end();
 });
 
 router.post("/logout", requireUser, (req, res) => {
@@ -516,85 +1184,19 @@ router.get("/google/callback", async (req, res) => {
       profile.given_name,
       profile.family_name,
     );
-    createSession(res, user.id, true);
-    res.redirect("/profile.html");
+    const login = await completeLogin(res, user, true);
+    res.redirect(
+      login.requiresEmailCode
+        ? "/login.html?email2fa=required"
+        : "/profile.html",
+    );
   } catch (error) {
     console.error("Google-Anmeldung fehlgeschlagen:", error.message);
-    res.redirect("/login.html?oauth=failed");
-  }
-});
-
-router.get("/apple", (req, res) => {
-  if (
-    !process.env.APPLE_CLIENT_ID ||
-    !process.env.APPLE_TEAM_ID ||
-    !process.env.APPLE_KEY_ID ||
-    !process.env.APPLE_PRIVATE_KEY
-  ) {
-    return res.redirect("/login.html?oauth=unavailable");
-  }
-  const nonce = crypto.randomBytes(32).toString("base64url");
-  const state = setOAuthState(res, "apple", nonce);
-  const url = new URL("https://appleid.apple.com/auth/authorize");
-  url.search = new URLSearchParams({
-    client_id: process.env.APPLE_CLIENT_ID,
-    redirect_uri: `${appOrigin}/api/auth/apple/callback`,
-    response_type: "code id_token",
-    response_mode: "form_post",
-    scope: "name email",
-    state,
-    nonce,
-  }).toString();
-  res.redirect(url.toString());
-});
-
-router.post("/apple/callback", async (req, res) => {
-  try {
-    const pending = consumeOAuthState(req, res, "apple");
-    const tokenResponse = await fetch("https://appleid.apple.com/auth/token", {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: process.env.APPLE_CLIENT_ID,
-        client_secret: createAppleClientSecret(),
-        code: String(req.body.code || ""),
-        grant_type: "authorization_code",
-        redirect_uri: `${appOrigin}/api/auth/apple/callback`,
-      }),
-    });
-    if (!tokenResponse.ok)
-      throw new Error("Apple hat die Anmeldung nicht bestätigt.");
-    const token = await tokenResponse.json();
-    const claims = await verifyAppleIdentityToken(
-      token.id_token,
-      process.env.APPLE_CLIENT_ID,
-      pending.nonce,
+    res.redirect(
+      error.message.startsWith("email-code-")
+        ? "/login.html?email2fa=unavailable"
+        : "/login.html?oauth=failed",
     );
-    if (!claims.email)
-      throw new Error("Apple hat keine E-Mail-Adresse übertragen.");
-    let name = {};
-    if (req.body.user) {
-      try {
-        name = JSON.parse(req.body.user).name || {};
-      } catch (error) {
-        console.error(
-          "Apple-Profilname konnte nicht gelesen werden:",
-          error.message,
-        );
-      }
-    }
-    const user = oauthUser(
-      "apple",
-      claims.sub,
-      store.normalizeEmail(claims.email),
-      name.firstName,
-      name.lastName,
-    );
-    createSession(res, user.id, true);
-    res.redirect("/profile.html");
-  } catch (error) {
-    console.error("Apple-Anmeldung fehlgeschlagen:", error.message);
-    res.redirect("/login.html?oauth=failed");
   }
 });
 
@@ -626,6 +1228,15 @@ router.patch(
     const sensitiveChange =
       req.validProfile.email !== req.authUser.email ||
       Boolean(req.body.password);
+    if (
+      req.validProfile.email !== req.authUser.email &&
+      req.authUser.emailTwoFactorEnabled
+    ) {
+      return res.status(409).json({
+        error:
+          "Bitte deaktiviere die E-Mail-Zwei-Faktor-Authentifizierung, bevor du deine E-Mail-Adresse änderst.",
+      });
+    }
     const updated = store.update(req.authUser.id, {
       ...req.validProfile,
       ...(req.body.password
@@ -661,7 +1272,12 @@ router.delete(
   requireUser,
   checkRateLimit,
   requireSensitiveConfirmation,
-  (req, res) => {
+  async (req, res) => {
+    try {
+      await billing.cancelSubscriptionForDeletion(req.authUser);
+    } catch (error) {
+      return sendBillingError(res, error);
+    }
     store.deleteUserSessions(req.authUser.id);
     store.delete(req.authUser.id);
     res.clearCookie(COOKIE_NAME, { path: "/" });
@@ -796,9 +1412,12 @@ router.post("/webauthn/login/verify", checkRateLimit, async (req, res) => {
 
     credential.counter = verification.authenticationInfo.newCounter;
     store.update(user.id, { credentials: user.credentials });
-    createSession(res, user.id, Boolean(req.body.remember));
-    res.json({ verified: true, user: publicUser(user) });
+    const login = await completeLogin(res, user, Boolean(req.body.remember));
+    res.json({ verified: true, ...login });
   } catch (error) {
+    if (error.message.startsWith("email-code-")) {
+      return res.status(503).json({ error: emailCodeErrorMessage(error) });
+    }
     res.status(400).json({
       error: "Passkey-Anmeldung fehlgeschlagen.",
     });
@@ -806,3 +1425,8 @@ router.post("/webauthn/login/verify", checkRateLimit, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.requireUser = requireUser;
+module.exports.requireSameOrigin = requireSameOrigin;
+module.exports.getUserFromRequest = getUserFromRequest;
+module.exports.oauthUser = oauthUser;
+module.exports.billing = billing;

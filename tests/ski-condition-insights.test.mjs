@@ -56,7 +56,7 @@ test("keeps equally scoring generalized conditions and ignores other skis", () =
     getSuitableSkiConditions(entries, "ski-1").map(
       (condition) => condition.i18nKey,
     ),
-    ["logbook.snowGroupOldHardIcy", "logbook.snowGroupWetRotten"],
+    ["logbook.snowGroupHardIcy", "logbook.snowGroupWetRotten"],
   );
 });
 

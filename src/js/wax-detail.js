@@ -28,6 +28,9 @@ import { initWaxDetailPage } from './pages/wax-detail.js';
 function bootstrap() {
   initI18n();
   initWaxDetailPage();
+  if (typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event("skibase:content-ready"));
+  }
 }
 
 if (document.readyState === 'loading') {

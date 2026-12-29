@@ -29,7 +29,10 @@ import {
   moveSki,
 } from '../data/ski-storage.js';
 import { brandModels } from '../data/ski-models.js';
+import { isSharedByMe, isSharedSkiId } from '../data/shared-skis.js';
 import { createSkiCard } from '../components/ski-card.js';
+import { initPlanLimitLinks } from '../components/plan-limit-links.js';
+import { initInfoToggle } from '../components/info-toggle.js';
 import {
   initDetailModal,
   openDetailModal,
@@ -37,6 +40,8 @@ import {
 import { openFeatureNotice } from '../utils/notices.js';
 import { t } from '../lang/lang.js';
 import { escapeHtml } from '../utils/dom.js';
+import { attachSearchSuggestions } from '../components/search-suggestions.js';
+import { buildSkiSearchCandidates } from '../utils/search-suggestions.js';
 import {
   STANDARD_GRINDS,
   getCustomGrinds,
@@ -46,6 +51,7 @@ let isEditMode = false;
 let isMenuOpen = false;
 let isFilterPanelOpen = false;
 let finishPendingDropImmediately = null;
+let searchSuggestionsController = null;
 
 const filterState = {
   brands: new Set(),
@@ -315,33 +321,76 @@ function setMenuOpen(open) {
   }
   if (openMenuBtn) {
     openMenuBtn.setAttribute('aria-expanded', String(isMenuOpen));
-    openMenuBtn.classList.toggle('border-white/50', isMenuOpen);
-    openMenuBtn.classList.toggle('border-white/20', !isMenuOpen);
+    openMenuBtn.classList.toggle('border-violet-300', isMenuOpen);
+    openMenuBtn.classList.toggle('border-violet-400/50', !isMenuOpen);
   }
 }
 
+function getSkiCreationTimestamp(ski) {
+  const createdMs = Date.parse(ski?.createdAt || '');
+  if (Number.isFinite(createdMs)) return createdMs;
+  const idMatch = String(ski?.id || '').match(/^ski-(\d+)$/);
+  return idMatch ? Number(idMatch[1]) : Number.MAX_SAFE_INTEGER;
+}
+
+function getDefaultOrderedSkiIds(skis) {
+  const owned = [];
+  const shared = [];
+  skis.forEach((ski, index) => {
+    if (isSharedSkiId(ski?.id)) {
+      shared.push(String(ski.id));
+    } else {
+      owned.push({ id: String(ski.id), ts: getSkiCreationTimestamp(ski), index });
+    }
+  });
+  owned.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.index - b.index));
+  return [...owned.map((item) => item.id), ...shared];
+}
+
+function syncResetSkiOrderButton(skis = getStoredSkis()) {
+  const resetSkiOrderBtn = document.getElementById('resetSkiOrderBtn');
+  if (!resetSkiOrderBtn) return;
+  const currentIds = skis.map((ski) => String(ski.id));
+  const defaultIds = getDefaultOrderedSkiIds(skis);
+  const isDefaultOrder =
+    currentIds.length === defaultIds.length &&
+    currentIds.every((id, idx) => id === defaultIds[idx]);
+  resetSkiOrderBtn.disabled = isDefaultOrder;
+}
+
 /**
- * Toggles header action buttons (add vs. reset filters, three-dots menu vs. green checkmark)
+ * Toggles header action buttons (add vs. reset filters/order, three-dots menu vs. green checkmark)
  * depending on whether filter drawer or edit mode is active.
  */
 function syncHeaderActionButtons() {
   const showDoneBtn = isEditMode || isFilterPanelOpen;
   const addSkiHeaderBtn = document.getElementById('addSkiHeaderBtn');
   const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+  const resetSkiOrderBtn = document.getElementById('resetSkiOrderBtn');
+  const pageInfoButton = document.getElementById('pageInfoButton');
   const openMenuBtn = document.getElementById('openMenuBtn');
   const finishEditModeBtn = document.getElementById('finishEditModeBtn');
 
   if (addSkiHeaderBtn) {
-    addSkiHeaderBtn.classList.toggle('hidden', isFilterPanelOpen);
+    addSkiHeaderBtn.classList.toggle('hidden', showDoneBtn);
   }
   if (resetFiltersBtn) {
     resetFiltersBtn.classList.toggle('hidden', !isFilterPanelOpen);
+  }
+  if (resetSkiOrderBtn) {
+    resetSkiOrderBtn.classList.toggle('hidden', !isEditMode);
+  }
+  if (pageInfoButton) {
+    pageInfoButton.classList.toggle('hidden', showDoneBtn);
   }
   if (openMenuBtn) {
     openMenuBtn.classList.toggle('hidden', showDoneBtn);
   }
   if (finishEditModeBtn) {
     finishEditModeBtn.classList.toggle('hidden', !showDoneBtn);
+  }
+  if (isEditMode) {
+    syncResetSkiOrderButton();
   }
 }
 
@@ -387,6 +436,9 @@ export function setEditMode(enabled) {
 
   if (searchInput) {
     searchInput.disabled = isEditMode;
+    if (isEditMode) {
+      searchSuggestionsController?.hide();
+    }
   }
 
   renderSkis();
@@ -659,21 +711,52 @@ export function renderSkis() {
   const filtered = isEditMode ? skis : filterSkis(skis, filterState, query);
 
   syncFilterDrawerUI(skis, filtered.length);
+  if (isEditMode) {
+    syncResetSkiOrderButton(skis);
+  }
   renderActiveFiltersBar(skis);
 
   // If no skis exist at all
   if (skis.length === 0) {
     skiContainer.innerHTML = `
-      <div class="flex flex-col items-center justify-center py-16 px-4 text-center space-y-4">
+      <div class="flex flex-col items-center justify-center py-5 px-1 space-y-5">
         <div class="w-16 h-16 rounded-3xl bg-card-dark border border-subtle flex items-center justify-center text-primary shadow-inner">
           <span class="material-symbols-outlined text-[36px]">downhill_skiing</span>
         </div>
-        <div class="space-y-1.5 max-w-[280px]">
-          <h3 class="text-base font-bold text-off-white" data-i18n="overview.emptyTitle">${escapeHtml(t('overview.emptyTitle'))}</h3>
+        <div class="space-y-1.5 max-w-[300px] text-center">
+          <h3 class="text-xl font-bold text-off-white">${escapeHtml(t('overview.welcomeTitle'))}</h3>
+          <p class="text-sm leading-relaxed text-off-white/60">${escapeHtml(t('overview.welcomeHint'))}</p>
+        </div>
+        <ol class="w-full space-y-2.5 text-left">
+          <li class="flex gap-3 rounded-2xl border border-subtle bg-card-dark p-3.5">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary">1</span>
+            <span>
+              <span class="block text-sm font-bold text-off-white">${escapeHtml(t('overview.setupStepSkiTitle'))}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-off-white/50">${escapeHtml(t('overview.setupStepSkiHint'))}</span>
+            </span>
+          </li>
+          <li class="flex gap-3 rounded-2xl border border-subtle bg-card-dark p-3.5">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary">2</span>
+            <span>
+              <span class="block text-sm font-bold text-off-white">${escapeHtml(t('overview.setupStepWaxTitle'))}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-off-white/50">${escapeHtml(t('overview.setupStepWaxHint'))}</span>
+            </span>
+          </li>
+          <li class="flex gap-3 rounded-2xl border border-subtle bg-card-dark p-3.5">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary">3</span>
+            <span>
+              <span class="block text-sm font-bold text-off-white">${escapeHtml(t('overview.setupStepUseTitle'))}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-off-white/50">${escapeHtml(t('overview.setupStepUseHint'))}</span>
+            </span>
+          </li>
+        </ol>
+        <div class="w-full rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.05] px-4 py-3 text-left">
+          <p class="text-xs leading-relaxed text-emerald-100/75">${escapeHtml(t('overview.localDataHint'))}</p>
         </div>
         <a
           href="new-ski.html"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-primary text-white text-xs font-bold shadow-lg shadow-primary/25 active:scale-95 transition-all hover:bg-primary/90 mt-2"
+          data-plan-limit="ski"
+          class="inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-primary text-white text-sm font-bold shadow-lg shadow-primary/25 active:scale-95 transition-all hover:bg-primary/90"
         >
           <span class="material-symbols-outlined text-[18px]">add</span>
           <span data-i18n="overview.addFirstSki">${escapeHtml(t('overview.addFirstSki'))}</span>
@@ -698,6 +781,7 @@ export function renderSkis() {
   filtered.forEach((ski, idx) => {
     const card = createSkiCard(ski, openDetailModal, {
       isEditMode,
+      sharedByMe: isSharedByMe(ski.id),
       index: idx,
       total: filtered.length,
     });
@@ -720,6 +804,36 @@ function initSearchAndFilters() {
   if (searchInputEl) {
     searchInputEl.addEventListener('input', () => {
       renderSkis();
+    });
+
+    searchSuggestionsController = attachSearchSuggestions({
+      inputEl: searchInputEl,
+      containerEl: document.getElementById('searchSuggestions'),
+      getCandidates: () =>
+        buildSkiSearchCandidates(getStoredSkis(), {
+          resolveBrand: resolveSkiBrand,
+          translateCategory: (type) => {
+            if (type === 'classic') return t('category.classic');
+            if (type === 'double-poling') return t('category.doublePoling');
+            return t('category.skating');
+          },
+          labels: {
+            ski: t('search.categorySki'),
+            brand: t('search.categoryBrand'),
+            model: t('search.categoryModel'),
+            grind: t('search.categoryGrind'),
+            wax: t('search.categoryWax'),
+            athlete: t('search.categoryAthlete'),
+            category: t('search.categoryCategory'),
+            tag: t('search.categoryTag'),
+          },
+        }),
+      onSelect: () => {
+        renderSkis();
+      },
+      getStrings: () => ({
+        didYouMean: t('search.didYouMean'),
+      }),
     });
   }
 
@@ -802,6 +916,9 @@ function initMenuButtons() {
   const menuEditSkisBtn = document.getElementById('menuEditSkisBtn');
   const menuSettingsBtn = document.getElementById('menuSettingsBtn');
   const finishEditModeBtn = document.getElementById('finishEditModeBtn');
+  const resetSkiOrderBtn = document.getElementById('resetSkiOrderBtn');
+
+  initInfoToggle();
 
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
@@ -842,6 +959,13 @@ function initMenuButtons() {
       if (isEditMode) {
         setEditMode(false);
       }
+    });
+  }
+
+  if (resetSkiOrderBtn) {
+    resetSkiOrderBtn.addEventListener('click', () => {
+      reorderSkisByIds(getDefaultOrderedSkiIds(getStoredSkis()));
+      renderSkis();
     });
   }
 
@@ -1092,6 +1216,7 @@ function initFeatureNotices() {
  * Initializes the overview page.
  */
 export function initOverviewPage() {
+  initPlanLimitLinks();
   initSearchAndFilters();
   initMenuButtons();
   initDragAndDrop();
@@ -1107,6 +1232,7 @@ export function initOverviewPage() {
   window.addEventListener('skibase:languagechange', () => {
     renderSkis();
   });
+  window.addEventListener('skibase:shared-updated', renderSkis);
 
   renderSkis();
 }

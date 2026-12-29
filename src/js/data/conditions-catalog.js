@@ -24,23 +24,37 @@ SOFTWARE.
 
 import { t } from '../lang/lang.js';
 
-export const PRECIPITATION_TYPES = [
-  { value: 'Kein Niederschlag', i18nKey: 'logbook.precipNone' },
+export const PRECIPITATION_GROUPS = [
   {
-    value: 'Kein bis geringer Niederschlag',
-    i18nKey: 'logbook.precipNoneToLight',
+    groupKey: 'logbook.precipGroupIntensity', // Intensität
+    items: [
+      { value: 'Kein Niederschlag', i18nKey: 'logbook.precipNone' },
+      {
+        value: 'Kein bis geringer Niederschlag',
+        i18nKey: 'logbook.precipNoneToLight',
+      },
+      { value: 'Geringer Niederschlag', i18nKey: 'logbook.precipSlight' },
+      { value: 'Leichter Niederschlag', i18nKey: 'logbook.precipLight' },
+      { value: 'Mäßiger Niederschlag', i18nKey: 'logbook.precipModerate' },
+      { value: 'Starker Niederschlag', i18nKey: 'logbook.precipHeavy' },
+    ],
   },
-  { value: 'Geringer Niederschlag', i18nKey: 'logbook.precipSlight' },
-  { value: 'Leichter Niederschlag', i18nKey: 'logbook.precipLight' },
-  { value: 'Mäßiger Niederschlag', i18nKey: 'logbook.precipModerate' },
-  { value: 'Starker Niederschlag', i18nKey: 'logbook.precipHeavy' },
-  { value: 'Regen', i18nKey: 'logbook.precipRain' },
-  { value: 'Nebel', i18nKey: 'logbook.precipFog' }
+  {
+    groupKey: 'logbook.precipGroupSpecial', // Besondere Formen
+    items: [
+      { value: 'Regen', i18nKey: 'logbook.precipRain' },
+      { value: 'Nebel', i18nKey: 'logbook.precipFog' },
+    ],
+  },
 ];
+
+export const PRECIPITATION_TYPES = PRECIPITATION_GROUPS.flatMap(
+  (group) => group.items
+);
 
 export const SNOW_TYPE_GROUPS = [
   {
-    groupKey: 'logbook.snowGroupNewPowder',
+    groupKey: 'logbook.snowGroupNewPowder', // Neu- & Pulverschnee
     items: [
       { value: 'Neuschnee', i18nKey: 'logbook.snowNew' },
       { value: 'Polar- / Kaltschnee', i18nKey: 'logbook.snowPolar' },
@@ -50,37 +64,34 @@ export const SNOW_TYPE_GROUPS = [
         value: 'Feinkörniger Pulverschnee',
         i18nKey: 'logbook.snowFinePowder',
       },
-      {
-        value: 'Grober nasser Pulverschnee',
-        i18nKey: 'logbook.snowCoarseWetPowder',
-      },
     ],
   },
   {
-    groupKey: 'logbook.snowGroupFineGranular',
+    groupKey: 'logbook.snowGroupTransformedGranular', // Umgewandelt & körnig
     items: [
       { value: 'Feinkörnig', i18nKey: 'logbook.snowFine' },
       { value: 'Feiner Schnee', i18nKey: 'logbook.snowFineSnow' },
       { value: 'Körniger Schnee', i18nKey: 'logbook.snowGranular' },
       { value: 'Grobkörnig', i18nKey: 'logbook.snowCoarse' },
-      { value: 'Marmorschnee', i18nKey: 'logbook.snowMarble' },
     ],
   },
   {
-    groupKey: 'logbook.snowGroupOldHardIcy',
+    groupKey: 'logbook.snowGroupHardIcy', // Hart & eisig
     items: [
       { value: 'Altschnee', i18nKey: 'logbook.snowOld' },
       { value: 'Alter und harter Schnee', i18nKey: 'logbook.snowOldHard' },
       { value: 'Harsch / Firn', i18nKey: 'logbook.snowCrustFirn' },
-      { value: 'Rauhreif', i18nKey: 'logbook.snowHoarfrost' },
+      { value: 'Marmorschnee', i18nKey: 'logbook.snowMarble' },
       { value: 'Eisig', i18nKey: 'logbook.snowIcy' },
-      { value: 'Kunstschnee', i18nKey: 'logbook.snowArtificial' },
     ],
   },
   {
-    groupKey: 'logbook.snowGroupWetRotten',
+    groupKey: 'logbook.snowGroupWetRotten', // Nass & faul
     items: [
-      { value: 'Wechselschnee', i18nKey: 'logbook.snowVariable' },
+      {
+        value: 'Grober nasser Pulverschnee',
+        i18nKey: 'logbook.snowCoarseWetPowder',
+      },
       { value: 'Nasser Schnee', i18nKey: 'logbook.snowWet' },
       { value: 'Grober und nasser Schnee', i18nKey: 'logbook.snowCoarseWet' },
       {
@@ -90,27 +101,50 @@ export const SNOW_TYPE_GROUPS = [
       { value: 'Sehr fauler Schnee', i18nKey: 'logbook.snowVeryRotten' },
     ],
   },
+  {
+    groupKey: 'logbook.snowGroupSpecialMixed', // Spezial & wechselhaft
+    items: [
+      { value: 'Wechselschnee', i18nKey: 'logbook.snowVariable' },
+      { value: 'Kunstschnee', i18nKey: 'logbook.snowArtificial' },
+      { value: 'Rauhreif', i18nKey: 'logbook.snowHoarfrost' },
+    ],
+  },
 ];
 
 export const SNOW_TYPES = SNOW_TYPE_GROUPS.flatMap((group) => group.items);
 
 export const TRACK_CONDITION_TYPES = [
-  { value: 'Sehr gute Strecke', i18nKey: 'logbook.trackVeryGood' },
-  { value: 'Noch gute Strecke', i18nKey: 'logbook.trackGood' },
-  { value: 'Normale Strecke', i18nKey: 'logbook.trackNormal' },
-  { value: 'Feste Strecke', i18nKey: 'logbook.trackFirm' },
-  { value: 'Harte Strecke', i18nKey: 'logbook.trackHard' },
-  { value: 'Hart oder vereiste Strecke', i18nKey: 'logbook.trackHardIcy' },
   {
-    value: 'Glatte und lockere Strecke',
-    i18nKey: 'logbook.trackSmoothLoose',
+    groupKey: 'logbook.trackGroupQuality', // Allgemeine Qualität
+    items: [
+      { value: 'Sehr gute Strecke', i18nKey: 'logbook.trackVeryGood' },
+      { value: 'Noch gute Strecke', i18nKey: 'logbook.trackGood' },
+      { value: 'Normale Strecke', i18nKey: 'logbook.trackNormal' },
+    ],
   },
-  { value: 'Teilweise verwehte Strecke', i18nKey: 'logbook.trackDrifted' },
-  { value: 'Feucht bis nasse Strecke', i18nKey: 'logbook.trackDampWet' },
-  { value: 'Schmutzige Strecke', i18nKey: 'logbook.trackDirty' },
   {
-    value: 'Sehr schlechte und schmutzige Strecke',
-    i18nKey: 'logbook.trackVeryBadDirty',
+    groupKey: 'logbook.trackGroupSurface', // Festigkeit & Struktur
+    items: [
+      {
+        value: 'Glatte und lockere Strecke',
+        i18nKey: 'logbook.trackSmoothLoose',
+      },
+      { value: 'Feste Strecke', i18nKey: 'logbook.trackFirm' },
+      { value: 'Harte Strecke', i18nKey: 'logbook.trackHard' },
+      { value: 'Hart oder vereiste Strecke', i18nKey: 'logbook.trackHardIcy' },
+    ],
+  },
+  {
+    groupKey: 'logbook.trackGroupImpaired', // Beeinträchtigt / Verschmutzt
+    items: [
+      { value: 'Teilweise verwehte Strecke', i18nKey: 'logbook.trackDrifted' },
+      { value: 'Feucht bis nasse Strecke', i18nKey: 'logbook.trackDampWet' },
+      { value: 'Schmutzige Strecke', i18nKey: 'logbook.trackDirty' },
+      {
+        value: 'Sehr schlechte und schmutzige Strecke',
+        i18nKey: 'logbook.trackVeryBadDirty',
+      },
+    ],
   },
 ];
 
@@ -121,7 +155,7 @@ const PRECIPITATION_KEY_MAP = Object.fromEntries(
   PRECIPITATION_TYPES.map((item) => [item.value, item.i18nKey])
 );
 const TRACK_KEY_MAP = Object.fromEntries(
-  TRACK_CONDITION_TYPES.map((item) => [item.value, item.i18nKey])
+  TRACK_CONDITION_TYPES.flatMap((group) => group.items).map((item) => [item.value, item.i18nKey])
 );
 
 export function translateSnowType(value) {
