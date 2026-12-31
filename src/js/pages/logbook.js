@@ -30,6 +30,7 @@ import {
 import { createLogbookCard } from '../components/logbook-card.js';
 import { initPlanLimitLinks } from '../components/plan-limit-links.js';
 import { initInfoToggle } from '../components/info-toggle.js';
+import { bindMenuHover } from '../components/hover-menu.js';
 import {
   SNOW_TYPE_GROUPS,
   SNOW_TYPES,
@@ -842,6 +843,7 @@ function exportData(format = 'csv') {
 function initFilterAndMenuListeners() {
   const headerMenuContainer = $('headerMenuContainer');
   const openMenuBtn = $('openMenuBtn');
+  const menuEl = $('headerDropdownMenu');
   const menuFilterSkiBtn = $('menuFilterSkiBtn');
   const menuExportSkiBtn = $('menuExportSkiBtn');
   const finishFilterModeBtn = $('finishFilterModeBtn');
@@ -861,9 +863,18 @@ function initFilterAndMenuListeners() {
 
   initInfoToggle();
 
+  const hoverMenu = bindMenuHover({
+    container: headerMenuContainer,
+    button: openMenuBtn,
+    menu: menuEl,
+    isOpen: () => isMenuOpen,
+    setOpen: setMenuOpen,
+  });
+
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (hoverMenu.shouldIgnoreClick()) return;
       setMenuOpen(!isMenuOpen);
     });
   }

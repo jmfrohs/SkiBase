@@ -27,6 +27,7 @@ SOFTWARE.
 
 <head>
   <meta charset="utf-8" />
+  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -127,22 +128,25 @@ SOFTWARE.
           aria-label="Wachsserie filtern" data-i18n-aria-label="waxLibrary.filterSeriesLabel"></div>
       </section>
 
-      <div class="flex items-center justify-between gap-3 px-1 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
         <p id="selectedCount" class="text-xs text-off-white/65"></p>
-        <button id="selectAllButton" type="button" class="text-xs font-semibold text-light-blue-info"
-          data-i18n="waxLibrary.selectAll">Alle auswählen</button>
+        <div class="ml-auto flex items-center gap-2">
+          <button id="selectAllButton" type="button"
+            class="inline-flex items-center gap-1 rounded-xl border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-400/20 active:scale-95 transition-all"
+            data-i18n="waxLibrary.selectAll">Alle auswählen</button>
+          <button id="resetButton" type="button" hidden
+            class="inline-flex items-center gap-1 rounded-xl border border-subtle bg-card-dark px-3 py-1.5 text-[11px] font-semibold text-off-white/65 hover:text-off-white hover:border-white/20 active:scale-95 transition-all"
+            data-i18n="waxLibrary.reset">Auswahl aufheben</button>
+        </div>
       </div>
       <section id="waxList" class="space-y-2" aria-live="polite"></section>
     </main>
 
-    <footer class="shrink-0 border-t border-subtle bg-card-dark/95 backdrop-blur-md px-5 py-3 space-y-2">
+    <footer class="shrink-0 border-t border-subtle bg-card-dark/95 backdrop-blur-md px-5 py-3">
       <button id="saveButton" type="button"
-        class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-xs font-bold text-white shadow-lg shadow-primary/20">
+        class="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 active:scale-95 transition-all">
         <span data-i18n="waxLibrary.save">Speichern</span>
       </button>
-      <button id="resetButton" type="button" data-i18n="waxLibrary.reset"
-        class="w-full py-2 rounded-xl border border-subtle text-xs text-off-white/55 hover:text-off-white">Auswahl
-        aufheben</button>
     </footer>
   </div>
   <script type="module" src="js/pages/wax-library.js"></script>

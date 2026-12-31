@@ -230,52 +230,30 @@ SOFTWARE.
                   <button
                     type="button"
                     data-target-state="fresh"
-                    class="wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold"
+                    class="wax-state-option flex items-center justify-center px-3.5 py-3 rounded-2xl border text-center transition-all text-xs font-semibold"
                   >
-                    <span class="material-symbols-outlined text-[18px]"
-                      >check_circle</span
-                    >
-                    <span data-i18n="waxState.fresh">Frisch gemacht</span>
+                    <span data-i18n="waxState.fresh">Einsatzbereit</span>
                   </button>
                   <button
                     type="button"
                     data-target-state="waxed"
-                    class="wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold"
+                    class="wax-state-option flex items-center justify-center px-3.5 py-3 rounded-2xl border text-center transition-all text-xs font-semibold"
                   >
-                    <span class="material-symbols-outlined text-[18px]"
-                      >iron</span
-                    >
                     <span data-i18n="waxState.waxed">Eingewachst</span>
                   </button>
                   <button
                     type="button"
-                    data-target-state="scraped"
-                    class="wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold"
+                    data-target-state="used"
+                    class="wax-state-option flex items-center justify-center px-3.5 py-3 rounded-2xl border text-center transition-all text-xs font-semibold"
                   >
-                    <span class="material-symbols-outlined text-[18px]"
-                      >auto_fix_high</span
-                    >
-                    <span data-i18n="waxState.scraped">Abgezogen</span>
+                    <span data-i18n="waxState.used">Gefahren</span>
                   </button>
                   <button
                     type="button"
                     data-target-state="dry"
-                    class="wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold"
+                    class="wax-state-option flex items-center justify-center px-3.5 py-3 rounded-2xl border text-center transition-all text-xs font-semibold"
                   >
-                    <span class="material-symbols-outlined text-[18px]"
-                      >warning</span
-                    >
                     <span data-i18n="waxState.dry">Ungewachst</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-target-state="used"
-                    class="wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold"
-                  >
-                    <span class="material-symbols-outlined text-[18px]"
-                      >downhill_skiing</span
-                    >
-                    <span data-i18n="waxState.used">Gefahren</span>
                   </button>
                 </div>
               </div>
@@ -559,7 +537,7 @@ SOFTWARE.
                 <label for="bindingSetting" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="binding.title">Bindungseinstellung</label>
                 <output for="bindingSetting" data-binding-output class="rounded-xl bg-primary/15 px-3 py-1 text-sm font-bold text-light-blue-info">0</output>
               </div>
-              <input id="bindingSetting" name="bindingSetting" data-binding-slider type="range" min="-3" max="3" step="1" value="0" class="w-full" style="accent-color:#2563eb" />
+              <input id="bindingSetting" name="bindingSetting" data-binding-slider type="range" min="-3" max="3" step="1" value="0" class="binding-slider" />
               <div class="flex justify-between text-xs font-semibold text-off-white/60" aria-hidden="true"><span>-3</span><span>-2</span><span>-1</span><span>0</span><span>+1</span><span>+2</span><span>+3</span></div>
             </section>
 

@@ -3,57 +3,19 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { createServer } from "node:net";
 import path from "node:path";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const serverRequire = createRequire(new URL("../server/package.json", import.meta.url));
 const dataDir = mkdtempSync(path.join(tmpdir(), "skibase-shares-"));
-const messages = [];
-const smtp = createServer((socket) => {
-  let buffer = "";
-  let message = "";
-  let reading = false;
-  socket.write("220 skibase.test ESMTP\r\n");
-  socket.on("data", (chunk) => {
-    buffer += chunk.toString("utf8");
-    let end;
-    while ((end = buffer.indexOf("\r\n")) !== -1) {
-      const line = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      if (reading && line === ".") {
-        reading = false;
-        messages.push(message);
-        message = "";
-        socket.write("250 OK\r\n");
-      } else if (reading) {
-        message += `${line}\n`;
-      } else if (/^DATA$/i.test(line)) {
-        reading = true;
-        socket.write("354 Send data\r\n");
-      } else if (/^QUIT$/i.test(line)) {
-        socket.write("221 Bye\r\n");
-        socket.end();
-      } else {
-        socket.write("250 OK\r\n");
-      }
-    }
-  });
-});
-await new Promise((resolve) => smtp.listen(0, "127.0.0.1", resolve));
 process.env.AUTH_DATA_DIR = dataDir;
-process.env.SMTP_HOST = "127.0.0.1";
-process.env.SMTP_PORT = String(smtp.address().port);
-process.env.SMTP_SECURE = "false";
-process.env.SMTP_FROM = "noreply@skibase.test";
 const express = serverRequire("express");
 const store = require("../server/auth-store.js");
 const authRouter = require("../server/routes/auth.js");
 
 test("ski shares enforce acceptance, permissions, revocation and revisions", async (t) => {
   t.after(() => rmSync(dataDir, { recursive: true, force: true }));
-  t.after(() => new Promise((resolve) => smtp.close(resolve)));
   const users = ["owner", "editor", "viewer", "stranger"].map((id) => {
     const user = store.create({
       id, email: `${id}@example.com`, providers: [], credentials: [],
@@ -97,21 +59,28 @@ test("ski shares enforce acceptance, permissions, revocation and revisions", asy
   assert.equal((await request("stranger", `/${editorShare}`)).status, 404);
   assert.equal((await request("editor", `/${editorShare}`)).status, 403);
   async function accept(user, shareId) {
-    const response = await fetch(`${url}/${shareId}/accept`, {
-      method: "POST", headers: { cookie: `skibase_session=${user}` },
-    });
-    assert.equal(response.status, 200);
-    const codeCookie = response.headers.getSetCookie().find((item) => /^skibase_email_code=[^;]+;/.test(item)).split(";")[0];
-    const code = messages.at(-1).match(/Dein SkiBase-Code lautet:\s*(\d{6})/)[1];
-    assert.equal((await request(user, `/${shareId}`)).status, 403);
-    const verify = await fetch(`${url}/${shareId}/verify`, {
-      method: "POST",
-      headers: { cookie: `skibase_session=${user}; ${codeCookie}`, "content-type": "application/json" },
-      body: JSON.stringify({ code }),
-    });
-    assert.equal(verify.status, 200, await verify.text());
+    assert.equal((await request(user, `/${shareId}/accept`, "POST")).status, 200);
   }
+  const controller = new AbortController();
+  const eventsResponse = await fetch(`${url}/events`, {
+    headers: { cookie: "skibase_session=owner" },
+    signal: controller.signal,
+  });
+  assert.equal(eventsResponse.status, 200);
+  const reader = eventsResponse.body.getReader();
+  const decoder = new TextDecoder();
+  let eventBuffer = "";
+  const readUntilEvent = async () => {
+    while (!eventBuffer.includes("event: shares-changed")) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      eventBuffer += decoder.decode(value, { stream: true });
+    }
+    return eventBuffer;
+  };
   await accept("editor", editorShare);
+  assert.match(await readUntilEvent(), /event: shares-changed/);
+  controller.abort();
   await accept("viewer", viewerShare);
   const editorData = (await request("editor", `/${editorShare}`)).body;
   const viewerData = (await request("viewer", `/${viewerShare}`)).body;

@@ -23,7 +23,16 @@ SOFTWARE.
 */
 
 import { getSkiById } from "../data/ski-storage.js";
-import { getDataSyncState, setDataSyncPreferences } from "../data/account-sync.js";
+import {
+  getDataSyncState,
+  initializeDataSync,
+  setDataSyncPreferences,
+} from "../data/account-sync.js";
+import {
+  getCachedSubscription,
+  getSubscription,
+} from "../data/subscription-state.js";
+import { renderProFeatureNotice } from "../components/plan-limit-notice.js";
 import { shareRequest } from "../data/shared-skis.js";
 import { initI18n, t } from "../lang/lang.js";
 
@@ -31,10 +40,51 @@ initI18n();
 const skiId = new URLSearchParams(location.search).get("skiId");
 const ski = getSkiById(skiId);
 const form = document.getElementById("shareForm");
+const mainSection = form?.closest("main");
+const accessNotice = document.getElementById("shareAccessNotice");
 const emailInput = document.getElementById("emailInput");
 const emailList = document.getElementById("emailList");
 const error = document.getElementById("error");
 const emails = [];
+
+function setFormDisabled(disabled) {
+  if (mainSection) mainSection.inert = disabled;
+  for (const element of form.elements) {
+    element.disabled = disabled;
+  }
+}
+
+function renderShareAccess() {
+  if (!ski || ski.sharedInfo) return;
+  const state = getDataSyncState();
+  const isPro = getCachedSubscription().plan === "pro";
+
+  if (!state.signedIn) {
+    renderProFeatureNotice(accessNotice, {
+      signedIn: false,
+      title: t("share.authProTitle"),
+      message: t("share.authRequired"),
+      hint: t("share.proHint"),
+    });
+    setFormDisabled(true);
+    return;
+  }
+
+  if (!isPro) {
+    renderProFeatureNotice(accessNotice, {
+      signedIn: true,
+      title: t("share.proTitle"),
+      message: t("share.proRequired"),
+      hint: t("share.proHint"),
+    });
+    setFormDisabled(true);
+    return;
+  }
+
+  accessNotice.classList.add("hidden");
+  accessNotice.replaceChildren();
+  setFormDisabled(false);
+}
 
 if (!ski || ski.sharedInfo) {
   form.hidden = true;
@@ -42,18 +92,22 @@ if (!ski || ski.sharedInfo) {
 } else {
   document.getElementById("skiName").textContent = ski.name || ski.model || "";
   document.getElementById("backLink").href = `ski-detail.html?skiId=${encodeURIComponent(String(ski.id))}`;
+  renderShareAccess();
+  Promise.all([initializeDataSync(), getSubscription()]).then(renderShareAccess);
+  window.addEventListener("skibase:sync-state-changed", renderShareAccess);
 }
 
 function renderEmails() {
   emailList.replaceChildren();
   for (const email of emails) {
     const row = document.createElement("li");
-    row.className = "flex items-center justify-between gap-2 rounded-xl bg-card-dark p-3 text-sm";
+    row.className = "flex items-center justify-between gap-2 rounded-2xl bg-off-white/5 border border-subtle px-4 py-2.5 text-sm";
     const label = document.createElement("span");
+    label.className = "truncate text-off-white";
     label.textContent = email;
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "text-rose-300";
+    remove.className = "text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors shrink-0";
     remove.textContent = t("share.remove");
     remove.addEventListener("click", () => {
       emails.splice(emails.indexOf(email), 1);

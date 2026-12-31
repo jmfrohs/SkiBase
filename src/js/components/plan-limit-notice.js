@@ -116,3 +116,74 @@ export function showPlanLimitNotice(message, type) {
   document.addEventListener("keydown", handleKeydown);
   profile.focus();
 }
+
+export function renderProFeatureNotice(
+  container,
+  { signedIn, title, message, hint, showSubscriptionLink = true },
+) {
+  if (!container) return;
+  container.replaceChildren();
+  container.classList.add("plan-limit-overlay--main");
+  container.classList.remove("hidden");
+
+  const panel = document.createElement("div");
+  panel.className = "plan-limit-dialog--inline";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "false");
+
+  const icon = document.createElement("img");
+  icon.className = "plan-limit-icon";
+  icon.src = "assets/logo.jpg";
+  icon.alt = "";
+  icon.setAttribute("aria-hidden", "true");
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "plan-limit-eyebrow";
+  eyebrow.textContent = t("subscription.limitEyebrow");
+
+  const heading = document.createElement("h2");
+  heading.className = "plan-limit-title";
+  heading.textContent = title;
+
+  const titleWrap = document.createElement("div");
+  titleWrap.append(eyebrow, heading);
+
+  const header = document.createElement("div");
+  header.className = "plan-limit-header";
+  header.append(icon, titleWrap);
+
+  const text = document.createElement("p");
+  text.className = "plan-limit-message";
+  text.textContent = message;
+
+  const hintEl = document.createElement("p");
+  hintEl.className = "plan-limit-hint";
+  hintEl.textContent = hint;
+
+  const actions = document.createElement("div");
+  actions.className = "plan-limit-actions";
+
+  if (!signedIn) {
+    const login = document.createElement("a");
+    login.className = "plan-limit-primary";
+    login.href = "login.html";
+    login.textContent = t("settings.signIn");
+    actions.append(login);
+    if (showSubscriptionLink) {
+      const profile = document.createElement("a");
+      profile.className = "plan-limit-secondary";
+      profile.href = "profile.html";
+      profile.textContent = t("subscription.openProfileLink");
+      actions.append(profile);
+    }
+  } else if (showSubscriptionLink) {
+    const profile = document.createElement("a");
+    profile.className = "plan-limit-primary";
+    profile.href = "profile.html";
+    profile.textContent = t("subscription.openProfileLink");
+    actions.append(profile);
+  }
+
+  panel.append(header, text, hintEl, actions);
+  container.append(panel);
+}

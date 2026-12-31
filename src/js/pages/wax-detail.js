@@ -623,4 +623,9 @@ export function initWaxDetailPage() {
   }
 
   renderWaxDetail(targetSkiId);
+  window.addEventListener('skibase:shared-updated', () => {
+    if (activeDetailSkiId) {
+      renderWaxDetail(activeDetailSkiId);
+    }
+  });
 }

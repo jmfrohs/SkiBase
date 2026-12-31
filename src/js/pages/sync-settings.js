@@ -28,19 +28,36 @@ import {
   initializeDataSync,
   setDataSyncPreferences,
 } from "../data/account-sync.js";
+import { renderProFeatureNotice } from "../components/plan-limit-notice.js";
 
 const syncSkis = document.getElementById("syncSkis");
 const syncLogbook = document.getElementById("syncLogbook");
+const mainSection = syncSkis?.closest("main");
 const dataSyncStatus = document.getElementById("dataSyncStatus");
-const dataSyncLogin = document.getElementById("dataSyncLogin");
+const syncProNotice = document.getElementById("syncProNotice");
 
 function renderDataSync() {
   const state = getDataSyncState();
+
+  if (mainSection) mainSection.inert = !state.signedIn;
   syncSkis.checked = state.preferences.skis;
   syncLogbook.checked = state.preferences.logbook;
   syncSkis.disabled = !state.signedIn;
   syncLogbook.disabled = !state.signedIn;
-  dataSyncLogin.classList.toggle("hidden", !state.loginRequired);
+
+  if (!state.signedIn) {
+    renderProFeatureNotice(syncProNotice, {
+      signedIn: false,
+      title: t("settings.syncAuthTitle"),
+      message: t("settings.signInForSync"),
+      hint: t("settings.syncAuthHint"),
+      showSubscriptionLink: false,
+    });
+  } else {
+    syncProNotice.classList.add("hidden");
+    syncProNotice.replaceChildren();
+  }
+
   dataSyncStatus.textContent = state.signedIn
     ? state.error
       ? t("settings.syncError")
@@ -75,5 +92,6 @@ async function updateDataSync() {
 
 syncSkis.addEventListener("change", updateDataSync);
 syncLogbook.addEventListener("change", updateDataSync);
+renderDataSync();
 initializeDataSync().then(renderDataSync);
 window.addEventListener("skibase:sync-state-changed", renderDataSync);

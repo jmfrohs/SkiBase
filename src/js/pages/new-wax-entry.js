@@ -637,7 +637,7 @@ function updateStateButtons() {
     const isSelected = st === targetState;
 
     btn.className =
-      "wax-state-option flex items-center gap-2 px-3.5 py-3 rounded-2xl border text-left transition-all text-xs font-semibold active:scale-[0.98] ";
+      "wax-state-option flex items-center justify-center px-3.5 py-3 rounded-2xl border text-center transition-all text-xs font-semibold active:scale-[0.98] ";
 
     if (!isSelected) {
       btn.className +=

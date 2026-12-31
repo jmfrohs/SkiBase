@@ -55,6 +55,9 @@ const WAX_SUGGESTIONS_CONNECT_SOURCES = [
   "https://nominatim.openstreetmap.org",
   "https://api.open-meteo.com",
   "https://geocoding-api.open-meteo.com",
+  "https://api.brightsky.dev",
+  "https://dataset.api.hub.geosphere.at",
+  "https://data.geo.admin.ch",
   "https://ovp.dresel.systems",
   "https://overpass.private.coffee",
 ].join(" ");

@@ -22,16 +22,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { getDataSyncState, initializeDataSync } from "./account-sync.js";
+import { getDataSyncState, initializeDataSync, syncNow } from "./account-sync.js";
 
 const API = "/api/auth/shares";
 const shared = new Map();
 const outgoingSkiIds = new Set();
+const eventListeners = new Set();
 let initialization;
 let pending = Promise.resolve();
 let mutationVersion = 0;
 let activeMutations = 0;
 let refreshInProgress;
+let eventSource;
 
 export async function shareRequest(path = "", options = {}) {
   const response = await fetch(`${API}${path}`, {
@@ -48,11 +50,42 @@ export async function shareRequest(path = "", options = {}) {
   return response.status === 204 ? null : response.json();
 }
 
+export function subscribeShareEvents(listener) {
+  eventListeners.add(listener);
+  if (!eventSource && typeof EventSource === "function") {
+    eventSource = new EventSource(`${API}/events`);
+    eventSource.addEventListener("shares-changed", () => {
+      for (const cb of eventListeners) cb();
+    });
+  }
+  return () => {
+    eventListeners.delete(listener);
+    if (eventListeners.size === 0 && eventSource) {
+      eventSource.close();
+      eventSource = null;
+    }
+  };
+}
+
+function handleRemoteShareChange() {
+  const state = getDataSyncState();
+  if (!initialization || !state.signedIn) return;
+  if (/\/(?:new-ski|new-wax-entry|new-log-entry)\.html$/.test(window.location?.pathname || "")) return;
+  if (state.preferences.skis || state.preferences.logbook) {
+    syncNow();
+    return;
+  }
+  refreshSharedSkis().catch((error) => {
+    console.error("Geteilte Ski konnten nicht aktualisiert werden:", error);
+  });
+}
+
 export function initializeSharedSkis() {
   if (!initialization) {
     initialization = (async () => {
       await initializeDataSync();
       if (!getDataSyncState().signedIn) return;
+      subscribeShareEvents(handleRemoteShareChange);
       await refreshSharedSkis();
     })();
   }
@@ -111,6 +144,15 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
       if (state.error) window.alert("Geteilte Ski sind ohne Verbindung nicht verfügbar.");
     }
   });
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", () => {
+      const state = getDataSyncState();
+      if (document.visibilityState === "visible" && initialization && state.signedIn &&
+          !state.preferences.skis && !state.preferences.logbook) {
+        handleRemoteShareChange();
+      }
+    });
+  }
 }
 
 export function sharedSkiId(shareId) {

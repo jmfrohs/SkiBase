@@ -62,6 +62,13 @@ export const translations = {
     "share.enterCode": "Gib den sechsstelligen Code aus deiner E-Mail ein.",
     "share.verify": "Bestätigen",
     "share.invitation": "Ski-Freigabe",
+    "share.authProTitle": "Anmeldung & Pro erforderlich",
+    "share.authRequired": "Bitte melde dich an, um Ski zu teilen. Diese Funktion ist nur mit SkiBase Pro verfügbar.",
+    "share.proTitle": "SkiBase Pro erforderlich",
+    "share.proRequired": "Das Teilen von Ski mit anderen Nutzerinnen und Nutzern ist nur mit SkiBase Pro verfügbar.",
+    "share.proHint": "Mit SkiBase Pro kannst du Ski, Wachshistorie und Logbucheinträge teilen.",
+    "share.sharedSkisAuthRequired": "Bitte melde dich an, um geteilte Ski zu sehen. Diese Funktion ist nur mit SkiBase Pro verfügbar.",
+    "share.sharedSkisProRequired": "Geteilte Ski und Einladungen sind nur mit SkiBase Pro verfügbar.",
 
     "common.back": "Zurück",
     "common.cancel": "Abbrechen",
@@ -186,6 +193,12 @@ export const translations = {
     "profile.save": "Änderungen speichern",
     "profile.saved": "Profildaten gespeichert.",
     "profile.saveError": "Die Profildaten konnten nicht gespeichert werden.",
+    "profile.unsavedTitle": "Änderungen speichern?",
+    "profile.unsavedMessage":
+      "Du hast deine persönlichen Daten geändert, aber noch nicht gespeichert. Möchtest du die Änderungen jetzt speichern?",
+    "profile.unsavedSave": "Speichern",
+    "profile.unsavedDiscard": "Nicht speichern",
+    "profile.unsavedCancel": "Abbrechen",
     "profile.subscription": "Abonnement",
     "profile.subscriptionStatus": "Free",
     "profile.subscriptionHint":
@@ -325,6 +338,8 @@ export const translations = {
     "settings.syncInactive": "Die Synchronisierung ist deaktiviert. Deine Daten bleiben auf diesem Gerät.",
     "settings.syncSaving": "Synchronisierungseinstellung wird gespeichert...",
     "settings.syncError": "Die Synchronisierung konnte nicht abgeschlossen werden.",
+    "settings.syncAuthTitle": "Anmeldung erforderlich",
+    "settings.syncAuthHint": "Melde dich mit deinem SkiBase-Konto an, um deine Daten geräteübergreifend zu synchronisieren.",
 
     "guiSettings.title": "Benutzeroberfläche",
     "guiSettings.appearance": "Darstellung",
@@ -803,6 +818,24 @@ export const translations = {
       "Für eine Schneetemperaturspanne fehlen ausreichende Wetterdaten oder eine modellierte Schneedecke. Die Empfehlung nutzt nur eine grobe Lufttemperatur-Schätzung; möglichst Schneetemperatur messen.",
     "waxSuggestions.manualAirFallback":
       "Grobschätzung anhand der manuell eingegebenen Lufttemperatur; die Schneetemperatur wurde nicht gemessen.",
+    "waxSuggestions.noSnowTitle": "Kein Schnee laut Wetteranalyse",
+    "waxSuggestions.noSnowBody":
+      "In den letzten {days} Tagen lag an diesem Ort kein nennenswerter Schnee (Tiefsttemperatur {minTemp} °C). Für diese Bedingungen ist aktuell kein Naturschnee vorhanden.",
+    "waxSuggestions.noSnowHint":
+      "Wettermodelle erfassen Kunstschnee-Loipen oder schattige Höhenlagen nicht immer exakt. Du kannst die Empfehlung trotzdem anzeigen oder eigene Werte eingeben.",
+    "waxSuggestions.showAnywayBtn":
+      "Trotzdem Empfehlung anzeigen (z. B. Kunstschnee / Halle)",
+    "waxSuggestions.uncertainSnowBanner":
+      "Hinweis: Laut {days}-Tage-Wettermodell liegt aktuell kaum oder kein Naturschnee (max. {maxDepthCm} cm in den letzten Tagen). Die Empfehlung nutzt die Lufttemperatur (z. B. für Kunst- oder Restschnee).",
+    "waxSuggestions.noSnowOverrideBanner":
+      "Hinweis: Laut 10-Tage-Wetteranalyse liegt aktuell kein Naturschnee. Die gezeigte Empfehlung basiert auf der Lufttemperatur (z. B. für Kunstschnee).",
+    "waxSuggestions.multiModelSummary":
+      "Wettermodelle: {present}/{total} melden Schnee",
+    "waxSuggestions.multiModelTempRange": "Luft {min} bis {max} °C",
+    "waxSuggestions.dwdStationsSummary": "Wetterstationen: {stations}",
+    "waxSuggestions.dwdSnowDepth": "gemessene Schneehöhe {cm} cm",
+    "waxSuggestions.locationElevation": "Loipenhöhe (m, optional)",
+    "waxSuggestions.elevationActive": "Berechnete Höhe: {elevation} m",
     "waxSuggestions.partialRange": "Deckt einen Teil der Schätzspanne ab",
     "waxSuggestions.rangeMidpoint": "Mitte der Schätzspanne",
     "waxSuggestions.airComparison": "Luft-basierter Vergleichswert",
@@ -933,13 +966,13 @@ export const translations = {
     "waxStats.inWax": "Im Wachs",
     "waxStats.open": "Offen / Alt",
 
-    "waxState.fresh": "Frisch gemacht",
+    "waxState.fresh": "Einsatzbereit",
     "waxState.freshDesc":
       "Gewachst, abgezogen & ausgebürstet – sofort einsatzbereit.",
     "waxState.waxed": "Eingewachst",
     "waxState.waxedDesc":
       "Wachs ist aufgebügelt (Lagerschutz) – vor dem Einsatz noch abziehen & bürsten.",
-    "waxState.scraped": "Abgezogen",
+    "waxState.scraped": "Nur abgezogen",
     "waxState.scrapedDesc":
       "Wachs ist abgezogen – vor dem Laufen noch ausbürsten.",
     "waxState.used": "Gefahren",
@@ -1091,6 +1124,13 @@ export const translations = {
     "share.enterCode": "Enter the six-digit code sent to your email.",
     "share.verify": "Confirm",
     "share.invitation": "Ski invitation",
+    "share.authProTitle": "Sign-in & Pro required",
+    "share.authRequired": "Please sign in to share skis. This feature is only available with SkiBase Pro.",
+    "share.proTitle": "SkiBase Pro required",
+    "share.proRequired": "Sharing skis with other users is only available with SkiBase Pro.",
+    "share.proHint": "With SkiBase Pro you can share skis, wax history, and logbook entries.",
+    "share.sharedSkisAuthRequired": "Please sign in to view shared skis. This feature is only available with SkiBase Pro.",
+    "share.sharedSkisProRequired": "Shared skis and invitations are only available with SkiBase Pro.",
 
     "common.back": "Back",
     "common.cancel": "Cancel",
@@ -1211,6 +1251,12 @@ export const translations = {
     "profile.save": "Save changes",
     "profile.saved": "Profile details saved.",
     "profile.saveError": "The profile details could not be saved.",
+    "profile.unsavedTitle": "Save changes?",
+    "profile.unsavedMessage":
+      "You have modified your personal details without saving. Do you want to save your changes now?",
+    "profile.unsavedSave": "Save",
+    "profile.unsavedDiscard": "Don't save",
+    "profile.unsavedCancel": "Cancel",
     "profile.subscription": "Subscription",
     "profile.subscriptionStatus": "Free",
     "profile.subscriptionHint": "Your current plan and included limits.",
@@ -1348,6 +1394,8 @@ export const translations = {
     "settings.syncInactive": "Synchronization is off. Your data stays on this device.",
     "settings.syncSaving": "Saving synchronization settings...",
     "settings.syncError": "Synchronization could not be completed.",
+    "settings.syncAuthTitle": "Sign-in required",
+    "settings.syncAuthHint": "Sign in with your SkiBase account to synchronize your data across devices.",
 
     "guiSettings.title": "Appearance",
     "guiSettings.appearance": "Appearance",
@@ -1819,6 +1867,24 @@ export const translations = {
       "Insufficient weather history or no modelled snow cover for a snow temperature range. This suggestion uses a rough air-temperature estimate; measure snow temperature if possible.",
     "waxSuggestions.manualAirFallback":
       "Rough estimate based on manually entered air temperature; snow temperature was not measured.",
+    "waxSuggestions.noSnowTitle": "No snow detected in weather history",
+    "waxSuggestions.noSnowBody":
+      "No significant snow cover was modelled at this location over the last {days} days (lowest temperature {minTemp} °C).",
+    "waxSuggestions.noSnowHint":
+      "Weather models do not always reflect artificial snow trails or shaded high-altitude loops. You can still view suggestions or enter your own measurements.",
+    "waxSuggestions.showAnywayBtn":
+      "Show suggestions anyway (e.g. artificial snow / indoor)",
+    "waxSuggestions.uncertainSnowBanner":
+      "Note: The {days}-day weather model shows little or no natural snow right now (max {maxDepthCm} cm recently). Suggestions use air temperature (e.g. for artificial or remnant snow).",
+    "waxSuggestions.noSnowOverrideBanner":
+      "Note: The 10-day weather analysis indicates no natural snow. Suggestions shown are based on air temperature (e.g. for artificial snow).",
+    "waxSuggestions.multiModelSummary":
+      "Weather models: {present}/{total} report snow",
+    "waxSuggestions.multiModelTempRange": "Air {min} to {max} °C",
+    "waxSuggestions.dwdStationsSummary": "Weather stations: {stations}",
+    "waxSuggestions.dwdSnowDepth": "measured snow depth {cm} cm",
+    "waxSuggestions.locationElevation": "Trail elevation (m, optional)",
+    "waxSuggestions.elevationActive": "Model elevation: {elevation} m",
     "waxSuggestions.partialRange": "Covers part of the estimated range",
     "waxSuggestions.rangeMidpoint": "Estimated range midpoint",
     "waxSuggestions.airComparison": "Air-based comparison",
@@ -1947,12 +2013,12 @@ export const translations = {
     "waxStats.inWax": "In Wax",
     "waxStats.open": "Needs Wax",
 
-    "waxState.fresh": "Freshly Prepped",
+    "waxState.fresh": "Ready to Ski",
     "waxState.freshDesc": "Waxed, scraped & brushed – ready to ski.",
-    "waxState.waxed": "Waxed (Unscraped)",
+    "waxState.waxed": "Waxed",
     "waxState.waxedDesc":
       "Hot wax applied for storage – scrape & brush before skiing.",
-    "waxState.scraped": "Scraped",
+    "waxState.scraped": "Scraped Only",
     "waxState.scrapedDesc": "Scraped – brush out base structure before skiing.",
     "waxState.used": "Used",
     "waxState.usedDesc": "Ski has been used since last waxing.",

@@ -809,14 +809,14 @@ router.put("/sync", requireUser, (req, res) => {
   }
 
   const skiIds = new Set(next.data.skis.map((ski) => String(ski.id)));
-  const skiShares = (req.authUser.skiShares || []).filter((share) => skiIds.has(share.skiId));
-  const user = store.update(req.authUser.id, { dataSync: next, skiShares });
+  const skiSharesList = (req.authUser.skiShares || []).filter((share) => skiIds.has(share.skiId));
+  const user = store.update(req.authUser.id, { dataSync: next, skiShares: skiSharesList });
+  skiShares.notifySyncUpdate(req.authUser, user);
   res.json(publicDataSync(user.dataSync, user));
 });
 
-require("../ski-shares")(router, {
-  store, requireUser, checkRateLimit, beginEmailCodeChallenge, verifyEmailCode,
-  emailCodeErrorMessage, emailCodeErrorStatus,
+const skiShares = require("../ski-shares")(router, {
+  store, requireUser, checkRateLimit,
 });
 
 function sendBillingError(res, error) {

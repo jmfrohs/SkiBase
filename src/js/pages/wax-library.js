@@ -48,9 +48,8 @@ let activeCategory = "all";
 let activeBrand = "all";
 let activeSeries = "all";
 let ownedWaxIds = getOwnedWaxIds();
-const serializeWaxSelection = (ids) => [...new Set(ids)].sort().join(",");
-let savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
 const openGroups = new Set();
+let isSaving = false;
 
 $("waxInfoButton").addEventListener("click", () => {
   const button = $("waxInfoButton");
@@ -121,9 +120,11 @@ function render() {
     groups.get(key).push(wax);
   });
 
+  const allWaxesSelected = ownedWaxIds.length === WAX_CATALOG.length;
   $("selectedCount").textContent = t("waxLibrary.selectedCount", { selected: ownedWaxIds.length, total: WAX_CATALOG.length });
-  $("selectAllButton").textContent =
-    ownedWaxIds.length === WAX_CATALOG.length ? t("waxLibrary.deselectAll") : t("waxLibrary.selectAll");
+  $("selectAllButton").hidden = allWaxesSelected;
+  $("selectAllButton").textContent = t("waxLibrary.selectAll");
+  $("resetButton").hidden = ownedWaxIds.length === 0;
 
   $("waxList").innerHTML = groups.size
     ? [...groups.entries()]
@@ -231,23 +232,22 @@ $("selectAllButton").addEventListener("click", () => {
   ownedWaxIds = saveOwnedWaxIds(
     ownedWaxIds.length === WAX_CATALOG.length ? [] : WAX_CATALOG.map((wax) => wax.id),
   );
-  savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
   render();
 });
 
 $("saveButton").addEventListener("click", async () => {
-  const currentWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
-  if (currentWaxSelectionKey === savedWaxSelectionKey) {
-    return;
+  if (isSaving) return;
+  isSaving = true;
+  try {
+    ownedWaxIds = saveOwnedWaxIds(ownedWaxIds);
+    await showSavedScreen();
+  } finally {
+    isSaving = false;
   }
-  ownedWaxIds = saveOwnedWaxIds(ownedWaxIds);
-  savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
-  await showSavedScreen();
 });
 $("resetButton").addEventListener("click", () => {
   resetOwnedWaxIds();
   ownedWaxIds = [];
-  savedWaxSelectionKey = serializeWaxSelection(ownedWaxIds);
   render();
 });
 

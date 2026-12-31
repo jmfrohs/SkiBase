@@ -18,7 +18,19 @@ import {
   getGrindTemperatureRange,
   updateCustomGrind,
 } from "../src/js/data/ski-configuration-storage.js";
-import { estimateSnowTemperatureRange } from "../src/js/data/snow-temperature.js";
+import {
+  analyzeMultiModelSnow,
+  analyzeSnowAvailability,
+  estimateSnowTemperatureRange,
+  normalizeMultiModelWeather,
+  parseBrightSkySources,
+  parseBrightSkyStations,
+  parseBrightSkyWeatherSnowDepth,
+  parseGeoSphereStations,
+  parseMeteoSwissCsvMeasurement,
+  parseMeteoSwissStacItems,
+  selectNearestGeoSphereStations,
+} from "../src/js/data/snow-temperature.js";
 
 function hourlySnowWeather() {
   const start = Date.UTC(2026, 0, 1);
@@ -391,4 +403,206 @@ test("pairs four glide and grip suggestions for classic skis", () => {
   assert.equal(dry.gripWaxes.length, 4);
   assert.equal(wet.gripWaxes.length, 4);
   assert.equal(wet.gripWaxes[0].category, "klister");
+});
+
+test("analyzeSnowAvailability classifies present, uncertain, and absent snow over 10 days", () => {
+  const start = Date.UTC(2026, 0, 1);
+  const time = Array.from({ length: 241 }, (_, index) =>
+    new Date(start + index * 3600000).toISOString().slice(0, 16),
+  );
+  const targetTime = time[240];
+
+  const present = analyzeSnowAvailability(
+    {
+      hourly: {
+        time,
+        snow_depth: time.map(() => 0.15),
+        snowfall: time.map(() => 0),
+        temperature_2m: time.map(() => -3),
+      },
+    },
+    targetTime,
+  );
+  assert.equal(present.status, "present");
+  assert.equal(present.hoursAnalyzed, 241);
+
+  const uncertainFromRecentSnow = analyzeSnowAvailability(
+    {
+      hourly: {
+        time,
+        snow_depth: time.map((_, i) => (i < 200 ? 0.08 : 0)),
+        snowfall: time.map(() => 0),
+        temperature_2m: time.map(() => 4),
+      },
+    },
+    targetTime,
+  );
+  assert.equal(uncertainFromRecentSnow.status, "uncertain");
+  assert.equal(uncertainFromRecentSnow.maxSnowDepth, 0.08);
+
+  const uncertainFromFrost = analyzeSnowAvailability(
+    {
+      hourly: {
+        time,
+        snow_depth: time.map(() => 0),
+        snowfall: time.map(() => 0),
+        temperature_2m: time.map((_, i) => (i === 50 ? -1.5 : 3)),
+      },
+    },
+    targetTime,
+  );
+  assert.equal(uncertainFromFrost.status, "uncertain");
+  assert.equal(uncertainFromFrost.minTemperature, -1.5);
+
+  const absent = analyzeSnowAvailability(
+    {
+      hourly: {
+        time,
+        snow_depth: time.map(() => 0),
+        snowfall: time.map(() => 0),
+        temperature_2m: time.map(() => 6.5),
+      },
+    },
+    targetTime,
+  );
+  assert.equal(absent.status, "none");
+  assert.equal(absent.minTemperature, 6.5);
+  assert.equal(absent.maxSnowDepth, 0);
+
+  assert.equal(analyzeSnowAvailability({ hourly: { time } }, targetTime), null);
+});
+
+test("normalizeMultiModelWeather, analyzeMultiModelSnow, and parseBrightSkyStations summarize multi-source data", () => {
+  const start = Date.UTC(2026, 0, 1);
+  const time = Array.from({ length: 49 }, (_, index) =>
+    new Date(start + index * 3600000).toISOString().slice(0, 16),
+  );
+  const targetTime = time[48];
+
+  const normalized = normalizeMultiModelWeather({
+    hourly: {
+      time,
+      temperature_2m_best_match: time.map(() => -4),
+      temperature_2m_icon_seamless: time.map(() => -5),
+      temperature_2m_ecmwf_ifs025: time.map(() => -2),
+      snow_depth_best_match: time.map(() => 0.12),
+      snow_depth_icon_seamless: time.map(() => 0.18),
+      snow_depth_ecmwf_ifs025: time.map(() => 0),
+      snowfall_best_match: time.map(() => 0),
+    },
+  });
+
+  assert.equal(normalized.hourly.temperature_2m[48], -4);
+  assert.equal(normalized.hourly.snow_depth[48], 0.12);
+
+  const consensus = analyzeMultiModelSnow(normalized, targetTime);
+  assert.equal(consensus.modelCount, 3);
+  assert.equal(consensus.presentCount, 2);
+  assert.equal(consensus.uncertainCount, 1);
+  assert.equal(consensus.maxSnowDepth, 0.18);
+  assert.equal(consensus.minTemp, -5);
+  assert.equal(consensus.maxTemp, -2);
+
+  const stations = parseBrightSkyStations({
+    weather: { source_id: 2, temperature: -3.4, snow_depth: 14 },
+    sources: [
+      { id: 1, station_name: "Forecast Only", height: 900, distance: 1000, observation_type: "forecast" },
+      { id: 3, station_name: "Fichtelberg", height: 1213, distance: 12400, observation_type: "synop" },
+      { id: 2, station_name: "Oberwiesenthal", height: 918, distance: 3200, observation_type: "current" },
+    ],
+  });
+
+  assert.equal(stations.stations.length, 2);
+  assert.equal(stations.stations[0].name, "Oberwiesenthal");
+  assert.equal(stations.stations[0].distanceKm, 3.2);
+  assert.equal(stations.measuredTemperature, -3.4);
+  assert.equal(stations.measuredSnowDepthCm, 14);
+});
+
+test("GeoSphere Austria, MeteoSwiss STAC/CSV, and Bright Sky snow-sensor fallback parsers work", () => {
+  assert.equal(
+    parseBrightSkyWeatherSnowDepth({
+      weather: [{ snow_depth: null }, { snow_depth: 11.4 }, { snow_depth: null }],
+    }),
+    11.4,
+  );
+
+  const selectedGeo = selectNearestGeoSphereStations(
+    {
+      stations: [
+        { id: "11120", name: "Innsbruck", lat: 47.26, lon: 11.35, altitude: 578, is_active: true },
+        { id: "11121", name: "Patscherkofel", lat: 47.21, lon: 11.46, altitude: 2251, is_active: true },
+        { id: "99999", name: "Far Away", lat: 48.2, lon: 16.3, altitude: 200, is_active: true },
+      ],
+    },
+    47.25,
+    11.4,
+    50,
+    5,
+  );
+  assert.equal(selectedGeo.length, 2);
+  assert.equal(selectedGeo[0].name, "Innsbruck");
+
+  const geoResult = parseGeoSphereStations(
+    {
+      features: [
+        {
+          properties: {
+            station: "11121",
+            parameters: { TL: { data: [-6.2] }, SCHNEE: { data: [42] } },
+          },
+        },
+      ],
+    },
+    selectedGeo,
+  );
+  assert.equal(geoResult.provider, "GeoSphere");
+  assert.equal(geoResult.measuredTemperature, -6.2);
+  assert.equal(geoResult.measuredSnowDepthCm, 42);
+
+  const swiss = parseMeteoSwissStacItems(
+    {
+      features: [
+        {
+          id: "SAM",
+          geometry: { coordinates: [9.88, 46.53, 1705] },
+          properties: { station_name: "Samedan", elevation: 1705 },
+          assets: {
+            "ogd-smn_sam_t_now.csv": {
+              href: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/sam/ogd-smn_sam_t_now.csv",
+            },
+          },
+        },
+      ],
+    },
+    46.5,
+    9.85,
+    50,
+    5,
+  );
+  assert.equal(swiss.stations.length, 1);
+  assert.equal(swiss.stations[0].name, "Samedan");
+  assert.match(swiss.stations[0].csvUrl, /_t_now\.csv$/);
+
+  const csv = parseMeteoSwissCsvMeasurement(
+    "station_abbr;reference_timestamp;tre200s0;hto000s0\nSAM;202601011200;-4.5;28",
+  );
+  assert.equal(csv.measuredTemperature, -4.5);
+  assert.equal(csv.measuredSnowDepthCm, 28);
+
+  const mergedSources = parseBrightSkySources(
+    {
+      sources: [
+        { id: 10, station_name: "Forecast", height: 500, distance: 500, observation_type: "forecast" },
+        { id: 11, station_name: "Carlsfeld", height: 896, distance: 4100, observation_type: "historical" },
+        { id: 12, station_name: "Oberwiesenthal", height: 918, distance: 3200, observation_type: "current" },
+      ],
+    },
+    [{ id: 2, name: "Oberwiesenthal", height: 918, distanceKm: 3.2 }],
+    10,
+  );
+  assert.equal(mergedSources.length, 2);
+  assert.equal(mergedSources[0].name, "Oberwiesenthal");
+  assert.equal(mergedSources[1].name, "Carlsfeld");
+  assert.equal(mergedSources[1].distanceKm, 4.1);
 });

@@ -33,6 +33,7 @@ import { isSharedByMe, isSharedSkiId } from '../data/shared-skis.js';
 import { createSkiCard } from '../components/ski-card.js';
 import { initPlanLimitLinks } from '../components/plan-limit-links.js';
 import { initInfoToggle } from '../components/info-toggle.js';
+import { bindMenuHover } from '../components/hover-menu.js';
 import {
   initDetailModal,
   openDetailModal,
@@ -912,6 +913,7 @@ function initSearchAndFilters() {
 function initMenuButtons() {
   const headerMenuContainer = document.getElementById('headerMenuContainer');
   const openMenuBtn = document.getElementById('openMenuBtn');
+  const menuEl = document.getElementById('headerDropdownMenu');
   const menuFilterSkiBtn = document.getElementById('menuFilterSkiBtn');
   const menuEditSkisBtn = document.getElementById('menuEditSkisBtn');
   const menuSettingsBtn = document.getElementById('menuSettingsBtn');
@@ -920,9 +922,18 @@ function initMenuButtons() {
 
   initInfoToggle();
 
+  const hoverMenu = bindMenuHover({
+    container: headerMenuContainer,
+    button: openMenuBtn,
+    menu: menuEl,
+    isOpen: () => isMenuOpen,
+    setOpen: setMenuOpen,
+  });
+
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (hoverMenu.shouldIgnoreClick()) return;
       setMenuOpen(!isMenuOpen);
     });
   }

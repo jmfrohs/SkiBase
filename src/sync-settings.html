@@ -86,8 +86,9 @@ SOFTWARE.
         </div>
       </header>
 
-      <main class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-6">
-        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
+      <div class="main-stage relative flex-1 min-h-0 flex flex-col">
+        <main class="flex-1 overflow-y-auto px-6 py-2 pb-8 no-scrollbar space-y-6">
+          <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
           <div class="space-y-1">
             <h2 class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
               data-i18n="settings.syncTitle">Synchronisierung</h2>
@@ -95,9 +96,6 @@ SOFTWARE.
               Wähle aus, welche Daten automatisch mit deinem Konto und deinen anderen Geräten synchronisiert werden.
             </p>
           </div>
-          <a id="dataSyncLogin" href="login.html"
-            class="hidden block w-full rounded-2xl bg-primary px-4 py-3 text-center text-sm font-bold text-white"
-            data-i18n="settings.signIn">Anmelden</a>
           <label class="flex items-center justify-between gap-4 text-sm font-semibold text-off-white">
             <span data-i18n="settings.syncSkis">Ski und Wachsdaten</span>
             <input id="syncSkis" type="checkbox"
@@ -111,6 +109,8 @@ SOFTWARE.
           <p id="dataSyncStatus" class="text-xs" role="status" aria-live="polite"></p>
         </section>
       </main>
+      <section id="syncProNotice" class="hidden"></section>
+      </div>
     </div>
   </div>
 

@@ -31,7 +31,10 @@ import {
   formatWaxLabel,
   BASE_CLEANING_CATALOG,
   HAND_STRUCTURE_GROUPS,
+  getBaseCleaningById,
+  getHandStructureById,
 } from '../data/wax-catalog.js';
+import { getCustomHandStructures } from '../data/ski-configuration-storage.js';
 import {
   addLogEntry,
   getLogEntries,
@@ -64,7 +67,6 @@ import {
 } from '../data/subscription.js';
 import { fetchLocationTemperatures } from '../data/location-weather.js';
 import { searchPlaces, searchSimilarPlaces } from '../data/place-search.js';
-
 
 const $ = (id) => document.getElementById(id);
 
@@ -132,14 +134,108 @@ function refreshQuickWaxOptions(skiId, preserve = false) {
   }
 }
 
-function populatePrepSuggestions() {
-  for (const [id, items] of [
-    ['logBaseCleaningOptions', BASE_CLEANING_CATALOG],
-    ['logHandStructureOptions', HAND_STRUCTURE_GROUPS.flatMap((group) => group.items)],
-  ]) {
-    const list = $(id);
-    if (list) list.innerHTML = items.map((item) => `<option value="${escapeHtml(t(item.i18nKey))}"></option>`).join('');
+function syncPrepFieldUI(selectId, customContainerId, clearBtnId) {
+  const selectEl = $(selectId);
+  const customContainer = $(customContainerId);
+  const clearBtn = $(clearBtnId);
+  if (!selectEl) return;
+
+  const value = selectEl.value;
+  const hasSelection = Boolean(value);
+  const isCustom = value === "__custom__";
+
+  selectEl.classList.toggle("border-primary/60", hasSelection);
+  selectEl.classList.toggle("border-subtle", !hasSelection);
+  if (clearBtn) clearBtn.classList.toggle("hidden", !hasSelection);
+  if (customContainer) customContainer.classList.toggle("hidden", !isCustom);
+}
+
+function populatePrepSuggestions(preserveSelection = true) {
+  const baseSelect = $("logBaseCleaningSelect");
+  if (baseSelect) {
+    const previous = preserveSelection ? baseSelect.value : "";
+    let html = `<option value="" class="bg-card-dark">${escapeHtml(t("waxPicker.baseCleaningPlaceholder"))}</option>`;
+    BASE_CLEANING_CATALOG.forEach((item) => {
+      html += `<option value="${escapeHtml(item.id)}" class="bg-card-dark">${escapeHtml(t(item.i18nKey))}</option>`;
+    });
+    html += `<option value="__custom__" class="bg-card-dark">${escapeHtml(t("waxPicker.baseCleaningCustomOption"))}</option>`;
+    baseSelect.innerHTML = html;
+    if (previous) baseSelect.value = previous;
+    syncPrepFieldUI("logBaseCleaningSelect", "logBaseCleaningCustomContainer", "clearLogBaseCleaningBtn");
   }
+
+  const handSelect = $("logHandStructureSelect");
+  if (handSelect) {
+    const previous = preserveSelection ? handSelect.value : "";
+    let html = `<option value="" class="bg-card-dark">${escapeHtml(t("waxPicker.handStructurePlaceholder"))}</option>`;
+    HAND_STRUCTURE_GROUPS.forEach((group) => {
+      html += `<optgroup label="${escapeHtml(t(group.groupKey))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+      group.items.forEach((item) => {
+        html += `<option value="${escapeHtml(item.id)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(t(item.i18nKey))}</option>`;
+      });
+      html += "</optgroup>";
+    });
+    try {
+      const customStructures = getCustomHandStructures();
+      if (customStructures.length) {
+        html += `<optgroup label="${escapeHtml(t("skiConfiguration.customEntries"))}" class="bg-card-dark font-semibold text-light-blue-info">`;
+        customStructures.forEach((item) => {
+          html += `<option value="${escapeHtml(item.name)}" class="bg-card-dark text-off-white font-normal">${escapeHtml(item.name)}</option>`;
+        });
+        html += "</optgroup>";
+      }
+    } catch (error) {
+      console.error("Eigene Handstrukturen konnten nicht geladen werden:", error);
+    }
+    html += `<option value="__custom__" class="bg-card-dark">${escapeHtml(t("waxPicker.handStructureCustomOption"))}</option>`;
+    handSelect.innerHTML = html;
+    if (previous) handSelect.value = previous;
+    syncPrepFieldUI("logHandStructureSelect", "logHandStructureCustomContainer", "clearLogHandStructureBtn");
+  }
+}
+
+function applyPrepValue(selectId, customInputId, catalogItems, storedValue) {
+  const selectEl = $(selectId);
+  const customInputEl = $(customInputId);
+  if (!selectEl) return;
+
+  const clean = String(storedValue || "").trim();
+  if (!clean) {
+    selectEl.value = "";
+    if (customInputEl) customInputEl.value = "";
+    return;
+  }
+
+  const matchedItem = catalogItems.find(
+    (item) => item.id === clean || t(item.i18nKey) === clean,
+  );
+  if (matchedItem) {
+    selectEl.value = matchedItem.id;
+    if (customInputEl) customInputEl.value = "";
+    return;
+  }
+
+  const hasDirectOption = Array.from(selectEl.options || []).some(
+    (option) => option.value === clean,
+  );
+  if (hasDirectOption) {
+    selectEl.value = clean;
+    if (customInputEl) customInputEl.value = "";
+    return;
+  }
+
+  selectEl.value = "__custom__";
+  if (customInputEl) customInputEl.value = clean;
+}
+
+function resolvePrepValue(selectId, customInputId, lookupFn) {
+  const selectEl = $(selectId);
+  const customInputEl = $(customInputId);
+  const raw = selectEl ? selectEl.value : "";
+  if (!raw) return "";
+  if (raw === "__custom__") return customInputEl ? customInputEl.value.trim() : "";
+  const item = lookupFn(raw);
+  return item ? t(item.i18nKey) : raw;
 }
 
 function latestBindingForSki(ski) {
@@ -587,8 +683,15 @@ function populateForm(initialSkiId = "", entry = null) {
     !entry && !currentSki?.sharedInfo && ["fresh", "scraped", "waxed"].includes(currentSki?.waxState);
   $("sharedMarkUsedHint")?.classList.toggle("hidden", !currentSki?.sharedInfo);
 
-  if ($('logBaseCleaning')) $('logBaseCleaning').value = entry?.baseCleaning || '';
-  if ($('logHandStructure')) $('logHandStructure').value = entry?.handStructure || '';
+  applyPrepValue("logBaseCleaningSelect", "logBaseCleaningCustomInput", BASE_CLEANING_CATALOG, entry?.baseCleaning);
+  applyPrepValue(
+    "logHandStructureSelect",
+    "logHandStructureCustomInput",
+    HAND_STRUCTURE_GROUPS.flatMap((group) => group.items),
+    entry?.handStructure,
+  );
+  syncPrepFieldUI("logBaseCleaningSelect", "logBaseCleaningCustomContainer", "clearLogBaseCleaningBtn");
+  syncPrepFieldUI("logHandStructureSelect", "logHandStructureCustomContainer", "clearLogHandStructureBtn");
   if (entry) setBindingSlider(entry.bindingSetting);
 
   const formTitleEl = $('formTitle');
@@ -917,8 +1020,8 @@ async function save(keepOpen = false) {
       gripWaxColor:
         gr?.color || (grip ? existingEntry?.wax?.gripWaxColor || "" : ""),
     },
-    baseCleaning: String(fd.get('baseCleaning') || '').trim(),
-    handStructure: String(fd.get('handStructure') || '').trim(),
+    baseCleaning: resolvePrepValue("logBaseCleaningSelect", "logBaseCleaningCustomInput", getBaseCleaningById),
+    handStructure: resolvePrepValue("logHandStructureSelect", "logHandStructureCustomInput", getHandStructureById),
     bindingSetting: normalizeBindingSetting(fd.get('bindingSetting')) ?? 0,
     conditions: {
       snowTypes: String(fd.get("snowType") || "").trim()
@@ -1060,9 +1163,9 @@ export function initNewLogEntryPage() {
   }
 
   const existingEntry = editId ? getLogEntryById(editId) : null;
+  populatePrepSuggestions(false);
   populateForm(initialSkiId, existingEntry);
   initBindingSlider();
-  populatePrepSuggestions();
   const refreshPickers = [
     initLogWaxPicker($('glideWaxSearchPicker'), $('glideWaxSelect'), GLIDE_CATEGORIES),
     initLogWaxPicker($('gripWaxSearchPicker'), $('gripWaxSelect'), GRIP_CATEGORIES),
@@ -1222,6 +1325,24 @@ export function initNewLogEntryPage() {
       if (gripWaxSelect.value === "__custom__") {
         $("customGripWaxInput")?.focus();
       }
+    });
+  }
+
+  for (const [selectId, customContainerId, customInputId, clearBtnId] of [
+    ["logBaseCleaningSelect", "logBaseCleaningCustomContainer", "logBaseCleaningCustomInput", "clearLogBaseCleaningBtn"],
+    ["logHandStructureSelect", "logHandStructureCustomContainer", "logHandStructureCustomInput", "clearLogHandStructureBtn"],
+  ]) {
+    const selectEl = $(selectId);
+    const clearBtn = $(clearBtnId);
+    selectEl?.addEventListener("change", () => {
+      syncPrepFieldUI(selectId, customContainerId, clearBtnId);
+      if (selectEl.value === "__custom__") $(customInputId)?.focus();
+    });
+    clearBtn?.addEventListener("click", () => {
+      if (selectEl) selectEl.value = "";
+      const customInputEl = $(customInputId);
+      if (customInputEl) customInputEl.value = "";
+      syncPrepFieldUI(selectId, customContainerId, clearBtnId);
     });
   }
 

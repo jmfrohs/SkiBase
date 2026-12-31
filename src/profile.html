@@ -52,7 +52,7 @@ SOFTWARE.
     <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
       <header class="px-6 pt-2 pb-4 shrink-0">
         <div class="flex items-center gap-4 min-w-0">
-          <a href="menu.html"
+          <a id="profileBackLink" href="menu.html"
             class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
             data-i18n-title="common.back" data-i18n-aria-label="common.back">
             <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
@@ -315,6 +315,39 @@ SOFTWARE.
           data-i18n="profile.saveAvatar" disabled>
           Speichern
         </button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="unsavedChangesDialog"
+    class="w-[calc(100%-3rem)] max-w-sm rounded-[28px] border border-subtle bg-card-dark p-0 text-off-white shadow-2xl backdrop:bg-black/70">
+    <div class="p-6 space-y-5">
+      <div class="space-y-2">
+        <h2 class="text-lg font-bold" data-i18n="profile.unsavedTitle">
+          Änderungen speichern?
+        </h2>
+        <p class="text-sm leading-relaxed text-off-white/70" data-i18n="profile.unsavedMessage">
+          Du hast deine persönlichen Daten geändert, aber noch nicht gespeichert. Möchtest du die Änderungen jetzt speichern?
+        </p>
+      </div>
+      <div class="space-y-2.5">
+        <button id="unsavedSaveButton" type="button"
+          class="w-full rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-blue-500 active:scale-[0.99] transition-all disabled:opacity-50"
+          data-i18n="profile.unsavedSave">
+          Speichern
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="unsavedDiscardButton" type="button"
+            class="rounded-2xl border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm font-semibold text-red-300 hover:bg-red-400/10 transition-colors disabled:opacity-50"
+            data-i18n="profile.unsavedDiscard">
+            Nicht speichern
+          </button>
+          <button id="unsavedCancelButton" type="button"
+            class="rounded-2xl border border-subtle bg-off-white/5 px-4 py-3 text-sm font-semibold text-off-white hover:bg-off-white/10 transition-colors disabled:opacity-50"
+            data-i18n="profile.unsavedCancel">
+            Abbrechen
+          </button>
+        </div>
       </div>
     </div>
   </dialog>

@@ -1,6 +1,6 @@
 # SKIBASE
 
-> Julius Frohs (2026)
+> Julius Frohs, Lorenz Bader (2026)
 
 *[SkiBase](https://skibase-app.duckdns.org)* - Version 1.0.1
 

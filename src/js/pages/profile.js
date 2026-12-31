@@ -50,6 +50,13 @@ const avatarStatus = document.getElementById("avatarStatus");
 let currentUser = null;
 let statusTimeout;
 let pendingAvatar = "";
+let allowUnload = false;
+let pendingNavigationHref = "";
+const backLink = document.getElementById("profileBackLink");
+const unsavedChangesDialog = document.getElementById("unsavedChangesDialog");
+const unsavedSaveButton = document.getElementById("unsavedSaveButton");
+const unsavedDiscardButton = document.getElementById("unsavedDiscardButton");
+const unsavedCancelButton = document.getElementById("unsavedCancelButton");
 const subscriptionStatus = document.getElementById("subscriptionStatus");
 const subscriptionHint = document.getElementById("subscriptionHint");
 const subscriptionUsage = document.getElementById("subscriptionUsage");
@@ -335,9 +342,18 @@ function credentialToJSON(credential) {
   };
 }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!form.reportValidity()) return;
+function hasUnsavedProfileChanges() {
+  if (!currentUser) return false;
+  return (
+    firstName.value !== (currentUser.firstName || "") ||
+    lastName.value !== (currentUser.lastName || "") ||
+    email.value !== (currentUser.email || "") ||
+    password.value !== ""
+  );
+}
+
+async function saveProfile() {
+  if (!form.reportValidity()) return false;
   try {
     const requiresConfirmation =
       email.value.trim().toLowerCase() !== currentUser.email ||
@@ -345,7 +361,7 @@ form.addEventListener("submit", async (event) => {
     const currentPassword = requiresConfirmation
       ? currentPasswordFor("die sicheren Kontodaten zu ändern")
       : "";
-    if (requiresConfirmation && currentPassword === null) return;
+    if (requiresConfirmation && currentPassword === null) return false;
     const { user } = await api("/profile", {
       method: "PATCH",
       body: JSON.stringify({
@@ -360,10 +376,71 @@ form.addEventListener("submit", async (event) => {
     fillForm(user);
     resetPasswordVisibility();
     showStatus(t("profile.saved"));
+    return true;
   } catch (error) {
     console.error("Profil konnte nicht gespeichert werden:", error);
     showStatus(error.message || t("profile.saveError"), true);
+    return false;
   }
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await saveProfile();
+});
+
+function setUnsavedDialogBusy(busy) {
+  unsavedSaveButton.disabled = busy;
+  unsavedDiscardButton.disabled = busy;
+  unsavedCancelButton.disabled = busy;
+}
+
+backLink?.addEventListener("click", (event) => {
+  if (!hasUnsavedProfileChanges()) return;
+  event.preventDefault();
+  pendingNavigationHref = backLink.href;
+  setUnsavedDialogBusy(false);
+  unsavedChangesDialog.showModal();
+});
+
+unsavedSaveButton?.addEventListener("click", async () => {
+  setUnsavedDialogBusy(true);
+  const saved = await saveProfile();
+  setUnsavedDialogBusy(false);
+  unsavedChangesDialog.close();
+  if (saved && pendingNavigationHref) {
+    allowUnload = true;
+    window.location.assign(pendingNavigationHref);
+  }
+  pendingNavigationHref = "";
+});
+
+unsavedDiscardButton?.addEventListener("click", () => {
+  const target = pendingNavigationHref;
+  pendingNavigationHref = "";
+  unsavedChangesDialog.close();
+  if (target) {
+    allowUnload = true;
+    window.location.assign(target);
+  }
+});
+
+unsavedCancelButton?.addEventListener("click", () => {
+  pendingNavigationHref = "";
+  unsavedChangesDialog.close();
+});
+
+unsavedChangesDialog?.addEventListener("click", (event) => {
+  if (event.target === unsavedChangesDialog) {
+    pendingNavigationHref = "";
+    unsavedChangesDialog.close();
+  }
+});
+
+window.addEventListener("beforeunload", (event) => {
+  if (allowUnload || !hasUnsavedProfileChanges()) return;
+  event.preventDefault();
+  event.returnValue = "";
 });
 
 [firstName, lastName].forEach((field) =>
@@ -540,6 +617,7 @@ redeemGiftCode.addEventListener("click", async () => {
 document.getElementById("logoutProfile").addEventListener("click", async () => {
   try {
     await api("/logout", { method: "POST", body: "{}" });
+    allowUnload = true;
     window.location.assign("index.html");
   } catch (error) {
     showStatus(error.message, true);
@@ -574,6 +652,7 @@ document.getElementById("deleteProfile").addEventListener("click", async () => {
       method: "DELETE",
       body: JSON.stringify({ currentPassword }),
     });
+    allowUnload = true;
     window.location.assign("index.html");
   } catch (error) {
     showStatus(error.message || t("profile.deleteError"), true);

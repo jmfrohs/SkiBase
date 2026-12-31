@@ -318,26 +318,30 @@ export function notifyDataChanged(category, deletedIds = []) {
   }, 400);
 }
 
+export function syncNow() {
+  if (!initialized || !signedIn || (!preferences.skis && !preferences.logbook)) {
+    return Promise.resolve();
+  }
+  activeSync = activeSync
+    .then(() => synchronize())
+    .catch((error) => {
+      reportSyncError(error);
+      console.error("Kontosynchronisierung fehlgeschlagen:", error);
+    });
+  return activeSync;
+}
+
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("skibase:sync-updated", () => {
     window.dispatchEvent(new CustomEvent("skibase:sync-state-changed"));
   });
-  window.addEventListener("focus", () => {
-    if (initialized && signedIn && (preferences.skis || preferences.logbook)) {
-      activeSync = activeSync.then(() => synchronize()).catch((error) => {
-        reportSyncError(error);
-        console.error("Kontosynchronisierung fehlgeschlagen:", error);
-      });
-    }
-  });
+  window.addEventListener("focus", syncNow);
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncNow();
+    });
+  }
   if (typeof window.setInterval === "function") {
-    window.setInterval(() => {
-      if (initialized && signedIn && (preferences.skis || preferences.logbook)) {
-        activeSync = activeSync.then(() => synchronize()).catch((error) => {
-          reportSyncError(error);
-          console.error("Kontosynchronisierung fehlgeschlagen:", error);
-        });
-      }
-    }, 60000);
+    window.setInterval(syncNow, 60000);
   }
 }

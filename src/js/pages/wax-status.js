@@ -32,6 +32,7 @@ import {
 import { filterSkis, resolveSkiBrand } from './overview.js';
 import { openFeatureNotice } from '../utils/notices.js';
 import { escapeHtml } from '../utils/dom.js';
+import { bindMenuHover } from '../components/hover-menu.js';
 import { t } from '../lang/lang.js';
 import {
   STANDARD_GRINDS,
@@ -979,6 +980,7 @@ function initListeners() {
   const searchInput = document.getElementById('waxSearchInput');
   const headerMenuContainer = document.getElementById('headerMenuContainer');
   const openMenuBtn = document.getElementById('openMenuBtn');
+  const menuEl = document.getElementById('headerDropdownMenu');
   const menuFilterSkiBtn = document.getElementById('menuFilterSkiBtn');
   const finishFilterModeBtn = document.getElementById('finishFilterModeBtn');
   const resetFiltersBtn = document.getElementById('resetFiltersBtn');
@@ -995,9 +997,19 @@ function initListeners() {
     searchInput.addEventListener('input', () => renderWaxSkis());
   }
 
+  const hoverMenu = bindMenuHover({
+    container: headerMenuContainer,
+    button: openMenuBtn,
+    menu: menuEl,
+    isOpen: () => isMenuOpen,
+    setOpen: setMenuOpen,
+    onBeforeOpen: () => setActiveFilterDropdown(null),
+  });
+
   if (openMenuBtn) {
     openMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (hoverMenu.shouldIgnoreClick()) return;
       setActiveFilterDropdown(null);
       setMenuOpen(!isMenuOpen);
     });

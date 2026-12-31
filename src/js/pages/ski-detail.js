@@ -46,6 +46,7 @@ import { normalizeHexColor } from "../utils/colors.js";
 import { t } from "../lang/lang.js";
 import { formatBindingSetting } from "../utils/binding-setting.js";
 import { initPlanLimitLinks } from "../components/plan-limit-links.js";
+import { bindMenuHover } from "../components/hover-menu.js";
 
 const GRIND_I18N_KEYS = {
   "C1-1": "grind.c1_1",
@@ -821,9 +822,18 @@ function initListeners() {
   const menuEl = document.getElementById("headerDropdownMenu");
   const headerMenuContainer = document.getElementById("headerMenuContainer");
 
+  const hoverMenu = bindMenuHover({
+    container: headerMenuContainer,
+    button: openMenuBtn,
+    menu: menuEl,
+    isOpen: () => isMenuOpen,
+    setOpen: setMenuOpen,
+  });
+
   if (openMenuBtn) {
     openMenuBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (hoverMenu.shouldIgnoreClick()) return;
       setMenuOpen(!isMenuOpen);
     });
   }

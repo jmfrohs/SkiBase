@@ -26,26 +26,73 @@ SOFTWARE.
 <html lang="de">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>SkiBase - Geteilte Ski</title>
   <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SkiBase - Geteilte Ski</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#12161a" />
+
   <link rel="stylesheet" href="css/tailwind.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/theme.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;display=swap" rel="stylesheet" />
   <script src="js/theme.js"></script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
+    }
+  </style>
 </head>
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center font-sans">
-  <div class="w-full max-w-[430px] min-h-screen bg-deep-charcoal flex flex-col">
-    <header class="px-6 pt-6 pb-4 flex items-center gap-4">
-      <a href="menu.html" aria-label="Zurück" class="material-symbols-outlined">arrow_back</a>
-      <h1 class="text-2xl font-bold" data-i18n="share.title">Geteilte Ski</h1>
-    </header>
-    <main class="px-6 pb-8 space-y-6 flex-1">
-      <p id="error" role="alert" class="text-sm text-rose-300"></p>
-      <section class="space-y-2"><h2 class="font-bold" data-i18n="share.incoming">Mit mir geteilt</h2><div id="incoming" class="space-y-2"></div></section>
-      <section class="space-y-2"><h2 class="font-bold" data-i18n="share.outgoing">Von mir geteilt</h2><div id="outgoing" class="space-y-2"></div></section>
-    </main>
+<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
+  <div id="app-container"
+    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
+    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+      <header class="px-6 pt-2 pb-4 shrink-0">
+        <div class="flex items-center gap-4 min-w-0">
+          <a href="menu.html"
+            class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+            aria-label="Zurück" data-i18n-title="common.back" data-i18n-aria-label="common.back">
+            <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
+          </a>
+          <div class="space-y-0.5 min-w-0">
+            <h1 class="text-2xl font-bold tracking-tight text-off-white truncate" data-i18n="share.title">Geteilte Ski</h1>
+          </div>
+        </div>
+      </header>
+
+      <div class="main-stage relative flex-1 min-h-0 flex flex-col">
+        <main class="flex-1 overflow-y-auto px-6 py-2 pb-8 no-scrollbar space-y-4">
+          <p id="error" role="alert" class="text-sm text-rose-400 empty:hidden px-1"></p>
+          <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3 shadow-xl">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="share.incoming">Mit mir geteilt</h2>
+            <div id="incoming" class="space-y-2 text-sm text-off-white/60"></div>
+          </section>
+          <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-3 shadow-xl">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="share.outgoing">Von mir geteilt</h2>
+            <div id="outgoing" class="space-y-2 text-sm text-off-white/60"></div>
+          </section>
+        </main>
+        <section id="sharedSkisNotice" class="hidden"></section>
+      </div>
+    </div>
   </div>
   <script type="module" src="js/pages/shared-skis.js"></script>
 </body>

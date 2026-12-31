@@ -66,6 +66,10 @@ SOFTWARE.
         "opsz" 24;
     }
 
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+
     input[type="date"],
     input[type="time"] {
       color-scheme: dark;
@@ -287,9 +291,15 @@ SOFTWARE.
               </label>
               <select id="glideWaxSelect" name="glideWaxSelect"
                 class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all"></select>
-              <details id="glideWaxSearchPanel" class="rounded-2xl border border-subtle bg-deep-charcoal/40 p-3">
-                <summary class="cursor-pointer text-sm font-semibold text-light-blue-info" data-i18n="logbook.searchWax">Wachs suchen</summary>
-                <div id="glideWaxSearchPicker" class="mt-3 space-y-3"></div>
+              <details id="glideWaxSearchPanel" class="group rounded-2xl border border-subtle bg-off-white/[0.04] overflow-hidden transition-colors open:bg-off-white/[0.06]">
+                <summary class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-light-blue-info hover:bg-off-white/5 active:scale-[0.99] transition-all list-none">
+                  <span class="flex items-center gap-2.5 min-w-0">
+                    <span class="material-symbols-outlined text-[18px] text-light-blue-info/80 shrink-0" aria-hidden="true">search</span>
+                    <span data-i18n="logbook.searchWax">Wachs suchen</span>
+                  </span>
+                  <span class="material-symbols-outlined text-[20px] text-off-white/50 transition-transform duration-200 group-open:rotate-180 shrink-0" aria-hidden="true">expand_more</span>
+                </summary>
+                <div id="glideWaxSearchPicker" class="px-3.5 pb-3.5 pt-3 border-t border-subtle space-y-3"></div>
               </details>
               <div id="customGlideWaxContainer" class="hidden pt-1">
                 <input id="customGlideWaxInput" name="customGlideWax" type="text"
@@ -307,9 +317,15 @@ SOFTWARE.
               </label>
               <select id="gripWaxSelect" name="gripWaxSelect"
                 class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all"></select>
-              <details id="gripWaxSearchPanel" class="rounded-2xl border border-subtle bg-deep-charcoal/40 p-3">
-                <summary class="cursor-pointer text-sm font-semibold text-light-blue-info" data-i18n="logbook.searchWax">Wachs suchen</summary>
-                <div id="gripWaxSearchPicker" class="mt-3 space-y-3"></div>
+              <details id="gripWaxSearchPanel" class="group rounded-2xl border border-subtle bg-off-white/[0.04] overflow-hidden transition-colors open:bg-off-white/[0.06]">
+                <summary class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-light-blue-info hover:bg-off-white/5 active:scale-[0.99] transition-all list-none">
+                  <span class="flex items-center gap-2.5 min-w-0">
+                    <span class="material-symbols-outlined text-[18px] text-light-blue-info/80 shrink-0" aria-hidden="true">search</span>
+                    <span data-i18n="logbook.searchWax">Wachs suchen</span>
+                  </span>
+                  <span class="material-symbols-outlined text-[20px] text-off-white/50 transition-transform duration-200 group-open:rotate-180 shrink-0" aria-hidden="true">expand_more</span>
+                </summary>
+                <div id="gripWaxSearchPicker" class="px-3.5 pb-3.5 pt-3 border-t border-subtle space-y-3"></div>
               </details>
               <div id="customGripWaxContainer" class="hidden pt-1">
                 <input id="customGripWaxInput" name="customGripWax" type="text"
@@ -323,14 +339,26 @@ SOFTWARE.
             <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl">
               <h2 class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="waxPicker.prepSectionLabel">Belagpflege &amp; Struktur (optional)</h2>
               <div class="space-y-1.5">
-                <label for="logBaseCleaning" class="text-xs font-bold text-light-blue-info/80" data-i18n="waxPicker.baseCleaningLabel">Base-Cleaning (optional)</label>
-                <input id="logBaseCleaning" name="baseCleaning" list="logBaseCleaningOptions" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white" />
-                <datalist id="logBaseCleaningOptions"></datalist>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="logBaseCleaningSelect" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="waxPicker.baseCleaningLabel">Base-Cleaning (optional)</label>
+                  <button type="button" id="clearLogBaseCleaningBtn" class="hidden text-[11px] font-semibold text-off-white/60 hover:text-rose-300 transition-colors" data-i18n="waxPicker.clearField">Zurücksetzen</button>
+                </div>
+                <select id="logBaseCleaningSelect" class="w-full h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all"></select>
+                <div id="logBaseCleaningCustomContainer" class="hidden space-y-1.5 pt-1">
+                  <label for="logBaseCleaningCustomInput" class="block text-[11px] font-semibold text-light-blue-info/75" data-i18n="waxPicker.baseCleaningCustomLabel">Eigenes Base-Cleaning angeben</label>
+                  <input id="logBaseCleaningCustomInput" type="text" maxlength="80" placeholder="z. B. Swix I84 + Fibretex..." data-i18n-placeholder="waxPicker.baseCleaningCustomPlaceholder" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+                </div>
               </div>
               <div class="space-y-1.5">
-                <label for="logHandStructure" class="text-xs font-bold text-light-blue-info/80" data-i18n="waxPicker.handStructureLabel">Handstruktur (optional)</label>
-                <input id="logHandStructure" name="handStructure" list="logHandStructureOptions" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white" />
-                <datalist id="logHandStructureOptions"></datalist>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="logHandStructureSelect" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="waxPicker.handStructureLabel">Handstruktur (optional)</label>
+                  <button type="button" id="clearLogHandStructureBtn" class="hidden text-[11px] font-semibold text-off-white/60 hover:text-rose-300 transition-colors" data-i18n="waxPicker.clearField">Zurücksetzen</button>
+                </div>
+                <select id="logHandStructureSelect" class="w-full h-[46px] rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white focus:outline-none focus:border-primary transition-all"></select>
+                <div id="logHandStructureCustomContainer" class="hidden space-y-1.5 pt-1">
+                  <label for="logHandStructureCustomInput" class="block text-[11px] font-semibold text-light-blue-info/75" data-i18n="waxPicker.handStructureCustomLabel">Eigene Handstruktur angeben</label>
+                  <input id="logHandStructureCustomInput" type="text" maxlength="80" placeholder="z. B. 1,0 mm Linear + 0,5 mm V..." data-i18n-placeholder="waxPicker.handStructureCustomPlaceholder" class="w-full rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
+                </div>
               </div>
             </section>
 
@@ -339,7 +367,7 @@ SOFTWARE.
                 <label for="bindingSetting" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80" data-i18n="binding.title">Bindungseinstellung</label>
                 <output for="bindingSetting" data-binding-output class="rounded-xl bg-primary/15 px-3 py-1 text-sm font-bold text-light-blue-info">0</output>
               </div>
-              <input id="bindingSetting" name="bindingSetting" data-binding-slider type="range" min="-3" max="3" step="1" value="0" class="w-full" style="accent-color:#2563eb" />
+              <input id="bindingSetting" name="bindingSetting" data-binding-slider type="range" min="-3" max="3" step="1" value="0" class="binding-slider" />
               <div class="flex justify-between text-xs font-semibold text-off-white/60" aria-hidden="true"><span>-3</span><span>-2</span><span>-1</span><span>0</span><span>+1</span><span>+2</span><span>+3</span></div>
             </section>
 

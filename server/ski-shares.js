@@ -25,9 +25,26 @@ SOFTWARE.
 const crypto = require("crypto");
 
 module.exports = function registerSkiShares(router, {
-  store, requireUser, checkRateLimit, beginEmailCodeChallenge, verifyEmailCode,
-  emailCodeErrorMessage, emailCodeErrorStatus,
+  store, requireUser, checkRateLimit,
 }) {
+  const clients = new Map();
+
+  function notifyUsers(userIds) {
+    for (const userId of new Set(userIds.filter(Boolean))) {
+      const listeners = clients.get(userId);
+      if (!listeners) continue;
+      for (const res of listeners) {
+        res.write("event: shares-changed\ndata: {}\n\n");
+      }
+    }
+  }
+
+  function recipientIdsForSki(owner, skiId) {
+    return (owner.skiShares || [])
+      .filter((share) => share.skiId === skiId && share.status === "accepted")
+      .map((share) => share.recipientId);
+  }
+
   function getSki(owner, skiId) {
     if (!owner.dataSync?.preferences?.skis) return null;
     return owner.dataSync.data.skis.find((ski) => String(ski.id) === skiId);
@@ -132,39 +149,23 @@ module.exports = function registerSkiShares(router, {
       shares.push({ id: crypto.randomUUID(), skiId, recipientEmail: email, recipientId: null, permission, includeLogbook, status: "pending" });
     }
     store.update(req.authUser.id, { skiShares: shares });
+    notifyUsers([
+      req.authUser.id,
+      ...recipients.map((email) => store.findByEmail(email)?.id),
+    ]);
     res.status(201).json({ created: recipients.length });
   });
 
-  router.post("/shares/:id/accept", requireUser, checkRateLimit, async (req, res) => {
+  router.post("/shares/:id/accept", requireUser, checkRateLimit, (req, res) => {
     const found = access(req, res);
     if (!found) return;
     if (!isRecipient(found.share, req.authUser) || found.share.status !== "pending") {
       return res.status(403).json({ error: "Einladung kann nicht angenommen werden." });
-    }
-    try {
-      res.json(await beginEmailCodeChallenge(res, req.authUser, `share:${found.share.id}`));
-    } catch (error) {
-      res.status(emailCodeErrorStatus(error)).json({ error: emailCodeErrorMessage(error) });
-    }
-  });
-
-  router.post("/shares/:id/verify", requireUser, checkRateLimit, (req, res) => {
-    const found = access(req, res);
-    if (!found) return;
-    if (!isRecipient(found.share, req.authUser) || found.share.status !== "pending") {
-      return res.status(403).json({ error: "Einladung kann nicht angenommen werden." });
-    }
-    try {
-      const challenge = verifyEmailCode(req, res, `share:${found.share.id}`);
-      if (challenge.userId !== req.authUser.id) {
-        return res.status(403).json({ error: "Die E-Mail-Prüfung gehört zu einem anderen Konto." });
-      }
-    } catch (error) {
-      return res.status(emailCodeErrorStatus(error)).json({ error: emailCodeErrorMessage(error) });
     }
     found.share.status = "accepted";
     found.share.recipientId = req.authUser.id;
     store.update(found.owner.id, { skiShares: found.owner.skiShares });
+    notifyUsers([found.owner.id, req.authUser.id]);
     res.json({ share: visibleShare(found.owner, found.share, req.authUser) });
   });
 
@@ -174,7 +175,37 @@ module.exports = function registerSkiShares(router, {
     store.update(found.owner.id, {
       skiShares: found.owner.skiShares.filter((share) => share.id !== found.share.id),
     });
+    notifyUsers([
+      found.owner.id,
+      found.share.recipientId,
+      store.findByEmail(found.share.recipientEmail)?.id,
+    ]);
     res.status(204).end();
+  });
+
+  router.get("/shares/events", requireUser, (req, res) => {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    res.write(": connected\n\n");
+    let listeners = clients.get(req.authUser.id);
+    if (!listeners) {
+      listeners = new Set();
+      clients.set(req.authUser.id, listeners);
+    }
+    listeners.add(res);
+    const heartbeat = setInterval(() => {
+      res.write(": ping\n\n");
+    }, 25_000);
+    heartbeat.unref?.();
+    req.on("close", () => {
+      clearInterval(heartbeat);
+      listeners.delete(res);
+      if (listeners.size === 0) clients.delete(req.authUser.id);
+    });
   });
 
   router.get("/shares/:id", requireUser, (req, res) => {
@@ -212,6 +243,7 @@ module.exports = function registerSkiShares(router, {
     }
     dataSync.data.skis = items;
     store.update(found.owner.id, { dataSync, sharedSyncProtected: protect(found.owner, "skis", found.share.skiId) });
+    notifyUsers([found.owner.id, ...recipientIdsForSki(found.owner, found.share.skiId)]);
     res.json({ ski: updated, skiRevision: revision(updated) });
   });
 
@@ -246,6 +278,7 @@ module.exports = function registerSkiShares(router, {
     }
     found.owner.dataSync.data.logbook = items;
     store.update(found.owner.id, { dataSync: found.owner.dataSync, sharedSyncProtected: protect(found.owner, "logbook", String(updated.id)) });
+    notifyUsers([found.owner.id, ...recipientIdsForSki(found.owner, found.share.skiId)]);
     res.json({ entry: updated, revision: revision(updated) });
   });
 
@@ -271,6 +304,16 @@ module.exports = function registerSkiShares(router, {
     sync.data.logbook = items;
     sync.deleted.logbook = deleted;
     store.update(found.owner.id, { dataSync: sync, sharedSyncProtected: protect(found.owner, "logbook", String(old.id)) });
+    notifyUsers([found.owner.id, ...recipientIdsForSki(found.owner, found.share.skiId)]);
     res.status(204).end();
   });
+
+  return {
+    notifySyncUpdate(previousOwner, nextOwner = previousOwner) {
+      notifyUsers([
+        ...(previousOwner?.skiShares || []).filter((share) => share.status === "accepted").map((share) => share.recipientId),
+        ...(nextOwner?.skiShares || []).filter((share) => share.status === "accepted").map((share) => share.recipientId),
+      ]);
+    },
+  };
 };
