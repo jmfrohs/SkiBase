@@ -11,7 +11,7 @@ test("groups detailed snow types and selects the best average score", () => {
     },
     {
       skiId: "ski-1",
-      conditions: { snowTypes: ["Kalter Pulver"] },
+      conditions: { snowTypes: ["Polar- / Kaltschnee"] },
       performance: { glideRating: 9 },
     },
     {
@@ -23,8 +23,8 @@ test("groups detailed snow types and selects the best average score", () => {
 
   assert.deepEqual(getSuitableSkiConditions(entries, "ski-1"), [
     {
-      key: "logbook.snowGroupNewPowder",
-      i18nKey: "logbook.snowGroupNewPowder",
+      key: "logbook.snowGroupFresh",
+      i18nKey: "logbook.snowGroupFresh",
       label: "",
       averageScore: 8,
       count: 2,
@@ -73,6 +73,32 @@ test("returns no derived conditions when scores or snow types are missing", () =
           skiId: "ski-1",
           conditions: { snowTypes: ["Altschnee"] },
           performance: {},
+        },
+      ],
+      "ski-1",
+    ),
+    [],
+  );
+});
+
+test("ignores removed powder snow types from older entries", () => {
+  assert.deepEqual(
+    getSuitableSkiConditions(
+      [
+        {
+          skiId: "ski-1",
+          conditions: { snowTypes: ["Kalter Pulver"] },
+          performance: { glideRating: 10 },
+        },
+        {
+          skiId: "ski-1",
+          conditions: { snowTypes: ["Pulverschnee"] },
+          performance: { glideRating: 9 },
+        },
+        {
+          skiId: "ski-1",
+          conditions: { snowTypes: ["Grober nasser Pulverschnee"] },
+          performance: { glideRating: 8 },
         },
       ],
       "ski-1",

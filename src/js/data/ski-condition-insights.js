@@ -70,6 +70,7 @@ export function getSuitableSkiConditions(entries, skiId) {
         ? entry.conditions.snowTypes
         : []
       ).forEach((snowType) => {
+        if (!SNOW_CONDITION_GROUPS[String(snowType || "").trim()]) return;
         const condition = getSnowConditionGroup(snowType);
         if (condition.key !== "custom:") {
           groupsInEntry.set(condition.key, condition);

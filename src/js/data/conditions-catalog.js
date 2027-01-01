@@ -54,16 +54,10 @@ export const PRECIPITATION_TYPES = PRECIPITATION_GROUPS.flatMap(
 
 export const SNOW_TYPE_GROUPS = [
   {
-    groupKey: "logbook.snowGroupNewPowder", // Neu- & Pulverschnee
+    groupKey: "logbook.snowGroupFresh", // Neuschnee
     items: [
       { value: "Neuschnee", i18nKey: "logbook.snowNew" },
       { value: "Polar- / Kaltschnee", i18nKey: "logbook.snowPolar" },
-      { value: "Kalter Pulver", i18nKey: "logbook.snowPowder" },
-      { value: "Pulverschnee", i18nKey: "logbook.snowPowderStd" },
-      {
-        value: "Feinkörniger Pulverschnee",
-        i18nKey: "logbook.snowFinePowder",
-      },
     ],
   },
   {
@@ -88,10 +82,6 @@ export const SNOW_TYPE_GROUPS = [
   {
     groupKey: "logbook.snowGroupWetRotten", // Nass & faul
     items: [
-      {
-        value: "Grober nasser Pulverschnee",
-        i18nKey: "logbook.snowCoarseWetPowder",
-      },
       { value: "Nasser Schnee", i18nKey: "logbook.snowWet" },
       { value: "Grober und nasser Schnee", i18nKey: "logbook.snowCoarseWet" },
       {

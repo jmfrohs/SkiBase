@@ -79,7 +79,7 @@ let placeSearchTimer = 0;
 let placeSearchRequestId = 0;
 let selectedLocationPlace = null;
 let lastLocationResults = [];
-const autoWeatherValues = { snowTemp: "", airTemp: "" };
+const autoWeatherValues = { snowTemp: "", airTemp: "", precipitation: "" };
 
 function today() {
   const d = new Date();
@@ -949,6 +949,20 @@ function autoFillWeatherTemperature(name, value) {
   }
 }
 
+function autoFillWeatherPrecipitation(value) {
+  const select = $("precipitationSelect");
+  if (!select || !value) return;
+
+  const previousAutoValue = autoWeatherValues.precipitation;
+  if (
+    !select.value ||
+    (previousAutoValue && select.value === previousAutoValue)
+  ) {
+    select.value = value;
+    autoWeatherValues.precipitation = select.value;
+  }
+}
+
 function clearAutoWeatherTemperatures() {
   const form = $("entryForm");
   ["snowTemp", "airTemp"].forEach((name) => {
@@ -962,6 +976,15 @@ function clearAutoWeatherTemperatures() {
     }
     autoWeatherValues[name] = "";
   });
+  const precipitation = $("precipitationSelect");
+  if (
+    precipitation &&
+    autoWeatherValues.precipitation &&
+    precipitation.value === autoWeatherValues.precipitation
+  ) {
+    precipitation.value = "";
+  }
+  autoWeatherValues.precipitation = "";
   const estimate = $("snowTemperatureEstimate");
   if (estimate) estimate.textContent = "";
 }
@@ -992,6 +1015,7 @@ async function updateLocationWeather(selectedPlace = null) {
 
     autoFillWeatherTemperature("airTemp", temperatures.airTemperature);
     autoFillWeatherTemperature("snowTemp", temperatures.snowTemperature);
+    autoFillWeatherPrecipitation(temperatures.precipitation);
     const estimate = $("snowTemperatureEstimate");
     if (temperatures.snowTemperatureRange) {
       if (estimate) {
@@ -1400,6 +1424,19 @@ export function initNewLogEntryPage() {
       }
     });
   });
+  $("precipitationSelect")?.addEventListener("change", (event) => {
+    if (event.currentTarget.value !== autoWeatherValues.precipitation) {
+      autoWeatherValues.precipitation = "";
+    }
+  });
+
+  if (!existingEntry && $("entryLocation")?.value.trim()) {
+    void updateLocationWeather(
+      selectedLocationPlace?.display_name === $("entryLocation").value
+        ? selectedLocationPlace
+        : null,
+    );
+  }
 
   const glideWaxSelect = $("glideWaxSelect");
   if (glideWaxSelect) {

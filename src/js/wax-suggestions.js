@@ -776,7 +776,6 @@ const KLISTER_SNOW_TYPES = new Set([
   "Wechselschnee",
   "Nasser Schnee",
   "Grober und nasser Schnee",
-  "Grober nasser Pulverschnee",
   "Übergang zu faulem Schnee",
   "Sehr fauler Schnee",
   "Harsch / Firn",
@@ -1137,6 +1136,7 @@ function renderHourlyWaxTimeline({
       classic: true,
       preferredGripCategory: prefersKlister() ? "klister" : "grip",
       allowNearest: true,
+      conditions: hourConditions,
       limit: subscription.entitlements.maxWaxRecommendations,
     });
     const list = activeTab === "grip" ? sets.gripWaxes : sets.glideWaxes;
@@ -1531,6 +1531,7 @@ function renderRecommendations() {
       classic: true,
       preferredGripCategory: prefersKlister() ? "klister" : "grip",
       allowNearest: usesAirEstimate,
+      conditions,
       limit: subscription.entitlements.maxWaxRecommendations,
     });
 

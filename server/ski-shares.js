@@ -178,11 +178,9 @@ module.exports = function registerSkiShares(
       !["view", "edit"].includes(permission) ||
       typeof includeLogbook !== "boolean"
     ) {
-      return res
-        .status(400)
-        .json({
-          error: "Ungültige Freigabedaten oder Ski nicht synchronisiert.",
-        });
+      return res.status(400).json({
+        error: "Ungültige Freigabedaten oder Ski nicht synchronisiert.",
+      });
     }
     const recipients = emails.map((email) =>
       typeof email === "string" ? store.normalizeEmail(email) : "",
@@ -196,12 +194,10 @@ module.exports = function registerSkiShares(
       ) ||
       new Set(recipients).size !== recipients.length
     ) {
-      return res
-        .status(400)
-        .json({
-          error:
-            "Bitte unterschiedliche gültige E-Mail-Adressen anderer Personen angeben.",
-        });
+      return res.status(400).json({
+        error:
+          "Bitte unterschiedliche gültige E-Mail-Adressen anderer Personen angeben.",
+      });
     }
     const shares = [...(req.authUser.skiShares || [])];
     if (
@@ -211,11 +207,9 @@ module.exports = function registerSkiShares(
         ),
       )
     ) {
-      return res
-        .status(409)
-        .json({
-          error: "Für mindestens ein Konto besteht bereits eine Freigabe.",
-        });
+      return res.status(409).json({
+        error: "Für mindestens ein Konto besteht bereits eine Freigabe.",
+      });
     }
     for (const email of recipients) {
       shares.push({
@@ -328,11 +322,9 @@ module.exports = function registerSkiShares(
       return res.status(400).json({ error: "Ungültige Skidaten." });
     }
     if (revision(old) !== baseRevision) {
-      return res
-        .status(409)
-        .json({
-          error: "Der Ski wurde zwischenzeitlich geändert. Bitte neu laden.",
-        });
+      return res.status(409).json({
+        error: "Der Ski wurde zwischenzeitlich geändert. Bitte neu laden.",
+      });
     }
     const updated = { ...ski, id: old.id, updatedAt: nextUpdatedAt(old) };
     const dataSync = found.owner.dataSync;
@@ -393,12 +385,10 @@ module.exports = function registerSkiShares(
         )) ||
       (!old && entries.some((item) => String(item.id) === req.params.entryId))
     ) {
-      return res
-        .status(409)
-        .json({
-          error:
-            "Der Logbucheintrag wurde zwischenzeitlich geändert. Bitte neu laden.",
-        });
+      return res.status(409).json({
+        error:
+          "Der Logbucheintrag wurde zwischenzeitlich geändert. Bitte neu laden.",
+      });
     }
     const updated = {
       ...entry,
@@ -445,12 +435,10 @@ module.exports = function registerSkiShares(
         String(item.skiId) === found.share.skiId,
     );
     if (!old || revision(old) !== req.body?.baseRevision) {
-      return res
-        .status(409)
-        .json({
-          error:
-            "Der Logbucheintrag wurde zwischenzeitlich geändert. Bitte neu laden.",
-        });
+      return res.status(409).json({
+        error:
+          "Der Logbucheintrag wurde zwischenzeitlich geändert. Bitte neu laden.",
+      });
     }
     const deletedAt = nextUpdatedAt(old);
     const sync = found.owner.dataSync;

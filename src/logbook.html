@@ -152,6 +152,19 @@ SOFTWARE.
         transform: rotate(180deg);
       }
 
+      html[data-layout="desktop"]
+        .ski-card:not(.ski-card--is-edit-mode)
+        .ski-card-details-drawer {
+        grid-template-rows: 1fr;
+        opacity: 1;
+      }
+
+      html[data-layout="desktop"]
+        .ski-card:not(.ski-card--is-edit-mode)
+        .ski-card-details-inner {
+        visibility: visible;
+      }
+
       @keyframes dropdownPopIn {
         from {
           opacity: 0;

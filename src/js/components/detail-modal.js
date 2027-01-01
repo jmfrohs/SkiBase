@@ -32,8 +32,6 @@ let activeDetailSkiId = null;
 let activeDetailSki = null;
 
 const DEFAULT_TAG_KEYS = {
-  "Kalter Pulver": "tag.coldPowder",
-  "Cold Powder": "tag.coldPowder",
   Feinkörnig: "tag.fineGrained",
   "Fine-grained": "tag.fineGrained",
   Altschnee: "tag.oldSnow",

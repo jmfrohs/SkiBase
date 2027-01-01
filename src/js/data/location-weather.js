@@ -29,6 +29,34 @@ import {
 import { searchPlaces } from "./place-search.js";
 import { estimateSnowTemperatureRange } from "./snow-temperature.js";
 
+const RAIN_WEATHER_CODES = new Set([
+  51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99,
+]);
+
+export function getForecastPrecipitation(hourlyWeather) {
+  if (!hourlyWeather) return "";
+
+  const precipitation = Number(hourlyWeather.precipitation);
+  const snowfall = Number(hourlyWeather.snowfall);
+  const weatherCode = Number(hourlyWeather.weather_code);
+  if (!Number.isFinite(precipitation)) return "";
+  if (precipitation <= 0) return "Kein Niederschlag";
+
+  if (
+    RAIN_WEATHER_CODES.has(weatherCode) &&
+    !(Number.isFinite(snowfall) && snowfall > 0)
+  ) {
+    return "Regen";
+  }
+  if ([45, 48].includes(weatherCode) && precipitation <= 0.1) {
+    return "Nebel";
+  }
+  if (precipitation > 3) return "Starker Niederschlag";
+  if (precipitation > 1) return "Mäßiger Niederschlag";
+  if (precipitation > 0.1) return "Leichter Niederschlag";
+  return "Geringer Niederschlag";
+}
+
 async function fetchJson(url) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
@@ -70,7 +98,7 @@ export async function fetchLocationTemperatures(
     longitude: String(place.longitude),
     current: "temperature_2m",
     hourly:
-      "temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,cloud_cover,snowfall,snow_depth",
+      "temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,cloud_cover,precipitation,snowfall,snow_depth,weather_code",
     daily: "temperature_2m_mean,snowfall_sum",
     past_days: "92",
     forecast_days: "16",
@@ -112,6 +140,14 @@ export async function fetchLocationTemperatures(
     weather.hourly,
     targetHour,
   );
+  const hourlyIndexData =
+    hourlyIndex >= 0
+      ? {
+          precipitation: weather.hourly?.precipitation?.[hourlyIndex],
+          snowfall: weather.hourly?.snowfall?.[hourlyIndex],
+          weather_code: weather.hourly?.weather_code?.[hourlyIndex],
+        }
+      : null;
   return {
     airTemperature: Math.round(airTemperature * 10) / 10,
     snowTemperature: snowTemperatureRange
@@ -119,5 +155,6 @@ export async function fetchLocationTemperatures(
         10
       : applyWeatherTrendToAirEstimate(airTemperature, trend),
     snowTemperatureRange,
+    precipitation: getForecastPrecipitation(hourlyIndexData),
   };
 }

@@ -124,12 +124,9 @@ export function applyWaxConditionsToTemperature(
 
   let adjustment = 0;
   if (
-    [
-      "Grober nasser Pulverschnee",
-      "Wechselschnee",
-      "Nasser Schnee",
-      "Grober und nasser Schnee",
-    ].includes(snowType)
+    ["Wechselschnee", "Nasser Schnee", "Grober und nasser Schnee"].includes(
+      snowType,
+    )
   ) {
     adjustment += 1;
   }
@@ -160,6 +157,98 @@ export function applyWaxConditionsToTemperature(
   return (
     Math.round((temperature + Math.min(3, Math.max(-1, adjustment))) * 10) / 10
   );
+}
+
+export function getGlideWaxConditionScore(
+  wax,
+  { snowType = "", precipitation = "", trackCondition = "" } = {},
+) {
+  if (!wax) return 0;
+
+  const name = String(wax.name || "").toLowerCase();
+  const category = String(wax.category || "").toLowerCase();
+  const range = parseWaxTemperatureRange(wax.tempRange);
+  const midpoint =
+    range && Number.isFinite(range.min) && Number.isFinite(range.max)
+      ? (range.min + range.max) / 2
+      : 0;
+  let score = 0;
+
+  const wetSnow = [
+    "Nasser Schnee",
+    "Grober und nasser Schnee",
+    "Übergang zu faulem Schnee",
+    "Sehr fauler Schnee",
+    "Wechselschnee",
+  ].includes(snowType);
+  const wetTrack = [
+    "Feucht bis nasse Strecke",
+    "Schmutzige Strecke",
+    "Sehr schlechte und schmutzige Strecke",
+  ].includes(trackCondition);
+  const dirtyTrack =
+    trackCondition === "Schmutzige Strecke" ||
+    trackCondition === "Sehr schlechte und schmutzige Strecke";
+  const hardTrack = ["Harte Strecke", "Hart oder vereiste Strecke"].includes(
+    trackCondition,
+  );
+  const coldSnow = ["Polar- / Kaltschnee", "Eisig"].includes(snowType);
+  const rain = precipitation === "Regen";
+  const heavyPrecipitation = [
+    "Mäßiger Niederschlag",
+    "Starker Niederschlag",
+  ].includes(precipitation);
+
+  if (wetSnow || wetTrack || rain || heavyPrecipitation) {
+    if (category === "liquid" || /liquid|express|top finish/.test(name)) {
+      score += 3;
+    }
+    if (midpoint >= 0 || /warm|yellow|red extra wet/.test(name)) {
+      score += 2;
+    }
+  }
+
+  if (dirtyTrack) {
+    if (category === "liquid" || /liquid|top finish|black/.test(name)) {
+      score += 3;
+    }
+  }
+
+  if (hardTrack || coldSnow) {
+    if (
+      /top finish cold|cold|polar|turquoise|blue/.test(name) ||
+      midpoint <= -8
+    ) {
+      score += 3;
+    }
+  }
+
+  if (
+    snowType === "Grober und nasser Schnee" ||
+    snowType === "Körniger Schnee" ||
+    snowType === "Grobkörnig"
+  ) {
+    if (/warm|red|yellow|liquid/.test(name) || midpoint >= -2) {
+      score += 1;
+    }
+  }
+
+  if (snowType === "Feinkörnig") {
+    if (/mid|violet|blue/.test(name) || (midpoint >= -10 && midpoint <= -4)) {
+      score += 1;
+    }
+  }
+
+  if (
+    snowType === "Übergang zu faulem Schnee" ||
+    snowType === "Sehr fauler Schnee"
+  ) {
+    if (/warm|yellow|red|liquid/.test(name) || midpoint >= -2) {
+      score += 2;
+    }
+  }
+
+  return score;
 }
 
 export function getWaxRecommendations(
@@ -238,15 +327,27 @@ export function getWaxRecommendationSets(
     limit = 4,
     ownedWaxIds = getOwnedWaxIds(),
     allowNearest = false,
+    conditions = {},
   } = {},
 ) {
-  const glideWaxes = getWaxRecommendations(
+  const rankedGlideWaxes = getWaxRecommendations(
     snowTemperature,
-    limit,
+    50,
     ["glide", "liquid"],
     ownedWaxIds,
     allowNearest,
   );
+  const temperatureRank = new Map(
+    rankedGlideWaxes.map((wax, index) => [wax.id, index]),
+  );
+  const glideWaxes = [...rankedGlideWaxes]
+    .sort(
+      (a, b) =>
+        getGlideWaxConditionScore(b, conditions) -
+          getGlideWaxConditionScore(a, conditions) ||
+        (temperatureRank.get(a.id) ?? 0) - (temperatureRank.get(b.id) ?? 0),
+    )
+    .slice(0, limit);
   if (!classic) {
     return { glideWaxes, gripWaxes: [] };
   }

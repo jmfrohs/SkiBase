@@ -1,6 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fetchLocationTemperatures } from "../src/js/data/location-weather.js";
+import {
+  fetchLocationTemperatures,
+  getForecastPrecipitation,
+} from "../src/js/data/location-weather.js";
+
+test("maps forecast precipitation to logbook values", () => {
+  assert.equal(
+    getForecastPrecipitation({
+      precipitation: 0,
+      snowfall: 0,
+      weather_code: 0,
+    }),
+    "Kein Niederschlag",
+  );
+  assert.equal(
+    getForecastPrecipitation({
+      precipitation: 2,
+      snowfall: 0,
+      weather_code: 61,
+    }),
+    "Regen",
+  );
+  assert.equal(
+    getForecastPrecipitation({
+      precipitation: 1.5,
+      snowfall: 0.2,
+      weather_code: 71,
+    }),
+    "Mäßiger Niederschlag",
+  );
+});
 
 function mockFetch(responses) {
   const originalFetch = globalThis.fetch;
@@ -55,6 +85,7 @@ test("loads temperatures for the selected location and hour", async () => {
       airTemperature: 1.4,
       snowTemperature: 0,
       snowTemperatureRange: null,
+      precipitation: "",
     });
     assert.match(fetchMock.requests[0].hostname, /geocoding-api/);
     assert.match(fetchMock.requests[1].hostname, /api\.open-meteo/);
@@ -104,6 +135,7 @@ test("uses a selected suggestion's coordinates without geocoding it again", asyn
       airTemperature: -2,
       snowTemperature: -2,
       snowTemperatureRange: null,
+      precipitation: "",
     });
     assert.equal(fetchMock.requests.length, 1);
     assert.equal(fetchMock.requests[0].hostname, "api.open-meteo.com");

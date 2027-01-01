@@ -744,8 +744,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
       : [];
 
     if (tags.length === 0) {
-      if (condition === "neuschnee")
-        tags = [t("tag.coldPowder"), t("tag.fineGrained")];
+      if (condition === "neuschnee") tags = [t("tag.fineGrained")];
       else if (condition === "altschnee")
         tags = [t("tag.oldSnow"), t("tag.universal")];
       else if (condition === "nass")

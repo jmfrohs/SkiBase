@@ -4,6 +4,7 @@ import {
   applyWeatherTrendToAirEstimate,
   applyWaxConditionsToTemperature,
   calculateRecentWeatherTrend,
+  getGlideWaxConditionScore,
   getWaxRecommendationSets,
   getWaxRecommendations,
   groupEquivalentWaxRecommendations,
@@ -258,6 +259,33 @@ test("adjusts recommendations only from wax-relevant structured conditions", () 
       trackCondition: "",
     }),
     -4,
+  );
+});
+
+test("uses snow and track conditions when ranking glide waxes", () => {
+  const wetRecommendations = getWaxRecommendationSets(5, {
+    ownedWaxIds: null,
+    conditions: {
+      snowType: "Nasser Schnee",
+      precipitation: "Regen",
+      trackCondition: "Schmutzige Strecke",
+    },
+  }).glideWaxes;
+
+  assert.ok(wetRecommendations.length > 0);
+  assert.equal(wetRecommendations[0].category, "liquid");
+
+  const coldWax = { name: "PS6 Blue", category: "glide", tempRange: "-6°C bis -12°C" };
+  const warmWax = { name: "PS10 Yellow", category: "glide", tempRange: "0°C bis +10°C" };
+  assert.ok(
+    getGlideWaxConditionScore(coldWax, {
+      snowType: "Eisig",
+      trackCondition: "Hart oder vereiste Strecke",
+    }) >
+      getGlideWaxConditionScore(warmWax, {
+        snowType: "Eisig",
+        trackCondition: "Hart oder vereiste Strecke",
+      }),
   );
 });
 
