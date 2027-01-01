@@ -29,7 +29,9 @@ if (process.platform !== "linux") {
   process.exit(1);
 }
 
-const result = spawnSync("systemctl", ["restart", "skibase"], { stdio: "inherit" });
+const result = spawnSync("systemctl", ["restart", "skibase"], {
+  stdio: "inherit",
+});
 
 if (result.status !== 0) process.exit(result.status || 1);
 
@@ -41,7 +43,15 @@ if (active.status !== 0) {
 
 const health = spawnSync(
   "curl",
-  ["-fsS", "--retry", "10", "--retry-delay", "1", "--retry-all-errors", "http://127.0.0.1:3001/api/health"],
+  [
+    "-fsS",
+    "--retry",
+    "10",
+    "--retry-delay",
+    "1",
+    "--retry-all-errors",
+    "http://127.0.0.1:3001/api/health",
+  ],
   { stdio: "inherit" },
 );
 if (health.status !== 0) {

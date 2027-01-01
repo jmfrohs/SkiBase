@@ -22,7 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { getLanguage, t } from '../lang/lang.js';
+import { getLanguage, t } from "../lang/lang.js";
 
 /**
  * Formats an ISO date string into a localized date + time string (e.g. "28.11.2026, 14:30").
@@ -31,19 +31,19 @@ import { getLanguage, t } from '../lang/lang.js';
  * @returns {string}
  */
 export function formatWaxDateTime(isoString, langOverride) {
-  if (!isoString) return '';
+  if (!isoString) return "";
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) return "";
 
   const lang = langOverride || getLanguage();
-  const locale = lang === 'en' ? 'en-US' : 'de-DE';
+  const locale = lang === "en" ? "en-US" : "de-DE";
 
   return new Intl.DateTimeFormat(locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(date);
 }
 
@@ -54,17 +54,17 @@ export function formatWaxDateTime(isoString, langOverride) {
  * @returns {string}
  */
 export function formatWaxShortDate(isoString, langOverride) {
-  if (!isoString) return '';
+  if (!isoString) return "";
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) return "";
 
   const lang = langOverride || getLanguage();
-  const locale = lang === 'en' ? 'en-US' : 'de-DE';
+  const locale = lang === "en" ? "en-US" : "de-DE";
 
   return new Intl.DateTimeFormat(locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
   }).format(date);
 }
 
@@ -75,49 +75,49 @@ export function formatWaxShortDate(isoString, langOverride) {
  * @param {'de'|'en'} [langOverride]
  * @returns {string}
  */
-export function formatRelativeWaxAge(isoString, now = new Date(), langOverride) {
-  if (!isoString) return '';
+export function formatRelativeWaxAge(
+  isoString,
+  now = new Date(),
+  langOverride,
+) {
+  if (!isoString) return "";
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) return "";
 
   const diffMs = now.getTime() - date.getTime();
   if (diffMs < 60 * 1000) {
-    return t('waxTime.justNow', {}, langOverride);
+    return t("waxTime.justNow", {}, langOverride);
   }
 
   const totalMinutes = Math.floor(diffMs / (60 * 1000));
   if (totalMinutes < 60) {
-    return t('waxTime.minutesAgo', { count: totalMinutes }, langOverride);
+    return t("waxTime.minutesAgo", { count: totalMinutes }, langOverride);
   }
 
   const totalHours = Math.floor(totalMinutes / 60);
   if (totalHours < 24) {
     if (totalHours === 1) {
-      return t('waxTime.oneHourAgo', {}, langOverride);
+      return t("waxTime.oneHourAgo", {}, langOverride);
     }
-    return t('waxTime.hoursAgo', { count: totalHours }, langOverride);
+    return t("waxTime.hoursAgo", { count: totalHours }, langOverride);
   }
 
   const totalDays = Math.floor(totalHours / 24);
   if (totalDays === 1) {
-    return t('waxTime.oneDayAgo', {}, langOverride);
+    return t("waxTime.oneDayAgo", {}, langOverride);
   }
 
   if (totalDays < 60) {
-    return t('waxTime.daysAgo', { count: totalDays }, langOverride);
+    return t("waxTime.daysAgo", { count: totalDays }, langOverride);
   }
 
   if (totalDays < 365) {
     const months = Math.floor(totalDays / 30);
-    return t(
-      'waxTime.monthsAgo',
-      { months, days: totalDays },
-      langOverride
-    );
+    return t("waxTime.monthsAgo", { months, days: totalDays }, langOverride);
   }
 
   const years = Math.floor(totalDays / 365);
-  return t('waxTime.yearsAgo', { years, days: totalDays }, langOverride);
+  return t("waxTime.yearsAgo", { years, days: totalDays }, langOverride);
 }
 
 /**
@@ -126,8 +126,9 @@ export function formatRelativeWaxAge(isoString, now = new Date(), langOverride) 
  * @returns {string}
  */
 export function toLocalDatetimeInputValue(date = new Date()) {
-  const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
-  const pad = (n) => String(n).padStart(2, '0');
+  const d =
+    date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const pad = (n) => String(n).padStart(2, "0");
   const year = d.getFullYear();
   const month = pad(d.getMonth() + 1);
   const day = pad(d.getDate());
@@ -142,7 +143,7 @@ export function toLocalDatetimeInputValue(date = new Date()) {
  * @returns {string}
  */
 export function parseDatetimeInputToIso(rawValue) {
-  if (!rawValue || typeof rawValue !== 'string') {
+  if (!rawValue || typeof rawValue !== "string") {
     return new Date().toISOString();
   }
   const parsed = new Date(rawValue);

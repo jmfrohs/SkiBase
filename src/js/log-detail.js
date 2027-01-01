@@ -22,8 +22,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { initI18n } from './lang/lang.js';
-import { initLogDetailPage } from './pages/log-detail.js';
+import { initI18n } from "./lang/lang.js";
+import { initLogDetailPage } from "./pages/log-detail.js";
 
 function bootstrap() {
   initI18n();
@@ -33,8 +33,8 @@ function bootstrap() {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrap);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootstrap);
 } else {
   bootstrap();
 }

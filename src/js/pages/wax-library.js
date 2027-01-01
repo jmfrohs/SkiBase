@@ -61,16 +61,22 @@ $("waxInfoButton").addEventListener("click", () => {
   ["bg-card-dark", "border-white/20", "text-off-white/75"].forEach((name) =>
     button.classList.toggle(name, !open),
   );
-  ["bg-emerald-400", "border-emerald-300/50", "text-zinc-950", "shadow-lg", "shadow-emerald-950/25"].forEach((name) =>
-    button.classList.toggle(name, open),
-  );
+  [
+    "bg-emerald-400",
+    "border-emerald-300/50",
+    "text-zinc-950",
+    "shadow-lg",
+    "shadow-emerald-950/25",
+  ].forEach((name) => button.classList.toggle(name, open));
   icon.textContent = open ? "check" : "info";
   icon.classList.toggle("font-bold", open);
 });
 
 function categoryWaxes() {
   return WAX_CATALOG.filter(
-    (wax) => !categories[activeCategory] || categories[activeCategory].includes(wax.category),
+    (wax) =>
+      !categories[activeCategory] ||
+      categories[activeCategory].includes(wax.category),
   );
 }
 
@@ -78,10 +84,13 @@ function renderSeriesFilters() {
   const seriesByBrand = new Set();
   categoryWaxes().forEach((wax) => {
     if (activeBrand !== "all" && wax.brand !== activeBrand) return;
-    seriesByBrand.add(activeBrand === "all" ? `${wax.brand}: ${wax.series}` : wax.series);
+    seriesByBrand.add(
+      activeBrand === "all" ? `${wax.brand}: ${wax.series}` : wax.series,
+    );
   });
   const series = [...seriesByBrand];
-  if (activeSeries !== "all" && !series.includes(activeSeries)) activeSeries = "all";
+  if (activeSeries !== "all" && !series.includes(activeSeries))
+    activeSeries = "all";
   const filters = ["all", ...series];
 
   $("seriesFilters").innerHTML = filters
@@ -92,12 +101,14 @@ function renderSeriesFilters() {
     })
     .join("");
 
-  $("seriesFilters").querySelectorAll("[data-series]").forEach((button) => {
-    button.addEventListener("click", () => {
-      activeSeries = button.dataset.series;
-      render();
+  $("seriesFilters")
+    .querySelectorAll("[data-series]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        activeSeries = button.dataset.series;
+        render();
+      });
     });
-  });
 }
 
 function render() {
@@ -105,11 +116,13 @@ function render() {
   const query = $("waxSearch").value.trim().toLocaleLowerCase();
   const visibleWaxes = categoryWaxes().filter((wax) => {
     const matchesBrand = activeBrand === "all" || wax.brand === activeBrand;
-    const seriesName = activeBrand === "all" ? `${wax.brand}: ${wax.series}` : wax.series;
+    const seriesName =
+      activeBrand === "all" ? `${wax.brand}: ${wax.series}` : wax.series;
     const matchesSeries = activeSeries === "all" || seriesName === activeSeries;
-    const matchesSearch = `${wax.brand} ${wax.series} ${wax.name} ${wax.tempRange} ${wax.ironTemp}`
-      .toLocaleLowerCase()
-      .includes(query);
+    const matchesSearch =
+      `${wax.brand} ${wax.series} ${wax.name} ${wax.tempRange} ${wax.ironTemp}`
+        .toLocaleLowerCase()
+        .includes(query);
     return matchesBrand && matchesSeries && matchesSearch;
   });
 
@@ -121,7 +134,10 @@ function render() {
   });
 
   const allWaxesSelected = ownedWaxIds.length === WAX_CATALOG.length;
-  $("selectedCount").textContent = t("waxLibrary.selectedCount", { selected: ownedWaxIds.length, total: WAX_CATALOG.length });
+  $("selectedCount").textContent = t("waxLibrary.selectedCount", {
+    selected: ownedWaxIds.length,
+    total: WAX_CATALOG.length,
+  });
   $("selectAllButton").hidden = allWaxesSelected;
   $("selectAllButton").textContent = t("waxLibrary.selectAll");
   $("resetButton").hidden = ownedWaxIds.length === 0;
@@ -130,10 +146,14 @@ function render() {
     ? [...groups.entries()]
         .map(([key, waxes]) => {
           const [brand, series] = key.split("::");
-          const selectedCount = waxes.filter((wax) => ownedWaxIds.includes(wax.id)).length;
+          const selectedCount = waxes.filter((wax) =>
+            ownedWaxIds.includes(wax.id),
+          ).length;
           const allSelected = selectedCount === waxes.length;
           const open = openGroups.has(key) || Boolean(query);
-          const type = waxes.some((wax) => wax.category === "grip" || wax.category === "klister")
+          const type = waxes.some(
+            (wax) => wax.category === "grip" || wax.category === "klister",
+          )
             ? t("waxLibrary.gripWax")
             : t("waxLibrary.glideWax");
           const rows = open
@@ -162,41 +182,47 @@ function render() {
         .join("")
     : `<p class="rounded-2xl bg-card-dark p-5 text-center text-sm text-off-white/50">${escapeHtml(t("waxLibrary.empty"))}</p>`;
 
-  $("waxList").querySelectorAll("[data-wax-id]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const waxId = button.dataset.waxId;
-      ownedWaxIds = ownedWaxIds.includes(waxId)
-        ? ownedWaxIds.filter((id) => id !== waxId)
-        : [...ownedWaxIds, waxId];
-      ownedWaxIds = saveOwnedWaxIds(ownedWaxIds);
-      render();
+  $("waxList")
+    .querySelectorAll("[data-wax-id]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const waxId = button.dataset.waxId;
+        ownedWaxIds = ownedWaxIds.includes(waxId)
+          ? ownedWaxIds.filter((id) => id !== waxId)
+          : [...ownedWaxIds, waxId];
+        ownedWaxIds = saveOwnedWaxIds(ownedWaxIds);
+        render();
+      });
     });
-  });
 
-  $("waxList").querySelectorAll("[data-toggle-group]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const key = button.dataset.toggleGroup;
-      openGroups.has(key) ? openGroups.delete(key) : openGroups.add(key);
-      render();
+  $("waxList")
+    .querySelectorAll("[data-toggle-group]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.toggleGroup;
+        openGroups.has(key) ? openGroups.delete(key) : openGroups.add(key);
+        render();
+      });
     });
-  });
 
-  $("waxList").querySelectorAll("[data-toggle-series]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const key = button.dataset.toggleSeries;
-      const [brand, series] = key.split("::");
-      const ids = categoryWaxes()
-        .filter((wax) => wax.brand === brand && wax.series === series)
-        .map((wax) => wax.id);
-      const allSelected = ids.every((id) => ownedWaxIds.includes(id));
-      ownedWaxIds = saveOwnedWaxIds(
-        allSelected
-          ? ownedWaxIds.filter((id) => !ids.includes(id))
-          : [...ownedWaxIds, ...ids],
-      );
-      render();
+  $("waxList")
+    .querySelectorAll("[data-toggle-series]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.toggleSeries;
+        const [brand, series] = key.split("::");
+        const ids = categoryWaxes()
+          .filter((wax) => wax.brand === brand && wax.series === series)
+          .map((wax) => wax.id);
+        const allSelected = ids.every((id) => ownedWaxIds.includes(id));
+        ownedWaxIds = saveOwnedWaxIds(
+          allSelected
+            ? ownedWaxIds.filter((id) => !ids.includes(id))
+            : [...ownedWaxIds, ...ids],
+        );
+        render();
+      });
     });
-  });
 }
 
 $("waxSearch").addEventListener("input", render);
@@ -230,7 +256,9 @@ document.querySelectorAll("[data-brand]").forEach((button) => {
 
 $("selectAllButton").addEventListener("click", () => {
   ownedWaxIds = saveOwnedWaxIds(
-    ownedWaxIds.length === WAX_CATALOG.length ? [] : WAX_CATALOG.map((wax) => wax.id),
+    ownedWaxIds.length === WAX_CATALOG.length
+      ? []
+      : WAX_CATALOG.map((wax) => wax.id),
   );
   render();
 });

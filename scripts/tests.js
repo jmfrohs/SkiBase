@@ -22,27 +22,31 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const path = require('path');
-const {spawnSync} = require('child_process');
+const path = require("path");
+const { spawnSync } = require("child_process");
 
 function runTests() {
-  const scriptPath = path.join(__dirname, 'tests', 'tests-runner.js');
+  const scriptPath = path.join(__dirname, "tests", "tests-runner.js");
 
   try {
-    const result = spawnSync('node', [scriptPath], {stdio: 'inherit' });
+    const result = spawnSync("node", [scriptPath], { stdio: "inherit" });
 
     if (result.error) {
-      if (result.error.code === 'ENOENT') {
-        console.error('ERROR: Node.js not found. Please install Node.js.');
+      if (result.error.code === "ENOENT") {
+        console.error("ERROR: Node.js not found. Please install Node.js.");
       } else {
-        console.error(`ERROR: An error occurred while running the tests: ${result.error.message}`);
+        console.error(
+          `ERROR: An error occurred while running the tests: ${result.error.message}`,
+        );
       }
       return 1;
     }
 
     return result.status ?? 1;
   } catch (e) {
-    console.error(`ERROR: An error occurred while running the tests: ${e.message}`);
+    console.error(
+      `ERROR: An error occurred while running the tests: ${e.message}`,
+    );
     return 1;
   }
 }

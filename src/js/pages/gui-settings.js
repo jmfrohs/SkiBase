@@ -51,7 +51,10 @@ function syncLayoutSwitch() {
   layoutSwitch.checked = isDesktop;
   mobileLabel.hidden = isDesktop;
   desktopLabel.hidden = !isDesktop;
-  layoutAuto.setAttribute("aria-pressed", String(window.skiBaseLayout.getPreference() === "auto"));
+  layoutAuto.setAttribute(
+    "aria-pressed",
+    String(window.skiBaseLayout.getPreference() === "auto"),
+  );
 }
 
 layoutSwitch.addEventListener("change", () => {

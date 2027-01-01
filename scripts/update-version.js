@@ -50,7 +50,15 @@ const path = require("path");
 
 const ROOT_DIR = path.resolve(__dirname, "..");
 const SRC_DIR = path.join(ROOT_DIR, "src");
-const TEXT_EXTENSIONS = new Set([".html", ".js", ".css", ".json", ".svg", ".txt", ".md"]);
+const TEXT_EXTENSIONS = new Set([
+  ".html",
+  ".js",
+  ".css",
+  ".json",
+  ".svg",
+  ".txt",
+  ".md",
+]);
 const VERSION_PATTERN = /\bVersion\s+(\d[^\s<>"'`]*)/g;
 
 function collectTextFiles(dirPath) {
@@ -63,7 +71,10 @@ function collectTextFiles(dirPath) {
     const fullPath = path.join(dirPath, entry.name);
     if (entry.isDirectory()) {
       files.push(...collectTextFiles(fullPath));
-    } else if (entry.isFile() && TEXT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+    } else if (
+      entry.isFile() &&
+      TEXT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())
+    ) {
       files.push(fullPath);
     }
   }
@@ -83,7 +94,10 @@ function updateVersionInDir(targetDir, newVersion) {
     VERSION_PATTERN.lastIndex = 0;
 
     matchedFiles.push(filePath);
-    const updatedContent = content.replace(VERSION_PATTERN, `Version ${newVersion}`);
+    const updatedContent = content.replace(
+      VERSION_PATTERN,
+      `Version ${newVersion}`,
+    );
     if (updatedContent !== content) {
       fs.writeFileSync(filePath, updatedContent, "utf8");
       updatedFiles.push(filePath);
@@ -103,21 +117,30 @@ function main() {
     process.exit(1);
   }
 
-  const { scannedCount, matchedFiles, updatedFiles } = updateVersionInDir(SRC_DIR, version);
+  const { scannedCount, matchedFiles, updatedFiles } = updateVersionInDir(
+    SRC_DIR,
+    version,
+  );
 
   if (matchedFiles.length === 0) {
-    console.log(`Scanned ${scannedCount} files in src/. No "Version ..." occurrences found.`);
+    console.log(
+      `Scanned ${scannedCount} files in src/. No "Version ..." occurrences found.`,
+    );
     return;
   }
 
   for (const filePath of updatedFiles) {
-    console.log(`Updated: ${path.relative(ROOT_DIR, filePath)} -> Version ${version}`);
+    console.log(
+      `Updated: ${path.relative(ROOT_DIR, filePath)} -> Version ${version}`,
+    );
   }
 
   const unchangedCount = matchedFiles.length - updatedFiles.length;
   console.log(
     `Done. Scanned ${scannedCount} files, updated ${updatedFiles.length} file(s)` +
-      (unchangedCount > 0 ? ` (${unchangedCount} already at ${version}).` : ".")
+      (unchangedCount > 0
+        ? ` (${unchangedCount} already at ${version}).`
+        : "."),
   );
 }
 

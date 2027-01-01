@@ -34,21 +34,26 @@ export const translations = {
     "share.shareSki": "Ski teilen",
     "share.sharedBadge": "Geteilt",
     "share.outgoingBadge": "Freigegeben",
-    "share.intro": "Die Empfänger benötigen zum Annehmen ein SkiBase-Konto und bestätigen ihre E-Mail-Adresse.",
+    "share.intro":
+      "Die Empfänger benötigen zum Annehmen ein SkiBase-Konto und bestätigen ihre E-Mail-Adresse.",
     "share.email": "E-Mail-Adresse",
     "share.add": "Hinzufügen",
     "share.remove": "Entfernen",
     "share.permissions": "Berechtigung",
     "share.view": "Anschauen",
     "share.edit": "Bearbeiten",
-    "share.editHint": "Bearbeiten umfasst den Ski, die Wachhistorie und freigegebene Logbucheinträge, aber nicht das Löschen des Skis.",
+    "share.editHint":
+      "Bearbeiten umfasst den Ski, die Wachhistorie und freigegebene Logbucheinträge, aber nicht das Löschen des Skis.",
     "share.includeLogbook": "Zugehörige Logbucheinträge teilen",
     "share.send": "Einladungen senden",
     "share.skiUnavailable": "Dieser Ski kann nicht geteilt werden.",
-    "share.invalidEmail": "Bitte eine gültige, noch nicht hinzugefügte E-Mail-Adresse eingeben.",
+    "share.invalidEmail":
+      "Bitte eine gültige, noch nicht hinzugefügte E-Mail-Adresse eingeben.",
     "share.addRecipient": "Bitte mindestens eine E-Mail-Adresse hinzufügen.",
-    "share.syncRequired": "Bitte melde dich an und aktiviere die Ski-Synchronisierung.",
-    "share.logSyncRequired": "Bitte aktiviere auch die Logbuch-Synchronisierung.",
+    "share.syncRequired":
+      "Bitte melde dich an und aktiviere die Ski-Synchronisierung.",
+    "share.logSyncRequired":
+      "Bitte aktiviere auch die Logbuch-Synchronisierung.",
     "share.incoming": "Mit mir geteilt",
     "share.outgoing": "Von mir geteilt",
     "share.none": "Keine Einträge.",
@@ -63,12 +68,17 @@ export const translations = {
     "share.verify": "Bestätigen",
     "share.invitation": "Ski-Freigabe",
     "share.authProTitle": "Anmeldung & Pro erforderlich",
-    "share.authRequired": "Bitte melde dich an, um Ski zu teilen. Diese Funktion ist nur mit SkiBase Pro verfügbar.",
+    "share.authRequired":
+      "Bitte melde dich an, um Ski zu teilen. Diese Funktion ist nur mit SkiBase Pro verfügbar.",
     "share.proTitle": "SkiBase Pro erforderlich",
-    "share.proRequired": "Das Teilen von Ski mit anderen Nutzerinnen und Nutzern ist nur mit SkiBase Pro verfügbar.",
-    "share.proHint": "Mit SkiBase Pro kannst du Ski, Wachshistorie und Logbucheinträge teilen.",
-    "share.sharedSkisAuthRequired": "Bitte melde dich an, um geteilte Ski zu sehen. Diese Funktion ist nur mit SkiBase Pro verfügbar.",
-    "share.sharedSkisProRequired": "Geteilte Ski und Einladungen sind nur mit SkiBase Pro verfügbar.",
+    "share.proRequired":
+      "Das Teilen von Ski mit anderen Nutzerinnen und Nutzern ist nur mit SkiBase Pro verfügbar.",
+    "share.proHint":
+      "Mit SkiBase Pro kannst du Ski, Wachshistorie und Logbucheinträge teilen.",
+    "share.sharedSkisAuthRequired":
+      "Bitte melde dich an, um geteilte Ski zu sehen. Diese Funktion ist nur mit SkiBase Pro verfügbar.",
+    "share.sharedSkisProRequired":
+      "Geteilte Ski und Einladungen sind nur mit SkiBase Pro verfügbar.",
 
     "common.back": "Zurück",
     "common.cancel": "Abbrechen",
@@ -321,25 +331,35 @@ export const translations = {
     "settings.enableEmailTwoFactor": "E-Mail-Code aktivieren",
     "settings.disableEmailTwoFactor": "E-Mail-Code deaktivieren",
     "settings.signIn": "Anmelden",
-    "settings.signInForSecurity": "Bitte melde dich an, um Sicherheitseinstellungen zu ändern.",
-    "settings.emailCodeSent": "Ein Bestätigungscode wurde an deine Konto-E-Mail-Adresse gesendet.",
+    "settings.signInForSecurity":
+      "Bitte melde dich an, um Sicherheitseinstellungen zu ändern.",
+    "settings.emailCodeSent":
+      "Ein Bestätigungscode wurde an deine Konto-E-Mail-Adresse gesendet.",
     "settings.enterEmailCode": "E-Mail-Code eingeben",
     "settings.verifyEmailCode": "Code bestätigen",
     "settings.resendEmailCode": "Code erneut senden",
-    "settings.securityError": "Die Sicherheitseinstellung konnte nicht geladen werden.",
-    "settings.confirmPassword": "Bitte bestätige die Änderung mit deinem aktuellen Passwort.",
+    "settings.securityError":
+      "Die Sicherheitseinstellung konnte nicht geladen werden.",
+    "settings.confirmPassword":
+      "Bitte bestätige die Änderung mit deinem aktuellen Passwort.",
     "settings.passwordRequired": "Bitte gib dein aktuelles Passwort ein.",
     "settings.syncTitle": "Synchronisierung",
-    "settings.syncHint": "Wähle aus, welche Daten automatisch mit deinem Konto und deinen anderen Geräten synchronisiert werden.",
+    "settings.syncHint":
+      "Wähle aus, welche Daten automatisch mit deinem Konto und deinen anderen Geräten synchronisiert werden.",
     "settings.syncSkis": "Ski und Wachsdaten",
     "settings.syncLogbook": "Logbuchdaten",
-    "settings.signInForSync": "Bitte melde dich an, um die Synchronisierung einzurichten.",
-    "settings.syncActive": "Die ausgewählten Daten werden automatisch synchronisiert.",
-    "settings.syncInactive": "Die Synchronisierung ist deaktiviert. Deine Daten bleiben auf diesem Gerät.",
+    "settings.signInForSync":
+      "Bitte melde dich an, um die Synchronisierung einzurichten.",
+    "settings.syncActive":
+      "Die ausgewählten Daten werden automatisch synchronisiert.",
+    "settings.syncInactive":
+      "Die Synchronisierung ist deaktiviert. Deine Daten bleiben auf diesem Gerät.",
     "settings.syncSaving": "Synchronisierungseinstellung wird gespeichert...",
-    "settings.syncError": "Die Synchronisierung konnte nicht abgeschlossen werden.",
+    "settings.syncError":
+      "Die Synchronisierung konnte nicht abgeschlossen werden.",
     "settings.syncAuthTitle": "Anmeldung erforderlich",
-    "settings.syncAuthHint": "Melde dich mit deinem SkiBase-Konto an, um deine Daten geräteübergreifend zu synchronisieren.",
+    "settings.syncAuthHint":
+      "Melde dich mit deinem SkiBase-Konto an, um deine Daten geräteübergreifend zu synchronisieren.",
 
     "guiSettings.title": "Benutzeroberfläche",
     "guiSettings.appearance": "Darstellung",
@@ -632,8 +652,10 @@ export const translations = {
     "logbook.timeDisplay": "Uhrzeit",
     "logbook.location": "Ort / Strecke",
     "logbook.locationPlaceholder": "z. B. Oberhof",
-    "logbook.locationShowSuggestions": "Gespeicherte und gefundene Orte anzeigen",
-    "logbook.locationNoSaved": "Keine gespeicherten Orte. Tippe einen Ort ein, um zu suchen.",
+    "logbook.locationShowSuggestions":
+      "Gespeicherte und gefundene Orte anzeigen",
+    "logbook.locationNoSaved":
+      "Keine gespeicherten Orte. Tippe einen Ort ein, um zu suchen.",
     "logbook.locationSearching": "Orte werden gesucht...",
     "logbook.locationNoSuggestions": "Kein passender Ort gefunden.",
     "logbook.locationSimilarSuggestions": "Meintest du vielleicht:",
@@ -662,11 +684,13 @@ export const translations = {
     "logbook.weatherLoading": "Wetterdaten werden geladen...",
     "logbook.weatherLoaded":
       "Keine Schneetemperaturspanne verfügbar: Wetterdaten oder modellierte Schneedecke fehlen. Der vorgeschlagene Wert ist nur eine grobe Schätzung anhand der Lufttemperatur.",
-    "logbook.weatherLoadedModel": "Wetterdaten geladen. Schätzwerte bei Bedarf anpassen.",
+    "logbook.weatherLoadedModel":
+      "Wetterdaten geladen. Schätzwerte bei Bedarf anpassen.",
     "logbook.snowTemperatureEstimate":
       "Geschätzte Schneetemperatur: {min} bis {max} °C. Falls das Feld frei ist, wird die Mitte vorgeschlagen; gespeichert wird nur der Feldwert. Keine Messung oder statistisch abgesicherte Spanne; Schmelzwasser wird nicht berücksichtigt.",
     "logbook.weatherLocationNotFound": "Standort konnte nicht gefunden werden.",
-    "logbook.weatherUnavailable": "Wetterdaten für diesen Standort oder Zeitpunkt sind nicht verfügbar.",
+    "logbook.weatherUnavailable":
+      "Wetterdaten für diesen Standort oder Zeitpunkt sind nicht verfügbar.",
     "logbook.conditionNote": "Wetter / Bedingungen",
     "logbook.conditionAdditionsLabel": "Zusätze zu den Bedingungen (optional)",
     "logbook.conditionAdditionsDisplay": "Zusätze zu den Bedingungen",
@@ -1096,18 +1120,21 @@ export const translations = {
     "share.shareSki": "Share ski",
     "share.sharedBadge": "Shared",
     "share.outgoingBadge": "Shared by me",
-    "share.intro": "Recipients need a SkiBase account and must verify their email to accept.",
+    "share.intro":
+      "Recipients need a SkiBase account and must verify their email to accept.",
     "share.email": "Email address",
     "share.add": "Add",
     "share.remove": "Remove",
     "share.permissions": "Permission",
     "share.view": "View",
     "share.edit": "Edit",
-    "share.editHint": "Editing includes the ski, its wax history and shared logbook entries, but not deleting the ski.",
+    "share.editHint":
+      "Editing includes the ski, its wax history and shared logbook entries, but not deleting the ski.",
     "share.includeLogbook": "Share associated logbook entries",
     "share.send": "Send invitations",
     "share.skiUnavailable": "This ski cannot be shared.",
-    "share.invalidEmail": "Enter a valid email address that has not already been added.",
+    "share.invalidEmail":
+      "Enter a valid email address that has not already been added.",
     "share.addRecipient": "Add at least one email address.",
     "share.syncRequired": "Please sign in and enable ski synchronization.",
     "share.logSyncRequired": "Please also enable logbook synchronization.",
@@ -1125,12 +1152,17 @@ export const translations = {
     "share.verify": "Confirm",
     "share.invitation": "Ski invitation",
     "share.authProTitle": "Sign-in & Pro required",
-    "share.authRequired": "Please sign in to share skis. This feature is only available with SkiBase Pro.",
+    "share.authRequired":
+      "Please sign in to share skis. This feature is only available with SkiBase Pro.",
     "share.proTitle": "SkiBase Pro required",
-    "share.proRequired": "Sharing skis with other users is only available with SkiBase Pro.",
-    "share.proHint": "With SkiBase Pro you can share skis, wax history, and logbook entries.",
-    "share.sharedSkisAuthRequired": "Please sign in to view shared skis. This feature is only available with SkiBase Pro.",
-    "share.sharedSkisProRequired": "Shared skis and invitations are only available with SkiBase Pro.",
+    "share.proRequired":
+      "Sharing skis with other users is only available with SkiBase Pro.",
+    "share.proHint":
+      "With SkiBase Pro you can share skis, wax history, and logbook entries.",
+    "share.sharedSkisAuthRequired":
+      "Please sign in to view shared skis. This feature is only available with SkiBase Pro.",
+    "share.sharedSkisProRequired":
+      "Shared skis and invitations are only available with SkiBase Pro.",
 
     "common.back": "Back",
     "common.cancel": "Cancel",
@@ -1160,7 +1192,7 @@ export const translations = {
     "waxLibrary.infoDescription":
       "Select only the waxes you actually use. Wax suggestions will then exclusively consider your selection.",
     "waxLibrary.infoTip":
-      "Tip: Open a series and select individual waxes. Use \"Select all\" to add an entire series. Your selection is saved automatically.",
+      'Tip: Open a series and select individual waxes. Use "Select all" to add an entire series. Your selection is saved automatically.',
     "waxLibrary.searchPlaceholder": "Search wax or brand",
     "waxLibrary.filterCategoryLabel": "Filter by wax type",
     "waxLibrary.filterBrandLabel": "Filter by brand",
@@ -1378,24 +1410,29 @@ export const translations = {
     "settings.disableEmailTwoFactor": "Disable email codes",
     "settings.signIn": "Sign in",
     "settings.signInForSecurity": "Sign in to change security settings.",
-    "settings.emailCodeSent": "A confirmation code was sent to your account email address.",
+    "settings.emailCodeSent":
+      "A confirmation code was sent to your account email address.",
     "settings.enterEmailCode": "Enter email code",
     "settings.verifyEmailCode": "Verify code",
     "settings.resendEmailCode": "Resend code",
     "settings.securityError": "Could not load the security setting.",
-    "settings.confirmPassword": "Confirm this change with your current password.",
+    "settings.confirmPassword":
+      "Confirm this change with your current password.",
     "settings.passwordRequired": "Please enter your current password.",
     "settings.syncTitle": "Synchronization",
-    "settings.syncHint": "Choose which data is automatically synchronized with your account and other devices.",
+    "settings.syncHint":
+      "Choose which data is automatically synchronized with your account and other devices.",
     "settings.syncSkis": "Skis and waxing data",
     "settings.syncLogbook": "Logbook data",
     "settings.signInForSync": "Sign in to set up synchronization.",
     "settings.syncActive": "The selected data is synchronized automatically.",
-    "settings.syncInactive": "Synchronization is off. Your data stays on this device.",
+    "settings.syncInactive":
+      "Synchronization is off. Your data stays on this device.",
     "settings.syncSaving": "Saving synchronization settings...",
     "settings.syncError": "Synchronization could not be completed.",
     "settings.syncAuthTitle": "Sign-in required",
-    "settings.syncAuthHint": "Sign in with your SkiBase account to synchronize your data across devices.",
+    "settings.syncAuthHint":
+      "Sign in with your SkiBase account to synchronize your data across devices.",
 
     "guiSettings.title": "Appearance",
     "guiSettings.appearance": "Appearance",
@@ -1713,11 +1750,13 @@ export const translations = {
     "logbook.weatherLoading": "Loading weather data...",
     "logbook.weatherLoaded":
       "No snow temperature range available: weather data or modelled snow cover is missing. The suggested value is only a rough air-temperature estimate.",
-    "logbook.weatherLoadedModel": "Weather data loaded. Adjust estimates as needed.",
+    "logbook.weatherLoadedModel":
+      "Weather data loaded. Adjust estimates as needed.",
     "logbook.snowTemperatureEstimate":
       "Estimated snow temperature: {min} to {max} °C. If the field is empty, the midpoint is suggested; only the field value is saved. This is not a measurement or statistically validated interval; meltwater is not modelled.",
     "logbook.weatherLocationNotFound": "Location could not be found.",
-    "logbook.weatherUnavailable": "Weather data is unavailable for this location or time.",
+    "logbook.weatherUnavailable":
+      "Weather data is unavailable for this location or time.",
     "logbook.conditionNote": "Weather / conditions",
     "logbook.conditionAdditionsLabel": "Additional condition notes (optional)",
     "logbook.conditionAdditionsDisplay": "Additional condition notes",

@@ -49,7 +49,11 @@ export function getOwnedWaxIds() {
 }
 
 export function saveOwnedWaxIds(ids) {
-  const validIds = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => VALID_IDS.has(id)))];
+  const validIds = [
+    ...new Set(
+      (Array.isArray(ids) ? ids : []).filter((id) => VALID_IDS.has(id)),
+    ),
+  ];
   localStorage.setItem(STORAGE_KEY, JSON.stringify(validIds));
   return validIds;
 }

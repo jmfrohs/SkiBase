@@ -223,10 +223,7 @@ export function analyzeSnowAvailability(weatherData, targetTime) {
  * Normalizes a multi-model Open-Meteo response so standard unsuffixed hourly
  * fields are populated from the primary model while keeping per-model arrays.
  */
-export function normalizeMultiModelWeather(
-  data,
-  models = OPEN_METEO_MODELS,
-) {
+export function normalizeMultiModelWeather(data, models = OPEN_METEO_MODELS) {
   const hourly = data?.hourly;
   if (!hourly || Array.isArray(hourly.temperature_2m)) return data;
 
@@ -273,7 +270,8 @@ export function analyzeMultiModelSnow(
         time: hourly.time,
         snow_depth: snowDepth,
         snowfall: hourly[`snowfall_${model}`] || hourly.snowfall,
-        temperature_2m: hourly[`temperature_2m_${model}`] || hourly.temperature_2m,
+        temperature_2m:
+          hourly[`temperature_2m_${model}`] || hourly.temperature_2m,
       },
     };
     const availability = analyzeSnowAvailability(modelWeather, targetTime);
@@ -385,7 +383,11 @@ export function parseBrightSkyWeatherSnowDepth(data) {
  * response (including secondary snow/precipitation stations absent from
  * /current_weather) and merges them with any existing station list.
  */
-export function parseBrightSkySources(sourcesData, existingStations = [], limit = 10) {
+export function parseBrightSkySources(
+  sourcesData,
+  existingStations = [],
+  limit = 10,
+) {
   const rawSources = Array.isArray(sourcesData?.sources)
     ? sourcesData.sources
     : [];
@@ -572,10 +574,7 @@ export function parseMeteoSwissStacItems(
  */
 export function parseMeteoSwissCsvMeasurement(csvText) {
   if (typeof csvText !== "string" || !csvText.trim()) return null;
-  const lines = csvText
-    .trim()
-    .split(/\r?\n/)
-    .filter(Boolean);
+  const lines = csvText.trim().split(/\r?\n/).filter(Boolean);
   if (lines.length < 2) return null;
 
   const headers = lines[0].split(";").map((h) => h.trim());

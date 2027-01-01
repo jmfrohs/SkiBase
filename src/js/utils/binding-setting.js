@@ -23,33 +23,35 @@ SOFTWARE.
 */
 
 export function normalizeBindingSetting(value) {
-  if (value === null || value === undefined || value === '') return null;
+  if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
-  return Number.isInteger(number) && number >= -3 && number <= 3 ? number : null;
+  return Number.isInteger(number) && number >= -3 && number <= 3
+    ? number
+    : null;
 }
 
 export function formatBindingSetting(value) {
   const setting = normalizeBindingSetting(value);
-  return setting === null ? '' : setting > 0 ? `+${setting}` : String(setting);
+  return setting === null ? "" : setting > 0 ? `+${setting}` : String(setting);
 }
 
 export function setBindingSlider(value) {
-  const slider = document.querySelector('[data-binding-slider]');
-  const output = document.querySelector('[data-binding-output]');
+  const slider = document.querySelector("[data-binding-slider]");
+  const output = document.querySelector("[data-binding-output]");
   if (!slider || !output) return;
   const numeric = normalizeBindingSetting(value) ?? 0;
   slider.value = String(numeric);
   const label = formatBindingSetting(slider.value);
   output.textContent = label;
-  slider.setAttribute('aria-valuetext', label);
+  slider.setAttribute("aria-valuetext", label);
   const pct = ((numeric + 3) / 6) * 100;
-  slider.style?.setProperty?.('--slider-pct', `${pct}%`);
-  slider.style?.setProperty?.('--slider-color', '#2563eb');
+  slider.style?.setProperty?.("--slider-pct", `${pct}%`);
+  slider.style?.setProperty?.("--slider-color", "#2563eb");
 }
 
 export function initBindingSlider() {
-  const slider = document.querySelector('[data-binding-slider]');
+  const slider = document.querySelector("[data-binding-slider]");
   if (!slider) return;
-  slider.addEventListener('input', () => setBindingSlider(slider.value));
+  slider.addEventListener("input", () => setBindingSlider(slider.value));
   setBindingSlider(slider.value);
 }

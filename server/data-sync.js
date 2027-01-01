@@ -70,7 +70,9 @@ function mergeCategoryData(existingItems, existingDeletions, items, deletions) {
     }
   }
 
-  const mergedItems = new Map((existingItems || []).map((item) => [item.id, item]));
+  const mergedItems = new Map(
+    (existingItems || []).map((item) => [item.id, item]),
+  );
   for (const item of items) {
     const current = mergedItems.get(item.id);
     if (!current || recordTime(item) >= recordTime(current)) {

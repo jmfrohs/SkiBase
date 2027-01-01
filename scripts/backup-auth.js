@@ -42,7 +42,9 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const archive = path.join(backupRoot, `skibase-auth-${stamp}.tar.gz`);
 const files = [envPath, dataDir].filter(fs.existsSync);
 
-const relativeFiles = files.map((file) => path.relative(root, file).split(path.sep).join("/"));
+const relativeFiles = files.map((file) =>
+  path.relative(root, file).split(path.sep).join("/"),
+);
 const result = spawnSync("tar", ["-czf", archive, ...relativeFiles], {
   cwd: root,
   stdio: "inherit",
@@ -53,7 +55,10 @@ if (result.status !== 0) {
   process.exit(result.status || 1);
 }
 
-const digest = crypto.createHash("sha256").update(fs.readFileSync(archive)).digest("hex");
+const digest = crypto
+  .createHash("sha256")
+  .update(fs.readFileSync(archive))
+  .digest("hex");
 fs.writeFileSync(`${archive}.sha256`, `${digest}  ${path.basename(archive)}\n`);
 console.log(`Backup erstellt: ${archive}`);
 console.log(`SHA-256: ${digest}`);

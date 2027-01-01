@@ -53,7 +53,9 @@ export function showPlanLimitNotice(message, type) {
   heading.id = "planLimitTitle";
   heading.className = "plan-limit-title";
   heading.textContent = t(
-    type === "ski" ? "subscription.limitTitleSki" : "subscription.limitTitleLog",
+    type === "ski"
+      ? "subscription.limitTitleSki"
+      : "subscription.limitTitleLog",
   );
   panel.setAttribute("aria-labelledby", heading.id);
 

@@ -22,13 +22,26 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { canAddLogEntry, canAddSki, getSubscription, showPlanLimit } from "../data/subscription.js";
+import {
+  canAddLogEntry,
+  canAddSki,
+  getSubscription,
+  showPlanLimit,
+} from "../data/subscription.js";
 
 export function initPlanLimitLinks() {
   document.addEventListener("click", async (event) => {
     const link = event.target.closest?.("a[data-plan-limit]");
-    if (!link || event.defaultPrevented || event.button !== 0 ||
-        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (
+      !link ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     const type = link.dataset.planLimit;
     if (type !== "ski" && type !== "log") return;
 

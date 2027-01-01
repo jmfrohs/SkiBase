@@ -33,8 +33,8 @@ import {
   HAND_STRUCTURE_GROUPS,
   getBaseCleaningById,
   getHandStructureById,
-} from '../data/wax-catalog.js';
-import { getCustomHandStructures } from '../data/ski-configuration-storage.js';
+} from "../data/wax-catalog.js";
+import { getCustomHandStructures } from "../data/ski-configuration-storage.js";
 import {
   addLogEntry,
   getLogEntries,
@@ -46,27 +46,27 @@ import {
   PRECIPITATION_TYPES,
   SNOW_TYPE_GROUPS,
   TRACK_CONDITION_TYPES,
-} from '../data/conditions-catalog.js';
-import { escapeHtml } from '../utils/dom.js';
-import { t } from '../lang/lang.js';
+} from "../data/conditions-catalog.js";
+import { escapeHtml } from "../utils/dom.js";
+import { t } from "../lang/lang.js";
 import {
   ensureWaxOption,
   getLatestLogWax,
   initLogWaxPicker,
   setQuickWaxOptions,
-} from '../components/log-wax-picker.js';
+} from "../components/log-wax-picker.js";
 import {
   initBindingSlider,
   normalizeBindingSetting,
   setBindingSlider,
-} from '../utils/binding-setting.js';
+} from "../utils/binding-setting.js";
 import {
   canAddLogEntry,
   getSubscription,
   showPlanLimit,
-} from '../data/subscription.js';
-import { fetchLocationTemperatures } from '../data/location-weather.js';
-import { searchPlaces, searchSimilarPlaces } from '../data/place-search.js';
+} from "../data/subscription.js";
+import { fetchLocationTemperatures } from "../data/location-weather.js";
+import { searchPlaces, searchSimilarPlaces } from "../data/place-search.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -87,8 +87,11 @@ function today() {
 }
 
 function skis() {
-  return getStoredSkis().filter((ski) => !ski.sharedInfo ||
-    (ski.sharedInfo.permission === "edit" && ski.sharedInfo.includeLogbook));
+  return getStoredSkis().filter(
+    (ski) =>
+      !ski.sharedInfo ||
+      (ski.sharedInfo.permission === "edit" && ski.sharedInfo.includeLogbook),
+  );
 }
 
 function skiName(s) {
@@ -111,24 +114,46 @@ function recentWaxForSki(ski, kind) {
   if (!ski) return null;
   const logged = getLatestLogWax(getLogEntries(), ski.id, kind);
   if (logged) return logged;
-  return kind === 'glide'
-    ? { id: ski.waxId || ski.waxIds?.[0] || null, label: ski.waxLabel || '' }
-    : { id: ski.gripWaxId || ski.gripWaxIds?.[0] || null, label: ski.gripWaxLabel || '' };
+  return kind === "glide"
+    ? { id: ski.waxId || ski.waxIds?.[0] || null, label: ski.waxLabel || "" }
+    : {
+        id: ski.gripWaxId || ski.gripWaxIds?.[0] || null,
+        label: ski.gripWaxLabel || "",
+      };
 }
 
 function refreshQuickWaxOptions(skiId, preserve = false) {
   const ski = skis().find((item) => String(item.id) === String(skiId));
   for (const [kind, selectId, categories, placeholder, custom] of [
-    ['glide', 'glideWaxSelect', GLIDE_CATEGORIES, 'logbook.glideWaxSelectPlaceholder', 'logbook.customGlideWaxOption'],
-    ['grip', 'gripWaxSelect', GRIP_CATEGORIES, 'logbook.gripWaxSelectPlaceholder', 'logbook.customGripWaxOption'],
+    [
+      "glide",
+      "glideWaxSelect",
+      GLIDE_CATEGORIES,
+      "logbook.glideWaxSelectPlaceholder",
+      "logbook.customGlideWaxOption",
+    ],
+    [
+      "grip",
+      "gripWaxSelect",
+      GRIP_CATEGORIES,
+      "logbook.gripWaxSelectPlaceholder",
+      "logbook.customGripWaxOption",
+    ],
   ]) {
     const select = $(selectId);
     if (!select) continue;
-    const previous = preserve ? select.value : '';
-    setQuickWaxOptions(select, categories, recentWaxForSki(ski, kind), placeholder, custom);
+    const previous = preserve ? select.value : "";
+    setQuickWaxOptions(
+      select,
+      categories,
+      recentWaxForSki(ski, kind),
+      placeholder,
+      custom,
+    );
     if (previous) {
       const wax = getWaxById(previous);
-      if (wax && categories.includes(wax.category)) ensureWaxOption(select, wax);
+      if (wax && categories.includes(wax.category))
+        ensureWaxOption(select, wax);
       select.value = previous;
     }
   }
@@ -161,7 +186,11 @@ function populatePrepSuggestions(preserveSelection = true) {
     html += `<option value="__custom__" class="bg-card-dark">${escapeHtml(t("waxPicker.baseCleaningCustomOption"))}</option>`;
     baseSelect.innerHTML = html;
     if (previous) baseSelect.value = previous;
-    syncPrepFieldUI("logBaseCleaningSelect", "logBaseCleaningCustomContainer", "clearLogBaseCleaningBtn");
+    syncPrepFieldUI(
+      "logBaseCleaningSelect",
+      "logBaseCleaningCustomContainer",
+      "clearLogBaseCleaningBtn",
+    );
   }
 
   const handSelect = $("logHandStructureSelect");
@@ -185,12 +214,19 @@ function populatePrepSuggestions(preserveSelection = true) {
         html += "</optgroup>";
       }
     } catch (error) {
-      console.error("Eigene Handstrukturen konnten nicht geladen werden:", error);
+      console.error(
+        "Eigene Handstrukturen konnten nicht geladen werden:",
+        error,
+      );
     }
     html += `<option value="__custom__" class="bg-card-dark">${escapeHtml(t("waxPicker.handStructureCustomOption"))}</option>`;
     handSelect.innerHTML = html;
     if (previous) handSelect.value = previous;
-    syncPrepFieldUI("logHandStructureSelect", "logHandStructureCustomContainer", "clearLogHandStructureBtn");
+    syncPrepFieldUI(
+      "logHandStructureSelect",
+      "logHandStructureCustomContainer",
+      "clearLogHandStructureBtn",
+    );
   }
 }
 
@@ -233,7 +269,8 @@ function resolvePrepValue(selectId, customInputId, lookupFn) {
   const customInputEl = $(customInputId);
   const raw = selectEl ? selectEl.value : "";
   if (!raw) return "";
-  if (raw === "__custom__") return customInputEl ? customInputEl.value.trim() : "";
+  if (raw === "__custom__")
+    return customInputEl ? customInputEl.value.trim() : "";
   const item = lookupFn(raw);
   return item ? t(item.i18nKey) : raw;
 }
@@ -380,14 +417,14 @@ function refreshOptions(preserveSkiVal = "", preserveConditions = {}) {
     }
   }
 
-  const locationsEl = $('locations');
+  const locationsEl = $("locations");
   if (locationsEl) {
     locationsEl.innerHTML = getUniqueLocations()
       .map((x) => `<option value="${escapeHtml(x)}">`)
-      .join('');
+      .join("");
   }
 
-  refreshQuickWaxOptions(preserveSkiVal || $('skiSelect')?.value, true);
+  refreshQuickWaxOptions(preserveSkiVal || $("skiSelect")?.value, true);
 
   populateConditionSelect(
     $("precipitationSelect"),
@@ -558,19 +595,19 @@ function updateSkiFields(autofill = false) {
   if (autofill) {
     setBindingSlider(latestBindingForSki(ski));
     refreshQuickWaxOptions(ski.id);
-    const glide = recentWaxForSki(ski, 'glide');
-    const grip = classic ? recentWaxForSki(ski, 'grip') : null;
+    const glide = recentWaxForSki(ski, "glide");
+    const grip = classic ? recentWaxForSki(ski, "grip") : null;
 
     applyWaxSelection(
-      'glideWaxSelect',
-      'customGlideWaxInput',
+      "glideWaxSelect",
+      "customGlideWaxInput",
       glide?.id,
       glide?.label,
       GLIDE_CATEGORIES,
     );
     applyWaxSelection(
-      'gripWaxSelect',
-      'customGripWaxInput',
+      "gripWaxSelect",
+      "customGripWaxInput",
       grip?.id,
       grip?.label,
       GRIP_CATEGORIES,
@@ -680,21 +717,36 @@ function populateForm(initialSkiId = "", entry = null) {
   );
   form.elements.markUsed.disabled = Boolean(currentSki?.sharedInfo);
   form.elements.markUsed.checked =
-    !entry && !currentSki?.sharedInfo && ["fresh", "scraped", "waxed"].includes(currentSki?.waxState);
+    !entry &&
+    !currentSki?.sharedInfo &&
+    ["fresh", "scraped", "waxed"].includes(currentSki?.waxState);
   $("sharedMarkUsedHint")?.classList.toggle("hidden", !currentSki?.sharedInfo);
 
-  applyPrepValue("logBaseCleaningSelect", "logBaseCleaningCustomInput", BASE_CLEANING_CATALOG, entry?.baseCleaning);
+  applyPrepValue(
+    "logBaseCleaningSelect",
+    "logBaseCleaningCustomInput",
+    BASE_CLEANING_CATALOG,
+    entry?.baseCleaning,
+  );
   applyPrepValue(
     "logHandStructureSelect",
     "logHandStructureCustomInput",
     HAND_STRUCTURE_GROUPS.flatMap((group) => group.items),
     entry?.handStructure,
   );
-  syncPrepFieldUI("logBaseCleaningSelect", "logBaseCleaningCustomContainer", "clearLogBaseCleaningBtn");
-  syncPrepFieldUI("logHandStructureSelect", "logHandStructureCustomContainer", "clearLogHandStructureBtn");
+  syncPrepFieldUI(
+    "logBaseCleaningSelect",
+    "logBaseCleaningCustomContainer",
+    "clearLogBaseCleaningBtn",
+  );
+  syncPrepFieldUI(
+    "logHandStructureSelect",
+    "logHandStructureCustomContainer",
+    "clearLogHandStructureBtn",
+  );
   if (entry) setBindingSlider(entry.bindingSetting);
 
-  const formTitleEl = $('formTitle');
+  const formTitleEl = $("formTitle");
   if (formTitleEl) {
     const key = entry ? "logbook.editEntry" : "logbook.newEntry";
     formTitleEl.setAttribute("data-i18n", key);
@@ -745,7 +797,9 @@ let renderedLocationState = { places: [], emptyMessage: "", similar: false };
 
 function getHiddenLocations() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(HIDDEN_LOCATIONS_KEY) || "[]");
+    const parsed = JSON.parse(
+      localStorage.getItem(HIDDEN_LOCATIONS_KEY) || "[]",
+    );
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch {
     return new Set();
@@ -782,7 +836,11 @@ function removeEntryLocationSuggestion(index) {
   );
 }
 
-function renderEntryLocationSuggestions(places, emptyMessage = "logbook.locationNoSuggestions", similar = false) {
+function renderEntryLocationSuggestions(
+  places,
+  emptyMessage = "logbook.locationNoSuggestions",
+  similar = false,
+) {
   const suggestions = $("entryLocationSuggestions");
   const input = $("entryLocation");
   if (!suggestions || !input) return;
@@ -796,11 +854,13 @@ function renderEntryLocationSuggestions(places, emptyMessage = "logbook.location
     return;
   }
 
-  suggestions.innerHTML = (similar
-    ? `<p class="px-3 py-1 text-xs text-off-white/55">${escapeHtml(t("logbook.locationSimilarSuggestions"))}</p>`
-    : "") + places
-    .map(
-      (place, index) => `
+  suggestions.innerHTML =
+    (similar
+      ? `<p class="px-3 py-1 text-xs text-off-white/55">${escapeHtml(t("logbook.locationSimilarSuggestions"))}</p>`
+      : "") +
+    places
+      .map(
+        (place, index) => `
         <div class="flex items-center gap-1 rounded-xl bg-white/[0.04] hover:bg-white/10">
           <button type="button" data-location-index="${index}"
             class="min-w-0 flex-1 px-3 py-2 text-left text-xs text-off-white/80">
@@ -812,8 +872,8 @@ function renderEntryLocationSuggestions(places, emptyMessage = "logbook.location
             <span class="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>`,
-    )
-    .join("");
+      )
+      .join("");
   suggestions.classList.remove("hidden");
   input.setAttribute("aria-expanded", "true");
   $("entryLocationToggle")?.setAttribute("aria-expanded", "true");
@@ -862,7 +922,11 @@ async function loadEntryLocationSuggestions(query, requestId) {
       similar = places.length > 0;
     }
     lastLocationResults = places;
-    renderEntryLocationSuggestions(places, "logbook.locationNoSuggestions", similar);
+    renderEntryLocationSuggestions(
+      places,
+      "logbook.locationNoSuggestions",
+      similar,
+    );
   } catch (error) {
     if (requestId !== placeSearchRequestId) return;
     console.error("Ortssuche im Logbucheintrag fehlgeschlagen:", error);
@@ -876,7 +940,10 @@ function autoFillWeatherTemperature(name, value) {
   if (!input) return;
 
   const previousAutoValue = autoWeatherValues[name];
-  if (!input.value || (previousAutoValue && input.value === previousAutoValue)) {
+  if (
+    !input.value ||
+    (previousAutoValue && input.value === previousAutoValue)
+  ) {
     input.value = String(value);
     autoWeatherValues[name] = input.value;
   }
@@ -886,7 +953,11 @@ function clearAutoWeatherTemperatures() {
   const form = $("entryForm");
   ["snowTemp", "airTemp"].forEach((name) => {
     const input = form?.elements[name];
-    if (input && autoWeatherValues[name] && input.value === autoWeatherValues[name]) {
+    if (
+      input &&
+      autoWeatherValues[name] &&
+      input.value === autoWeatherValues[name]
+    ) {
       input.value = "";
     }
     autoWeatherValues[name] = "";
@@ -1020,9 +1091,17 @@ async function save(keepOpen = false) {
       gripWaxColor:
         gr?.color || (grip ? existingEntry?.wax?.gripWaxColor || "" : ""),
     },
-    baseCleaning: resolvePrepValue("logBaseCleaningSelect", "logBaseCleaningCustomInput", getBaseCleaningById),
-    handStructure: resolvePrepValue("logHandStructureSelect", "logHandStructureCustomInput", getHandStructureById),
-    bindingSetting: normalizeBindingSetting(fd.get('bindingSetting')) ?? 0,
+    baseCleaning: resolvePrepValue(
+      "logBaseCleaningSelect",
+      "logBaseCleaningCustomInput",
+      getBaseCleaningById,
+    ),
+    handStructure: resolvePrepValue(
+      "logHandStructureSelect",
+      "logHandStructureCustomInput",
+      getHandStructureById,
+    ),
+    bindingSetting: normalizeBindingSetting(fd.get("bindingSetting")) ?? 0,
     conditions: {
       snowTypes: String(fd.get("snowType") || "").trim()
         ? [String(fd.get("snowType") || "").trim()]
@@ -1044,7 +1123,8 @@ async function save(keepOpen = false) {
 
   unhideLocation(entry.location);
 
-  const hasChanges = !editingId || getLogEntryFormSnapshot() !== initialEntrySnapshot;
+  const hasChanges =
+    !editingId || getLogEntryFormSnapshot() !== initialEntrySnapshot;
   let savedEntry = null;
   if (editingId) {
     if (hasChanges) {
@@ -1059,13 +1139,15 @@ async function save(keepOpen = false) {
     form.elements.markUsed.checked &&
     ["fresh", "scraped", "waxed"].includes(ski.waxState)
   ) {
-    updateSkiWaxStatus(ski.id, { state: 'used', bindingSetting: entry.bindingSetting });
+    updateSkiWaxStatus(ski.id, {
+      state: "used",
+      bindingSetting: entry.bindingSetting,
+    });
   }
 
   await flushSharedChanges();
   if (!editingId && !keepOpen) {
-    const detailHref =
-      `log-detail.html?id=${encodeURIComponent(String(savedEntry.id))}`;
+    const detailHref = `log-detail.html?id=${encodeURIComponent(String(savedEntry.id))}`;
     await showSavedScreen({ navigateTo: detailHref });
     return;
   }
@@ -1167,8 +1249,16 @@ export function initNewLogEntryPage() {
   populateForm(initialSkiId, existingEntry);
   initBindingSlider();
   const refreshPickers = [
-    initLogWaxPicker($('glideWaxSearchPicker'), $('glideWaxSelect'), GLIDE_CATEGORIES),
-    initLogWaxPicker($('gripWaxSearchPicker'), $('gripWaxSelect'), GRIP_CATEGORIES),
+    initLogWaxPicker(
+      $("glideWaxSearchPicker"),
+      $("glideWaxSelect"),
+      GLIDE_CATEGORIES,
+    ),
+    initLogWaxPicker(
+      $("gripWaxSearchPicker"),
+      $("gripWaxSelect"),
+      GRIP_CATEGORIES,
+    ),
   ];
 
   const form = $("entryForm");
@@ -1201,7 +1291,9 @@ export function initNewLogEntryPage() {
 
   const saveNextBtn = $("saveNext");
   if (saveNextBtn) {
-    saveNextBtn.addEventListener("click", () => save(true).catch((error) => showToast(error.message)));
+    saveNextBtn.addEventListener("click", () =>
+      save(true).catch((error) => showToast(error.message)),
+    );
   }
 
   const skiSelect = $("skiSelect");
@@ -1213,9 +1305,9 @@ export function initNewLogEntryPage() {
       if (form) form.elements.markUsed.disabled = Boolean(ski?.sharedInfo);
       $("sharedMarkUsedHint")?.classList.toggle("hidden", !ski?.sharedInfo);
       if (form && !editingId) {
-        form.elements.markUsed.checked = !ski?.sharedInfo && ["fresh", "scraped", "waxed"].includes(
-          ski?.waxState,
-        );
+        form.elements.markUsed.checked =
+          !ski?.sharedInfo &&
+          ["fresh", "scraped", "waxed"].includes(ski?.waxState);
       }
     });
   }
@@ -1271,7 +1363,8 @@ export function initNewLogEntryPage() {
   });
   const locationSuggestions = $("entryLocationSuggestions");
   locationSuggestions?.addEventListener("mousedown", (event) => {
-    if (event.target?.closest?.("[data-location-remove]")) event.preventDefault();
+    if (event.target?.closest?.("[data-location-remove]"))
+      event.preventDefault();
   });
   locationSuggestions?.addEventListener("click", (event) => {
     const removeBtn = event.target?.closest?.("[data-location-remove]");
@@ -1329,8 +1422,18 @@ export function initNewLogEntryPage() {
   }
 
   for (const [selectId, customContainerId, customInputId, clearBtnId] of [
-    ["logBaseCleaningSelect", "logBaseCleaningCustomContainer", "logBaseCleaningCustomInput", "clearLogBaseCleaningBtn"],
-    ["logHandStructureSelect", "logHandStructureCustomContainer", "logHandStructureCustomInput", "clearLogHandStructureBtn"],
+    [
+      "logBaseCleaningSelect",
+      "logBaseCleaningCustomContainer",
+      "logBaseCleaningCustomInput",
+      "clearLogBaseCleaningBtn",
+    ],
+    [
+      "logHandStructureSelect",
+      "logHandStructureCustomContainer",
+      "logHandStructureCustomInput",
+      "clearLogHandStructureBtn",
+    ],
   ]) {
     const selectEl = $(selectId);
     const clearBtn = $(clearBtnId);

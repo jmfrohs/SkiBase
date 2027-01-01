@@ -36,7 +36,9 @@ function applyTheme(theme) {
 
 function applyLayout(layout) {
   document.documentElement.dataset.layout =
-    layout === "desktop" || (layout !== "mobile" && desktopLayoutQuery.matches) ? "desktop" : "mobile";
+    layout === "desktop" || (layout !== "mobile" && desktopLayoutQuery.matches)
+      ? "desktop"
+      : "mobile";
 }
 
 let storedTheme;
@@ -72,7 +74,9 @@ window.skiBaseLayout = {
     return document.documentElement.dataset.layout;
   },
   getPreference() {
-    return storedLayout === "desktop" || storedLayout === "mobile" ? storedLayout : "auto";
+    return storedLayout === "desktop" || storedLayout === "mobile"
+      ? storedLayout
+      : "auto";
   },
   set(layout) {
     if (layout !== "desktop" && layout !== "mobile" && layout !== "auto") {
@@ -125,7 +129,10 @@ function shouldShowLoadingScreen() {
     sessionStorage.setItem(LOADING_SCREEN_STORAGE_KEY, "true");
     return true;
   } catch (error) {
-    console.error("Could not access session storage for the loading screen.", error);
+    console.error(
+      "Could not access session storage for the loading screen.",
+      error,
+    );
     return true;
   }
 }
@@ -166,19 +173,26 @@ const skibaseModalSkeletonMarkup = `
 window.skiBaseSkeleton = {
   show(container) {
     if (!container) return null;
-    const existing = container.querySelector(":scope > .skibase-modal-skeleton");
+    const existing = container.querySelector(
+      ":scope > .skibase-modal-skeleton",
+    );
     if (existing) existing.remove();
     container.insertAdjacentHTML("afterbegin", skibaseModalSkeletonMarkup);
     return container.querySelector(":scope > .skibase-modal-skeleton");
   },
   hide(container, delay = 0) {
     if (!container) return;
-    const skeleton = container.querySelector(":scope > .skibase-modal-skeleton");
+    const skeleton = container.querySelector(
+      ":scope > .skibase-modal-skeleton",
+    );
     if (!skeleton) return;
-    window.setTimeout(() => {
-      skeleton.classList.add("is-leaving");
-      window.setTimeout(() => skeleton.remove(), 230);
-    }, Math.max(0, delay));
+    window.setTimeout(
+      () => {
+        skeleton.classList.add("is-leaving");
+        window.setTimeout(() => skeleton.remove(), 230);
+      },
+      Math.max(0, delay),
+    );
   },
 };
 
@@ -201,13 +215,13 @@ window.addEventListener("skibase:content-ready", () => {
   window.skiBaseSkeleton.hide(document.getElementById("app-container"), 180);
 });
 
-if (
-  typeof navigator !== "undefined" &&
-  "serviceWorker" in navigator
-) {
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch((error) => {
-      console.warn("SkiBase Offline-Cache konnte nicht aktiviert werden:", error);
+      console.warn(
+        "SkiBase Offline-Cache konnte nicht aktiviert werden:",
+        error,
+      );
     });
   });
 }

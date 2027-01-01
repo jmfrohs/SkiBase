@@ -28,13 +28,13 @@ SOFTWARE.
  * @returns {string}
  */
 export function normalizeSearchText(value) {
-  return String(value || '')
+  return String(value || "")
     .trim()
     .toLowerCase()
-    .replace(/ß/g, 'ss')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ');
+    .replace(/ß/g, "ss")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
 }
 
 /**
@@ -44,8 +44,8 @@ export function normalizeSearchText(value) {
  * @returns {number}
  */
 export function damerauLevenshtein(first, second) {
-  const a = String(first || '');
-  const b = String(second || '');
+  const a = String(first || "");
+  const b = String(second || "");
   const lenA = a.length;
   const lenB = b.length;
 
@@ -62,14 +62,9 @@ export function damerauLevenshtein(first, second) {
       let dist = Math.min(
         dp[i - 1][j] + 1,
         dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + cost
+        dp[i - 1][j - 1] + cost,
       );
-      if (
-        i > 1 &&
-        j > 1 &&
-        a[i - 1] === b[j - 2] &&
-        a[i - 2] === b[j - 1]
-      ) {
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
         dist = Math.min(dist, dp[i - 2][j - 2] + 1);
       }
       dp[i][j] = dist;
@@ -152,7 +147,7 @@ export function scoreSearchCandidate(query, candidateText) {
     };
   }
 
-  const queryTokens = normQuery.split(' ').filter(Boolean);
+  const queryTokens = normQuery.split(" ").filter(Boolean);
   if (queryTokens.length > 1) {
     const allTokensMatch = queryTokens.every((tok) => normTarget.includes(tok));
     if (allTokensMatch) {
@@ -248,7 +243,7 @@ export function rankSearchSuggestions(candidates, query, options = {}) {
   const bestByValue = new Map();
 
   for (const candidate of candidates) {
-    const rawValue = String(candidate?.value || '').trim();
+    const rawValue = String(candidate?.value || "").trim();
     if (!rawValue) continue;
 
     const normVal = normalizeSearchText(rawValue);
@@ -265,8 +260,8 @@ export function rankSearchSuggestions(candidates, query, options = {}) {
       bestByValue.set(normVal, {
         value: rawValue,
         label: String(candidate.label || rawValue),
-        category: String(candidate.category || ''),
-        icon: String(candidate.icon || 'search'),
+        category: String(candidate.category || ""),
+        icon: String(candidate.icon || "search"),
         score: totalScore,
         isFuzzy: match.isFuzzy,
       });
@@ -275,7 +270,7 @@ export function rankSearchSuggestions(candidates, query, options = {}) {
 
   const ranked = Array.from(bestByValue.values()).sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    return a.label.localeCompare(b.label, 'de', { sensitivity: 'base' });
+    return a.label.localeCompare(b.label, "de", { sensitivity: "base" });
   });
 
   const hasExactOrSubstring = ranked.some((item) => !item.isFuzzy);
@@ -302,42 +297,42 @@ export function rankSearchSuggestions(candidates, query, options = {}) {
 export function buildSkiSearchCandidates(skis, helpers = {}) {
   if (!Array.isArray(skis)) return [];
   const {
-    resolveBrand = (s) => s.brand || '',
-    translateCategory = (type) => type || '',
+    resolveBrand = (s) => s.brand || "",
+    translateCategory = (type) => type || "",
     labels = {},
   } = helpers;
 
   const candidates = [];
   const push = (value, category, icon, priority = 0) => {
-    const clean = String(value || '').trim();
+    const clean = String(value || "").trim();
     if (!clean) return;
     candidates.push({ value: clean, label: clean, category, icon, priority });
   };
 
   for (const ski of skis) {
-    if (!ski || typeof ski !== 'object') continue;
-    push(ski.name, labels.ski || 'Ski', 'downhill_skiing', 20);
-    push(resolveBrand(ski), labels.brand || 'Marke', 'sell', 15);
-    push(ski.model, labels.model || 'Modell', 'straighten', 12);
-    push(ski.grind, labels.grind || 'Schliff', 'texture', 10);
-    push(ski.wax, labels.wax || 'Wachs', 'water_drop', 8);
+    if (!ski || typeof ski !== "object") continue;
+    push(ski.name, labels.ski || "Ski", "downhill_skiing", 20);
+    push(resolveBrand(ski), labels.brand || "Marke", "sell", 15);
+    push(ski.model, labels.model || "Modell", "straighten", 12);
+    push(ski.grind, labels.grind || "Schliff", "texture", 10);
+    push(ski.wax, labels.wax || "Wachs", "water_drop", 8);
     push(
       ski.athleteName || ski.athlete,
-      labels.athlete || 'Athlet',
-      'person',
-      6
+      labels.athlete || "Athlet",
+      "person",
+      6,
     );
     if (ski.type) {
       push(
         translateCategory(ski.type),
-        labels.category || 'Kategorie',
-        'category',
-        4
+        labels.category || "Kategorie",
+        "category",
+        4,
       );
     }
     if (Array.isArray(ski.tags)) {
       for (const tag of ski.tags) {
-        push(tag, labels.tag || 'Tag', 'label', 4);
+        push(tag, labels.tag || "Tag", "label", 4);
       }
     }
   }
@@ -360,57 +355,57 @@ export function buildSkiSearchCandidates(skis, helpers = {}) {
 export function buildLogbookSearchCandidates(entries, helpers = {}) {
   if (!Array.isArray(entries)) return [];
   const {
-    translateSnowType = (s) => s || '',
-    translateTrackCondition = (s) => s || '',
-    translatePrecipitation = (s) => s || '',
-    translateSessionType = (s) => s || '',
+    translateSnowType = (s) => s || "",
+    translateTrackCondition = (s) => s || "",
+    translatePrecipitation = (s) => s || "",
+    translateSessionType = (s) => s || "",
     labels = {},
   } = helpers;
 
   const candidates = [];
   const push = (value, category, icon, priority = 0) => {
-    const clean = String(value || '').trim();
+    const clean = String(value || "").trim();
     if (!clean) return;
     candidates.push({ value: clean, label: clean, category, icon, priority });
   };
 
   for (const entry of entries) {
-    if (!entry || typeof entry !== 'object') continue;
-    push(entry.location, labels.location || 'Ort', 'location_on', 20);
-    push(entry.skiName, labels.ski || 'Ski', 'downhill_skiing', 16);
-    push(entry.skiBrand, labels.brand || 'Marke', 'sell', 12);
-    push(entry.skiModel, labels.model || 'Modell', 'straighten', 10);
-    push(entry.wax?.glideWaxLabel, labels.wax || 'Wachs', 'water_drop', 14);
-    push(entry.wax?.gripWaxLabel, labels.wax || 'Wachs', 'water_drop', 12);
-    push(entry.athleteName, labels.athlete || 'Athlet', 'person', 8);
+    if (!entry || typeof entry !== "object") continue;
+    push(entry.location, labels.location || "Ort", "location_on", 20);
+    push(entry.skiName, labels.ski || "Ski", "downhill_skiing", 16);
+    push(entry.skiBrand, labels.brand || "Marke", "sell", 12);
+    push(entry.skiModel, labels.model || "Modell", "straighten", 10);
+    push(entry.wax?.glideWaxLabel, labels.wax || "Wachs", "water_drop", 14);
+    push(entry.wax?.gripWaxLabel, labels.wax || "Wachs", "water_drop", 12);
+    push(entry.athleteName, labels.athlete || "Athlet", "person", 8);
 
     if (Array.isArray(entry.conditions?.snowTypes)) {
       for (const st of entry.conditions.snowTypes) {
-        push(translateSnowType(st), labels.snow || 'Schnee', 'ac_unit', 8);
+        push(translateSnowType(st), labels.snow || "Schnee", "ac_unit", 8);
       }
     }
     if (entry.conditions?.trackCondition) {
       push(
         translateTrackCondition(entry.conditions.trackCondition),
-        labels.conditions || 'Bedingungen',
-        'terrain',
-        6
+        labels.conditions || "Bedingungen",
+        "terrain",
+        6,
       );
     }
     if (entry.conditions?.precipitation) {
       push(
         translatePrecipitation(entry.conditions.precipitation),
-        labels.conditions || 'Bedingungen',
-        'weather_snowy',
-        6
+        labels.conditions || "Bedingungen",
+        "weather_snowy",
+        6,
       );
     }
     if (entry.sessionType) {
       push(
         translateSessionType(entry.sessionType),
-        labels.session || 'Einsatzart',
-        'event',
-        4
+        labels.session || "Einsatzart",
+        "event",
+        4,
       );
     }
   }

@@ -97,13 +97,17 @@ function renderTemperatureRuler(config) {
     const isMajor = temp % 5 === 0;
     const height = isMajor ? "10px" : "5px";
     const width = isMajor ? "1.5px" : "1px";
-    const color = isMajor ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.2)";
+    const color = isMajor
+      ? "rgba(255, 255, 255, 0.45)"
+      : "rgba(255, 255, 255, 0.2)";
     ticks.push(
       `<span class="block shrink-0" style="width:${width};height:${height};background-color:${color};"></span>`,
     );
     if (isMajor) {
       const label = temp > 0 ? `+${temp}` : String(temp);
-      labels.push(`<span class="text-center" style="width:24px;margin-inline:-12px;">${label}</span>`);
+      labels.push(
+        `<span class="text-center" style="width:24px;margin-inline:-12px;">${label}</span>`,
+      );
     }
   }
 
@@ -202,10 +206,12 @@ function renderConfig(config) {
                   config.key === "grinds" &&
                   Number.isFinite(item.minTemperature) &&
                   Number.isFinite(item.maxTemperature)
-                    ? `<p class="mt-0.5 text-xs text-light-blue-info">${escapeHtml(t("skiConfiguration.temperatureRange", {
-                        min: item.minTemperature,
-                        max: item.maxTemperature,
-                      }))}</p>`
+                    ? `<p class="mt-0.5 text-xs text-light-blue-info">${escapeHtml(
+                        t("skiConfiguration.temperatureRange", {
+                          min: item.minTemperature,
+                          max: item.maxTemperature,
+                        }),
+                      )}</p>`
                     : ""
                 }
               </div>
@@ -233,10 +239,14 @@ function renderConfig(config) {
       Number.isFinite(activeItem.minTemperature) &&
       Number.isFinite(activeItem.maxTemperature);
     if (minTemperature) {
-      minTemperature.value = hasTemperatureRange ? activeItem.minTemperature : "-8";
+      minTemperature.value = hasTemperatureRange
+        ? activeItem.minTemperature
+        : "-8";
     }
     if (maxTemperature) {
-      maxTemperature.value = hasTemperatureRange ? activeItem.maxTemperature : "0";
+      maxTemperature.value = hasTemperatureRange
+        ? activeItem.maxTemperature
+        : "0";
     }
     syncTemperatureSliders(config);
   }
@@ -292,7 +302,7 @@ function initConfig(config) {
           ? t("skiConfiguration.duplicate")
           : error.message === "Invalid temperature range."
             ? t("skiConfiguration.temperatureRangeError")
-          : t("skiConfiguration.saveError"),
+            : t("skiConfiguration.saveError"),
         true,
       );
     }

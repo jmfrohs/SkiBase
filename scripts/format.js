@@ -22,9 +22,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-
 const fs = require("fs");
 const path = require("path");
+const prettier = require("prettier");
 
 const CURRENT_YEAR = new Date().getFullYear();
 const AUTHOR = "jmfrohs & lBader44";
@@ -137,7 +137,8 @@ function findFilesRecursive(directory, extensions = FILE_EXTENSIONS) {
 function hasLicenseHeader(content) {
   const contentWithoutShebang = content.replace(/^#!.*\n/, "").trimStart();
   return (
-    (contentWithoutShebang.startsWith("/*") || contentWithoutShebang.startsWith("<!--")) &&
+    (contentWithoutShebang.startsWith("/*") ||
+      contentWithoutShebang.startsWith("<!--")) &&
     contentWithoutShebang.slice(0, 1000).includes("MIT License")
   );
 }
@@ -157,14 +158,20 @@ function extractLicenseAndBody(content) {
 
   const trimmedRest = rest.trimStart();
 
-  if (trimmedRest.startsWith("/*") && trimmedRest.slice(0, 1000).includes("MIT License")) {
+  if (
+    trimmedRest.startsWith("/*") &&
+    trimmedRest.slice(0, 1000).includes("MIT License")
+  ) {
     const endIdx = trimmedRest.indexOf("*/");
     if (endIdx !== -1) {
       const license = trimmedRest.slice(0, endIdx + 2);
       const body = trimmedRest.slice(endIdx + 2);
       return { shebang, license, body, hadLicense: true };
     }
-  } else if (trimmedRest.startsWith("<!--") && trimmedRest.slice(0, 1000).includes("MIT License")) {
+  } else if (
+    trimmedRest.startsWith("<!--") &&
+    trimmedRest.slice(0, 1000).includes("MIT License")
+  ) {
     const endIdx = trimmedRest.indexOf("-->");
     if (endIdx !== -1) {
       const license = trimmedRest.slice(0, endIdx + 3);
@@ -177,7 +184,8 @@ function extractLicenseAndBody(content) {
 }
 
 function removeComments(code) {
-  const pattern = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\/{2}[^\n\r]*)|(\/{1}\*[^\n\r]*?\*\/)|(<!--[^\n\r]*?-->)/g;
+  const pattern =
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\/{2}[^\n\r]*)|(\/{1}\*[^\n\r]*?\*\/)|(<!--[^\n\r]*?-->)/g;
 
   return code.replace(pattern, (match, stringLiteral, comment) => {
     if (stringLiteral) return stringLiteral;
@@ -185,7 +193,7 @@ function removeComments(code) {
   });
 }
 
-function processFile(filePath) {
+async function processFile(filePath) {
   stats.total += 1;
 
   if (filePath.endsWith("format.js") || filePath.endsWith("format.py")) {
@@ -195,31 +203,23 @@ function processFile(filePath) {
 
   try {
     const originalContent = fs.readFileSync(filePath, "utf-8");
-    const { shebang, body, hadLicense } = extractLicenseAndBody(originalContent);
+    const { shebang, body, hadLicense } =
+      extractLicenseAndBody(originalContent);
 
     const isHtml = filePath.endsWith(".html");
-    const isJsOrCss = filePath.endsWith(".js") || filePath.endsWith(".css");
     const targetLicense = isHtml ? MIT_LICENSE_HTML : MIT_LICENSE_JS_CSS;
 
-    let processedBody = body;
+    const cleanBody = body.trimStart();
+    const contentWithLicense =
+      cleanBody.length > 0
+        ? `${shebang}${targetLicense}\n\n${cleanBody}`
+        : `${shebang}${targetLicense}\n`;
 
-    if (isJsOrCss || isHtml) {
-      // processedBody = removeComments(processedBody);
-      processedBody = processedBody
-        .split("\n")
-        .map((line) => line.trimEnd())
-        .join("\n")
-        .replace(/\n{3,}/g, "\n\n");
-    }
-
-    let finalContent = "";
-    const cleanBody = processedBody.trimStart();
-
-    if (cleanBody.length > 0) {
-      finalContent = `${shebang}${targetLicense}\n\n${cleanBody}`;
-    } else {
-      finalContent = `${shebang}${targetLicense}\n`;
-    }
+    const prettierConfig = (await prettier.resolveConfig(filePath)) || {};
+    const finalContent = await prettier.format(contentWithLicense, {
+      ...prettierConfig,
+      filepath: filePath,
+    });
 
     let rawStatus = "skipped";
 
@@ -248,7 +248,7 @@ function processFile(filePath) {
   }
 }
 
-function main() {
+async function main() {
   const baseDir = __dirname;
   let projectRoot;
   const cliArgs = process.argv.slice(2).filter(Boolean);
@@ -256,7 +256,10 @@ function main() {
   const cliDirs = cliArgs.filter((arg) => arg !== "--quiet");
   const dirsToScan = cliDirs.length > 0 ? cliDirs : DIRS_TO_SCAN;
 
-  if (fs.existsSync(path.join(baseDir, "src")) || fs.existsSync(path.join(baseDir, "scripts"))) {
+  if (
+    fs.existsSync(path.join(baseDir, "src")) ||
+    fs.existsSync(path.join(baseDir, "scripts"))
+  ) {
     projectRoot = baseDir;
   } else {
     projectRoot = path.normalize(path.join(baseDir, ".."));
@@ -270,17 +273,21 @@ function main() {
 
   if (allFiles.length === 0) {
     if (!quiet) {
-      console.log(`${colors.bold}${colors.error}ERROR:${colors.reset} No files found to format.\n`);
+      console.log(
+        `${colors.bold}${colors.error}ERROR:${colors.reset} No files found to format.\n`,
+      );
     }
     return;
   }
 
   if (!quiet) {
-    console.log(`${colors.cyan}${colors.bold}Formatting ${allFiles.length} files${colors.reset}\n`);
+    console.log(
+      `${colors.cyan}${colors.bold}Formatting ${allFiles.length} files${colors.reset}\n`,
+    );
   }
 
   for (const filePath of allFiles) {
-    const processStatus = processFile(filePath);
+    const processStatus = await processFile(filePath);
     const relPath = path.relative(projectRoot, filePath);
 
     const dirname = path.dirname(relPath);
@@ -309,13 +316,21 @@ function main() {
   if (!quiet) {
     console.log(`\n${colors.cyan}Processing Results:${colors.reset}`);
     console.log("─".repeat(40));
-    console.log(`${colors.bold}Total files processed:           ${colors.reset} ${stats.total}`);
-    console.log(`* License headers added:          ${colors.added}${stats.added}${colors.reset}`);
-    console.log(`* Format/license headers updated: ${colors.updated}${stats.updated}${colors.reset}`);
-    console.log(`* Already formatted/licensed:     ${colors.skipped}${stats.skipped}${colors.reset}`);
+    console.log(
+      `${colors.bold}Total files processed:           ${colors.reset} ${stats.total}`,
+    );
+    console.log(
+      `* License headers added:          ${colors.added}${stats.added}${colors.reset}`,
+    );
+    console.log(
+      `* Format/license headers updated: ${colors.updated}${stats.updated}${colors.reset}`,
+    );
+    console.log(
+      `* Already formatted/licensed:     ${colors.skipped}${stats.skipped}${colors.reset}`,
+    );
     if (stats.errors > 0) {
       console.log(
-        `* ${colors.bold}${colors.error}ERRORS:${colors.reset}                  ${colors.error}${stats.errors}${colors.reset}`
+        `* ${colors.bold}${colors.error}ERRORS:${colors.reset}                  ${colors.error}${stats.errors}${colors.reset}`,
       );
     }
     console.log("─".repeat(40));
@@ -324,5 +339,8 @@ function main() {
 }
 
 if (require.main === module) {
-  main();
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
 }

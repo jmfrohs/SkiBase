@@ -26,16 +26,16 @@ SOFTWARE.
  * Standard preset colors available for ski cards.
  */
 export const presetColors = [
-  { value: '', hex: '#1a2026', label: 'Standard', labelKey: 'color.default' },
-  { value: '#3b82f6', hex: '#3b82f6', label: 'Blau', labelKey: 'color.blue' },
-  { value: '#22c55e', hex: '#22c55e', label: 'Grün', labelKey: 'color.green' },
-  { value: '#eab308', hex: '#eab308', label: 'Gelb', labelKey: 'color.yellow' },
-  { value: '#ef4444', hex: '#ef4444', label: 'Rot', labelKey: 'color.red' },
+  { value: "", hex: "#1a2026", label: "Standard", labelKey: "color.default" },
+  { value: "#3b82f6", hex: "#3b82f6", label: "Blau", labelKey: "color.blue" },
+  { value: "#22c55e", hex: "#22c55e", label: "Grün", labelKey: "color.green" },
+  { value: "#eab308", hex: "#eab308", label: "Gelb", labelKey: "color.yellow" },
+  { value: "#ef4444", hex: "#ef4444", label: "Rot", labelKey: "color.red" },
   {
-    value: '#a855f7',
-    hex: '#a855f7',
-    label: 'Violett',
-    labelKey: 'color.purple',
+    value: "#a855f7",
+    hex: "#a855f7",
+    label: "Violett",
+    labelKey: "color.purple",
   },
 ];
 
@@ -47,10 +47,10 @@ export const presetColors = [
 export function normalizeHexColor(raw) {
   if (!raw) return null;
   let cleaned = String(raw).trim();
-  if (!cleaned.startsWith('#')) cleaned = '#' + cleaned;
+  if (!cleaned.startsWith("#")) cleaned = "#" + cleaned;
   if (/^#[0-9a-fA-F]{3}$/.test(cleaned)) {
     cleaned =
-      '#' +
+      "#" +
       cleaned[1] +
       cleaned[1] +
       cleaned[2] +

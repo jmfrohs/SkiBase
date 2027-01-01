@@ -79,12 +79,7 @@ export function getSkiConditionProfile(
   return "universal";
 }
 
-function getSkiScore(
-  ski,
-  profile,
-  temperature,
-  { preferredType = "" } = {},
-) {
+function getSkiScore(ski, profile, temperature, { preferredType = "" } = {}) {
   const type = normalizeText(ski.type || ski.category);
   const grind = normalizeText(ski.grind);
   const condition = normalizeText(ski.condition);

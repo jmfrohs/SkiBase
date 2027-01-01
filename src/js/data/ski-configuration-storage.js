@@ -23,10 +23,25 @@ SOFTWARE.
 */
 
 export const STANDARD_GRINDS = [
-  { value: "C1-1", i18nKey: "grind.c1_1", minTemperature: -30, maxTemperature: -8 },
-  { value: "UN1", i18nKey: "grind.un1", minTemperature: -10, maxTemperature: 0 },
+  {
+    value: "C1-1",
+    i18nKey: "grind.c1_1",
+    minTemperature: -30,
+    maxTemperature: -8,
+  },
+  {
+    value: "UN1",
+    i18nKey: "grind.un1",
+    minTemperature: -10,
+    maxTemperature: 0,
+  },
   { value: "K2", i18nKey: "grind.k2", minTemperature: -2, maxTemperature: 10 },
-  { value: "AM6", i18nKey: "grind.am6", minTemperature: -10, maxTemperature: 2 },
+  {
+    value: "AM6",
+    i18nKey: "grind.am6",
+    minTemperature: -10,
+    maxTemperature: 2,
+  },
 ];
 
 const STORAGE_KEY = "skibase_ski_configuration";
@@ -199,12 +214,7 @@ export function addCustomHandStructure(name) {
   return addItem("handStructures", name);
 }
 
-export function updateCustomGrind(
-  id,
-  name,
-  minTemperature,
-  maxTemperature,
-) {
+export function updateCustomGrind(id, name, minTemperature, maxTemperature) {
   return updateItem("grinds", id, name, { minTemperature, maxTemperature });
 }
 
@@ -221,7 +231,9 @@ export function removeCustomHandStructure(id) {
 }
 
 export function getGrindTemperatureRange(name) {
-  const normalizedName = String(name || "").trim().toLocaleLowerCase();
+  const normalizedName = String(name || "")
+    .trim()
+    .toLocaleLowerCase();
   if (!normalizedName) return null;
 
   const standard = STANDARD_GRINDS.find(

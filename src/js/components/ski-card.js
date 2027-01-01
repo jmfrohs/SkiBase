@@ -22,10 +22,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { escapeHtml } from '../utils/dom.js';
-import { normalizeHexColor } from '../utils/colors.js';
-import { t } from '../lang/lang.js';
-import { getWaxStateVisuals } from './wax-ski-card.js';
+import { escapeHtml } from "../utils/dom.js";
+import { normalizeHexColor } from "../utils/colors.js";
+import { t } from "../lang/lang.js";
+import { getWaxStateVisuals } from "./wax-ski-card.js";
 
 /**
  * Parses a valid hex color into normalized hex and RGB string.
@@ -69,64 +69,65 @@ export function createSkiCard(ski, onSelect, options = {}) {
   } = options;
 
   const parsedColor = parseSkiColor(ski.color);
-  const article = document.createElement('article');
+  const article = document.createElement("article");
   const interactionClasses = isEditMode
-    ? 'select-none cursor-grab active:cursor-grabbing ski-card--is-edit-mode'
-    : 'cursor-pointer select-none active:scale-[0.99]';
+    ? "select-none cursor-grab active:cursor-grabbing ski-card--is-edit-mode"
+    : "cursor-pointer select-none active:scale-[0.99]";
 
   article.className = parsedColor
     ? `ski-card ski-card--colored border rounded-[22px] px-4 py-3.5 transition-all duration-300 ${interactionClasses}`
     : `ski-card bg-card-dark border border-subtle rounded-[22px] px-4 py-3.5 transition-all duration-300 ${interactionClasses} hover:border-subtle/80`;
 
   if (parsedColor) {
-    article.style.setProperty('--ski-rgb', parsedColor.rgb);
-    article.style.setProperty('--ski-hex', parsedColor.hex);
+    article.style.setProperty("--ski-rgb", parsedColor.rgb);
+    article.style.setProperty("--ski-hex", parsedColor.hex);
   }
 
-  article.setAttribute('data-ski-id', ski.id);
-  article.setAttribute('role', isEditMode ? 'listitem' : 'button');
+  article.setAttribute("data-ski-id", ski.id);
+  article.setAttribute("role", isEditMode ? "listitem" : "button");
   if (!isEditMode) {
-    article.setAttribute('tabindex', '0');
-    article.setAttribute('aria-expanded', 'false');
+    article.setAttribute("tabindex", "0");
+    article.setAttribute("aria-expanded", "false");
   }
 
   // Category type badges
-  let typeLabel = t('category.skating');
-  let typeBadgeClass = 'bg-blue-500/20 text-blue-400 border border-blue-500/30';
-  if (ski.type === 'classic') {
-    typeLabel = t('category.classic');
-    typeBadgeClass = 'bg-amber-500/20 text-amber-400 border border-amber-500/30';
-  } else if (ski.type === 'double-poling') {
-    typeLabel = t('category.doublePoling');
+  let typeLabel = t("category.skating");
+  let typeBadgeClass = "bg-blue-500/20 text-blue-400 border border-blue-500/30";
+  if (ski.type === "classic") {
+    typeLabel = t("category.classic");
     typeBadgeClass =
-      'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+      "bg-amber-500/20 text-amber-400 border border-amber-500/30";
+  } else if (ski.type === "double-poling") {
+    typeLabel = t("category.doublePoling");
+    typeBadgeClass =
+      "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
   }
 
-  const rawName = (ski.name || '').trim();
+  const rawName = (ski.name || "").trim();
   const brandName = (
     ski.brand ||
-    rawName.split(' ')[0] ||
-    t('common.unknown')
+    rawName.split(" ")[0] ||
+    t("common.unknown")
   ).trim();
 
-  let skiModelName = (ski.model || '').trim();
+  let skiModelName = (ski.model || "").trim();
   if (!skiModelName && rawName) {
     skiModelName = rawName
       .toLowerCase()
-      .startsWith(brandName.toLowerCase() + ' ')
+      .startsWith(brandName.toLowerCase() + " ")
       ? rawName.slice(brandName.length).trim()
       : rawName;
   } else if (
     skiModelName &&
     brandName &&
-    skiModelName.toLowerCase().startsWith(brandName.toLowerCase() + ' ')
+    skiModelName.toLowerCase().startsWith(brandName.toLowerCase() + " ")
   ) {
     skiModelName = skiModelName.slice(brandName.length).trim();
   }
 
-  const skiNumber = String(ski.serial || ski.number || '').trim();
-  const athleteName = String(ski.athleteName || ski.athlete || '').trim();
-  const waxState = getWaxStateVisuals(ski.waxState || ski.state || 'none');
+  const skiNumber = String(ski.serial || ski.number || "").trim();
+  const athleteName = String(ski.athleteName || ski.athlete || "").trim();
+  const waxState = getWaxStateVisuals(ski.waxState || ski.state || "none");
 
   const rightControlHtml = isEditMode
     ? `
@@ -134,7 +135,7 @@ export function createSkiCard(ski, onSelect, options = {}) {
         <div
           data-drag-handle
           class="ski-drag-handle w-9 h-10 rounded-xl bg-off-white/5 border border-subtle flex items-center justify-center text-off-white/70 hover:text-white hover:bg-off-white/10 cursor-grab active:cursor-grabbing touch-none transition-colors"
-          title="${escapeHtml(t('card.dragToMove'))}"
+          title="${escapeHtml(t("card.dragToMove"))}"
         >
           <span class="grid grid-cols-2 gap-1" aria-hidden="true">
             <span class="w-1 h-1 rounded-full bg-current"></span>
@@ -164,12 +165,12 @@ export function createSkiCard(ski, onSelect, options = {}) {
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeBadgeClass}">
             ${escapeHtml(typeLabel)}
           </span>
-          ${ski.sharedInfo ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t('share.sharedBadge'))}</span>` : ''}
-          ${sharedByMe ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t('share.outgoingBadge'))}</span>` : ''}
+          ${ski.sharedInfo ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t("share.sharedBadge"))}</span>` : ""}
+          ${sharedByMe ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t("share.outgoingBadge"))}</span>` : ""}
         </div>
 
         <p class="text-sm font-medium text-off-white/75 leading-snug truncate">
-          ${escapeHtml(skiModelName || t('common.unknown'))}
+          ${escapeHtml(skiModelName || t("common.unknown"))}
         </p>
       </div>
 
@@ -182,64 +183,65 @@ export function createSkiCard(ski, onSelect, options = {}) {
         <div class="space-y-3 pt-3 mt-3 border-t border-white/10">
           <div class="grid grid-cols-3 gap-2 text-xs">
             <div class="min-w-0">
-              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.grindPrefix'))}</div>
-              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(ski.grind || t('color.default'))}</div>
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t("card.grindPrefix"))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(ski.grind || t("color.default"))}</div>
             </div>
 
             <div class="min-w-0">
-              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.skiNumberPrefix'))}</div>
-              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(skiNumber || t('common.unknown'))}</div>
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t("card.skiNumberPrefix"))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(skiNumber || t("common.unknown"))}</div>
             </div>
 
             <div class="min-w-0">
-              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.athleteName'))}</div>
-              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(athleteName || t('common.unknown'))}</div>
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t("card.athleteName"))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(athleteName || t("common.unknown"))}</div>
             </div>
           </div>
 
-          ${!isEditMode && typeof onSelect === 'function'
-      ? `
+          ${
+            !isEditMode && typeof onSelect === "function"
+              ? `
             <div class="pt-1 flex justify-end">
               <button
                 type="button"
                 data-action="open-detail"
                 class="ski-card-detail-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-off-white border border-white/10 hover:border-white/20 active:scale-95 transition-all shadow-sm"
               >
-                <span>${escapeHtml(t('card.viewDetails') || 'Details')}</span>
+                <span>${escapeHtml(t("card.viewDetails") || "Details")}</span>
               </button>
             </div>
           `
-      : ''
-    }
+              : ""
+          }
         </div>
       </div>
     </div>
   `;
 
   if (isEditMode) {
-    const upBtn = article.querySelector('[data-move-up]');
-    const downBtn = article.querySelector('[data-move-down]');
+    const upBtn = article.querySelector("[data-move-up]");
+    const downBtn = article.querySelector("[data-move-down]");
 
-    if (upBtn && typeof onMoveUp === 'function') {
-      upBtn.addEventListener('click', (e) => {
+    if (upBtn && typeof onMoveUp === "function") {
+      upBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         onMoveUp();
       });
     }
-    if (downBtn && typeof onMoveDown === 'function') {
-      downBtn.addEventListener('click', (e) => {
+    if (downBtn && typeof onMoveDown === "function") {
+      downBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         onMoveDown();
       });
     }
   } else {
-    article.addEventListener('click', (e) => {
+    article.addEventListener("click", (e) => {
       // 1. If clicking the toggle button explicitly, toggle collapse/expand
       const toggleBtn = e.target.closest('[data-action="toggle-expand"]');
       if (toggleBtn) {
         e.stopPropagation();
-        const isExpanded = article.classList.toggle('is-expanded');
-        article.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+        const isExpanded = article.classList.toggle("is-expanded");
+        article.setAttribute("aria-expanded", isExpanded ? "true" : "false");
         return;
       }
 
@@ -247,7 +249,7 @@ export function createSkiCard(ski, onSelect, options = {}) {
       const detailBtn = e.target.closest('[data-action="open-detail"]');
       if (detailBtn) {
         e.stopPropagation();
-        if (typeof onSelect === 'function') {
+        if (typeof onSelect === "function") {
           onSelect(ski);
         } else {
           window.location.href = `ski-detail.html?skiId=${encodeURIComponent(ski.id)}`;
@@ -257,13 +259,13 @@ export function createSkiCard(ski, onSelect, options = {}) {
 
       // 3. Check if the card is currently expanded (via class or via hover on desktop)
       const isCurrentlyExpanded =
-        article.classList.contains('is-expanded') ||
-        (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-          article.matches(':hover'));
+        article.classList.contains("is-expanded") ||
+        (window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+          article.matches(":hover"));
 
       // If already expanded, clicking anywhere on the card opens details!
       if (isCurrentlyExpanded) {
-        if (typeof onSelect === 'function') {
+        if (typeof onSelect === "function") {
           onSelect(ski);
         } else {
           window.location.href = `ski-detail.html?skiId=${encodeURIComponent(ski.id)}`;
@@ -272,28 +274,28 @@ export function createSkiCard(ski, onSelect, options = {}) {
       }
 
       // Otherwise (when collapsed), clicking expands the card
-      article.classList.add('is-expanded');
-      article.setAttribute('aria-expanded', 'true');
+      article.classList.add("is-expanded");
+      article.setAttribute("aria-expanded", "true");
     });
 
-    article.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+    article.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
         const toggleBtn = e.target.closest('[data-action="toggle-expand"]');
         if (toggleBtn) return; // handled by button naturally
 
         e.preventDefault();
         const isCurrentlyExpanded =
-          article.classList.contains('is-expanded') ||
-          (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-            article.matches(':hover'));
+          article.classList.contains("is-expanded") ||
+          (window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+            article.matches(":hover"));
 
         if (isCurrentlyExpanded) {
-          if (typeof onSelect === 'function') {
+          if (typeof onSelect === "function") {
             onSelect(ski);
           }
         } else {
-          article.classList.add('is-expanded');
-          article.setAttribute('aria-expanded', 'true');
+          article.classList.add("is-expanded");
+          article.setAttribute("aria-expanded", "true");
         }
       }
     });

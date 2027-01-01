@@ -216,7 +216,10 @@ function renderSkiLogbook(skiId) {
               </span>
             </div>
           </a>
-          ${entry.sharedInfo?.permission === "view" ? "" : `<div class="flex items-center justify-end gap-1 px-3 py-2 border-t border-subtle/70 bg-black/10">
+          ${
+            entry.sharedInfo?.permission === "view"
+              ? ""
+              : `<div class="flex items-center justify-end gap-1 px-3 py-2 border-t border-subtle/70 bg-black/10">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">
               <span class="material-symbols-outlined text-[15px]">edit</span>
               <span>${escapeHtml(t("logbook.editEntry"))}</span>
@@ -226,7 +229,8 @@ function renderSkiLogbook(skiId) {
               <span class="material-symbols-outlined text-[15px]">delete</span>
               <span>${escapeHtml(t("logbook.delete"))}</span>
             </button>
-          </div>`}
+          </div>`
+          }
         </div>
       `;
     })
@@ -278,7 +282,9 @@ export function renderSkiDetail(skiId) {
   if (contentEl) contentEl.classList.remove("hidden");
   if (headerRewaxBtn) headerRewaxBtn.classList.toggle("hidden", !canEdit);
   if (headerLogBtn) headerLogBtn.classList.toggle("hidden", !canLog);
-  document.getElementById("skiDetailDeleteBtn")?.classList.toggle("hidden", Boolean(ski.sharedInfo));
+  document
+    .getElementById("skiDetailDeleteBtn")
+    ?.classList.toggle("hidden", Boolean(ski.sharedInfo));
 
   // Hero Card Color Theme
   const heroCardEl = document.getElementById("skiDetailHeroSection");
@@ -570,7 +576,9 @@ export function renderSkiDetail(skiId) {
   }
 
   const bindingLabel = formatBindingSetting(ski.bindingSetting);
-  document.getElementById("skiDetailBindingRow")?.classList.toggle("hidden", !bindingLabel);
+  document
+    .getElementById("skiDetailBindingRow")
+    ?.classList.toggle("hidden", !bindingLabel);
   const bindingEl = document.getElementById("skiDetailBinding");
   if (bindingEl) bindingEl.textContent = bindingLabel;
 
@@ -710,7 +718,9 @@ export function renderSkiDetail(skiId) {
           ${handStructureLine}
           ${bindingLine}
           ${noteLine}
-          ${canEdit ? `<div class="flex items-center justify-end gap-1 pt-2 border-t border-subtle/70">
+          ${
+            canEdit
+              ? `<div class="flex items-center justify-end gap-1 pt-2 border-t border-subtle/70">
             <a href="${escapeHtml(editUrl)}" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-light-blue-info hover:bg-white/10">
               <span class="material-symbols-outlined text-[15px]">edit</span>
               <span>${escapeHtml(t("waxDetail.editEntry"))}</span>
@@ -720,16 +730,21 @@ export function renderSkiDetail(skiId) {
               <span class="material-symbols-outlined text-[15px]">delete</span>
               <span>${escapeHtml(t("logbook.delete"))}</span>
             </button>
-          </div>` : ""}
+          </div>`
+              : ""
+          }
         `;
         historyListEl.appendChild(itemEl);
         const deleteButton = itemEl.querySelector("[data-delete-wax-entry]");
         if (deleteButton) {
           deleteButton.addEventListener("click", async () => {
-            const confirmed = await showConfirm(t("waxDetail.confirmDeleteEntry"), {
-              confirmText: t("logbook.delete"),
-              cancelText: t("common.cancel"),
-            });
+            const confirmed = await showConfirm(
+              t("waxDetail.confirmDeleteEntry"),
+              {
+                confirmText: t("logbook.delete"),
+                cancelText: t("common.cancel"),
+              },
+            );
             if (!confirmed) return;
             try {
               deleteSkiWaxHistoryEntry(ski.id, entryReference);
@@ -785,7 +800,10 @@ export function renderSkiDetail(skiId) {
   }
   if (menuShareBtn) {
     menuShareBtn.classList.toggle("hidden", Boolean(ski.sharedInfo));
-    menuShareBtn.setAttribute("href", `share-ski.html?skiId=${encodeURIComponent(String(ski.id))}`);
+    menuShareBtn.setAttribute(
+      "href",
+      `share-ski.html?skiId=${encodeURIComponent(String(ski.id))}`,
+    );
   }
   if (menuLogBtn) menuLogBtn.setAttribute("href", logUrl);
   if (menuRewaxBtn) menuRewaxBtn.setAttribute("href", rewaxUrl);

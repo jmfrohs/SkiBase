@@ -22,9 +22,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { normalizeHexColor } from '../utils/colors.js';
+import { normalizeHexColor } from "../utils/colors.js";
 
-export const CUSTOM_COLORS_KEY = 'skibase_custom_colors';
+export const CUSTOM_COLORS_KEY = "skibase_custom_colors";
 
 /**
  * Retrieves the stored custom color hex codes from localStorage.
@@ -38,7 +38,7 @@ export function getStoredCustomColors() {
     if (!Array.isArray(parsed)) return [];
     return parsed.map(normalizeHexColor).filter(Boolean);
   } catch (err) {
-    console.error('Fehler beim Laden eigener Farben:', err);
+    console.error("Fehler beim Laden eigener Farben:", err);
     return [];
   }
 }
@@ -51,6 +51,6 @@ export function saveCustomColors(colors) {
   try {
     localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(colors));
   } catch (err) {
-    console.error('Fehler beim Speichern eigener Farben:', err);
+    console.error("Fehler beim Speichern eigener Farben:", err);
   }
 }

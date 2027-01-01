@@ -66,8 +66,8 @@ export function bindMenuHover({
   };
 
   const handleMouseEnterButton = (event) => {
-    if (event.pointerType && event.pointerType !== 'mouse') return;
-    if (!button || button.classList.contains('hidden')) return;
+    if (event.pointerType && event.pointerType !== "mouse") return;
+    if (!button || button.classList.contains("hidden")) return;
     cancelClose();
     if (!isOpen()) {
       hoverOpenedAt = Date.now();
@@ -77,24 +77,24 @@ export function bindMenuHover({
   };
 
   const handleMouseEnterMenu = (event) => {
-    if (event.pointerType && event.pointerType !== 'mouse') return;
+    if (event.pointerType && event.pointerType !== "mouse") return;
     cancelClose();
   };
 
   const handleMouseLeave = (event) => {
-    if (event.pointerType && event.pointerType !== 'mouse') return;
+    if (event.pointerType && event.pointerType !== "mouse") return;
     if (!isOpen()) return;
     scheduleClose();
   };
 
   if (button) {
-    button.addEventListener('pointerenter', handleMouseEnterButton);
+    button.addEventListener("pointerenter", handleMouseEnterButton);
   }
   if (menu) {
-    menu.addEventListener('pointerenter', handleMouseEnterMenu);
+    menu.addEventListener("pointerenter", handleMouseEnterMenu);
   }
   if (container) {
-    container.addEventListener('pointerleave', handleMouseLeave);
+    container.addEventListener("pointerleave", handleMouseLeave);
   }
 
   return {

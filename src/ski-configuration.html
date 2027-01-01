@@ -24,176 +24,276 @@ SOFTWARE.
 
 <!doctype html>
 <html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title data-i18n="skiConfiguration.title">Schliffe &amp; Strukturen</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#12161a" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
 
-<head>
-  <meta charset="utf-8" />
-  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title data-i18n="skiConfiguration.title">Schliffe &amp; Strukturen</title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#12161a" />
-  <link rel="stylesheet" href="css/tailwind.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
-    rel="stylesheet" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css" />
-  <script src="js/theme.js"></script>
-  <style>
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
 
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+      .dual-range-input {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+        pointer-events: none;
+        touch-action: none;
+      }
 
-    .dual-range-input {
-      -webkit-appearance: none;
-      appearance: none;
-      background: transparent;
-      pointer-events: none;
-      touch-action: none;
-    }
+      .dual-range-input::-webkit-slider-runnable-track {
+        height: 0.5rem;
+        background: transparent;
+      }
 
-    .dual-range-input::-webkit-slider-runnable-track {
-      height: 0.5rem;
-      background: transparent;
-    }
+      .dual-range-input::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        pointer-events: auto;
+        width: 1.375rem;
+        height: 1.375rem;
+        margin-top: -0.4375rem;
+        border-radius: 9999px;
+        background: #ffffff;
+        border: 3px solid #2563eb;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        cursor: grab;
+      }
 
-    .dual-range-input::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      pointer-events: auto;
-      width: 1.375rem;
-      height: 1.375rem;
-      margin-top: -0.4375rem;
-      border-radius: 9999px;
-      background: #ffffff;
-      border: 3px solid #2563eb;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      cursor: grab;
-    }
+      .dual-range-input::-moz-range-track {
+        height: 0.5rem;
+        background: transparent;
+      }
 
-    .dual-range-input::-moz-range-track {
-      height: 0.5rem;
-      background: transparent;
-    }
+      .dual-range-input::-moz-range-thumb {
+        pointer-events: auto;
+        width: 1.375rem;
+        height: 1.375rem;
+        border-radius: 9999px;
+        background: #ffffff;
+        border: 3px solid #2563eb;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        cursor: grab;
+      }
 
-    .dual-range-input::-moz-range-thumb {
-      pointer-events: auto;
-      width: 1.375rem;
-      height: 1.375rem;
-      border-radius: 9999px;
-      background: #ffffff;
-      border: 3px solid #2563eb;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      cursor: grab;
-    }
+      .material-symbols-outlined.fill-1 {
+        font-variation-settings: "FILL" 1;
+      }
+    </style>
+  </head>
 
-    .material-symbols-outlined.fill-1 {
-      font-variation-settings: "FILL" 1;
-    }
-  </style>
-</head>
-
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
-  <div id="app-container"
-    class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
-    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
-      <header class="px-6 pt-2 pb-4 shrink-0">
-        <div class="flex items-center gap-4 min-w-0">
-          <a href="menu.html"
-            class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
-            data-i18n-title="common.back" data-i18n-aria-label="common.back">
-            <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
-          </a>
-          <div class="space-y-0.5 min-w-0">
-            <h1 class="text-2xl font-bold tracking-tight text-off-white truncate" data-i18n="skiConfiguration.title">
-              Schliffe &amp; Strukturen
-            </h1>
+  <body
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+        <header class="px-6 pt-2 pb-4 shrink-0">
+          <div class="flex items-center gap-4 min-w-0">
+            <a
+              href="menu.html"
+              class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+              data-i18n-title="common.back"
+              data-i18n-aria-label="common.back"
+            >
+              <span class="material-symbols-outlined text-[26px]"
+                >arrow_back_ios_new</span
+              >
+            </a>
+            <div class="space-y-0.5 min-w-0">
+              <h1
+                class="text-2xl font-bold tracking-tight text-off-white truncate"
+                data-i18n="skiConfiguration.title"
+              >
+                Schliffe &amp; Strukturen
+              </h1>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main class="flex-1 overflow-y-auto px-6 py-2 pb-6 no-scrollbar space-y-6">
-        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
-          aria-labelledby="grinds-heading">
-          <h2 id="grinds-heading" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
-            data-i18n="skiConfiguration.grinds">
-            Eigene Schliffe
-          </h2>
-          <form id="grindForm" class="flex flex-col gap-2">
-            <input id="grindInput" type="text" required maxlength="80" autocomplete="off" placeholder="z. B. V3 / Fein"
-              data-i18n-placeholder="skiConfiguration.grindPlaceholder"
-              data-i18n-aria-label="skiConfiguration.grinds"
-              class="w-full min-w-0 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
-            <fieldset class="w-full min-w-0 space-y-2.5 rounded-2xl border border-subtle bg-off-white/[0.03] p-3.5">
-              <div class="flex items-center justify-between text-xs">
-                <legend class="font-bold uppercase tracking-wider text-light-blue-info/80"
-                  data-i18n="skiConfiguration.temperatureRangeLabel">Temperaturbereich (°C)</legend>
-                <span id="grindTemperatureRangeValue" class="font-bold text-light-blue-info tabular-nums">-8 bis 0 °C</span>
-              </div>
-              <div id="grindTemperatureSliders" class="space-y-2.5 pt-1">
-                <div class="relative h-7 flex items-center">
-                  <div class="w-full h-2.5 rounded-full"
-                    style="background-color: rgba(148, 163, 184, 0.35); border: 1px solid rgba(255, 255, 255, 0.14);"></div>
-                  <div id="grindTemperatureRangeFill" class="absolute h-2.5 rounded-full pointer-events-none"
-                    style="background-color: #3b82f6; left: 34.29%; width: 22.86%;"></div>
-                  <input id="grindMinTemperature" type="range" min="-20" max="15" step="1" value="-8"
-                    aria-label="Erste Temperatur in °C" data-i18n-aria-label="skiConfiguration.firstTemperature"
-                    class="dual-range-input absolute inset-0 w-full h-full m-0" style="z-index: 2;" />
-                  <input id="grindMaxTemperature" type="range" min="-20" max="15" step="1" value="0"
-                    aria-label="Zweite Temperatur in °C" data-i18n-aria-label="skiConfiguration.secondTemperature"
-                    class="dual-range-input absolute inset-0 w-full h-full m-0" style="z-index: 3;" />
+        <main
+          class="flex-1 overflow-y-auto px-6 py-2 pb-6 no-scrollbar space-y-6"
+        >
+          <section
+            class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+            aria-labelledby="grinds-heading"
+          >
+            <h2
+              id="grinds-heading"
+              class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+              data-i18n="skiConfiguration.grinds"
+            >
+              Eigene Schliffe
+            </h2>
+            <form id="grindForm" class="flex flex-col gap-2">
+              <input
+                id="grindInput"
+                type="text"
+                required
+                maxlength="80"
+                autocomplete="off"
+                placeholder="z. B. V3 / Fein"
+                data-i18n-placeholder="skiConfiguration.grindPlaceholder"
+                data-i18n-aria-label="skiConfiguration.grinds"
+                class="w-full min-w-0 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all"
+              />
+              <fieldset
+                class="w-full min-w-0 space-y-2.5 rounded-2xl border border-subtle bg-off-white/[0.03] p-3.5"
+              >
+                <div class="flex items-center justify-between text-xs">
+                  <legend
+                    class="font-bold uppercase tracking-wider text-light-blue-info/80"
+                    data-i18n="skiConfiguration.temperatureRangeLabel"
+                  >
+                    Temperaturbereich (°C)
+                  </legend>
+                  <span
+                    id="grindTemperatureRangeValue"
+                    class="font-bold text-light-blue-info tabular-nums"
+                    >-8 bis 0 °C</span
+                  >
                 </div>
-                <div id="grindTemperatureRuler" class="select-none" aria-hidden="true"></div>
-              </div>
-            </fieldset>
-            <button type="submit" data-config-submit
-              class="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform">
-              <span class="material-symbols-outlined text-[19px]">add</span>
-              <span data-i18n="skiConfiguration.add">Hinzufügen</span>
-            </button>
-          </form>
-          <ul id="customGrindsList" class="space-y-2"></ul>
-        </section>
+                <div id="grindTemperatureSliders" class="space-y-2.5 pt-1">
+                  <div class="relative h-7 flex items-center">
+                    <div
+                      class="w-full h-2.5 rounded-full"
+                      style="
+                        background-color: rgba(148, 163, 184, 0.35);
+                        border: 1px solid rgba(255, 255, 255, 0.14);
+                      "
+                    ></div>
+                    <div
+                      id="grindTemperatureRangeFill"
+                      class="absolute h-2.5 rounded-full pointer-events-none"
+                      style="
+                        background-color: #3b82f6;
+                        left: 34.29%;
+                        width: 22.86%;
+                      "
+                    ></div>
+                    <input
+                      id="grindMinTemperature"
+                      type="range"
+                      min="-20"
+                      max="15"
+                      step="1"
+                      value="-8"
+                      aria-label="Erste Temperatur in °C"
+                      data-i18n-aria-label="skiConfiguration.firstTemperature"
+                      class="dual-range-input absolute inset-0 w-full h-full m-0"
+                      style="z-index: 2"
+                    />
+                    <input
+                      id="grindMaxTemperature"
+                      type="range"
+                      min="-20"
+                      max="15"
+                      step="1"
+                      value="0"
+                      aria-label="Zweite Temperatur in °C"
+                      data-i18n-aria-label="skiConfiguration.secondTemperature"
+                      class="dual-range-input absolute inset-0 w-full h-full m-0"
+                      style="z-index: 3"
+                    />
+                  </div>
+                  <div
+                    id="grindTemperatureRuler"
+                    class="select-none"
+                    aria-hidden="true"
+                  ></div>
+                </div>
+              </fieldset>
+              <button
+                type="submit"
+                data-config-submit
+                class="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform"
+              >
+                <span class="material-symbols-outlined text-[19px]">add</span>
+                <span data-i18n="skiConfiguration.add">Hinzufügen</span>
+              </button>
+            </form>
+            <ul id="customGrindsList" class="space-y-2"></ul>
+          </section>
 
-        <section class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
-          aria-labelledby="hand-structures-heading">
-          <h2 id="hand-structures-heading" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
-            data-i18n="skiConfiguration.structures">
-            Eigene Strukturen
-          </h2>
-          <form id="handStructureForm" class="flex flex-col gap-2 sm:flex-row">
-            <input id="handStructureInput" type="text" required maxlength="80" autocomplete="off"
-              placeholder="z. B. 1,0 mm Linear + V-Struktur"
-              data-i18n-placeholder="skiConfiguration.handStructurePlaceholder"
-              data-i18n-aria-label="skiConfiguration.structures"
-              class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all" />
-            <button type="submit" data-config-submit
-              class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform">
-              <span class="material-symbols-outlined text-[19px]">add</span>
-              <span data-i18n="skiConfiguration.add">Hinzufügen</span>
-            </button>
-          </form>
-          <ul id="customHandStructuresList" class="space-y-2"></ul>
-        </section>
+          <section
+            class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+            aria-labelledby="hand-structures-heading"
+          >
+            <h2
+              id="hand-structures-heading"
+              class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+              data-i18n="skiConfiguration.structures"
+            >
+              Eigene Strukturen
+            </h2>
+            <form
+              id="handStructureForm"
+              class="flex flex-col gap-2 sm:flex-row"
+            >
+              <input
+                id="handStructureInput"
+                type="text"
+                required
+                maxlength="80"
+                autocomplete="off"
+                placeholder="z. B. 1,0 mm Linear + V-Struktur"
+                data-i18n-placeholder="skiConfiguration.handStructurePlaceholder"
+                data-i18n-aria-label="skiConfiguration.structures"
+                class="min-w-0 flex-1 rounded-2xl bg-off-white/10 border border-subtle px-4 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:outline-none focus:border-primary transition-all"
+              />
+              <button
+                type="submit"
+                data-config-submit
+                class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-xs font-bold text-deep-charcoal active:scale-95 transition-transform"
+              >
+                <span class="material-symbols-outlined text-[19px]">add</span>
+                <span data-i18n="skiConfiguration.add">Hinzufügen</span>
+              </button>
+            </form>
+            <ul id="customHandStructuresList" class="space-y-2"></ul>
+          </section>
 
-        <p id="configurationStatus" class="min-h-5 text-center text-xs font-semibold" role="status" aria-live="polite">
-        </p>
-      </main>
+          <p
+            id="configurationStatus"
+            class="min-h-5 text-center text-xs font-semibold"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </main>
+      </div>
     </div>
-  </div>
 
-  <script type="module" src="js/lang/lang.js"></script>
-  <script type="module" src="js/pages/ski-configuration.js"></script>
-</body>
-
+    <script type="module" src="js/lang/lang.js"></script>
+    <script type="module" src="js/pages/ski-configuration.js"></script>
+  </body>
 </html>

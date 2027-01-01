@@ -95,7 +95,10 @@ function getStoredWaxTab() {
 
 function saveWaxTab(tab) {
   try {
-    localStorage.setItem(WAX_TAB_STORAGE_KEY, tab === "glide" ? "glide" : "grip");
+    localStorage.setItem(
+      WAX_TAB_STORAGE_KEY,
+      tab === "glide" ? "glide" : "grip",
+    );
   } catch {
     // Ignore storage errors (e.g. private mode).
   }
@@ -465,7 +468,12 @@ function getCustomElevation() {
 }
 
 async function fetchBrightSkyStations(latitude, longitude) {
-  if (latitude < 46.5 || latitude > 55.5 || longitude < 5.0 || longitude > 16.0) {
+  if (
+    latitude < 46.5 ||
+    latitude > 55.5 ||
+    longitude < 5.0 ||
+    longitude > 16.0
+  ) {
     return null;
   }
   try {
@@ -475,7 +483,11 @@ async function fetchBrightSkyStations(latitude, longitude) {
       max_dist: "50000",
     });
     const [currentResult, sourcesResult] = await Promise.allSettled([
-      fetchJson(`https://api.brightsky.dev/current_weather?${params}`, {}, 5000),
+      fetchJson(
+        `https://api.brightsky.dev/current_weather?${params}`,
+        {},
+        5000,
+      ),
       fetchJson(`https://api.brightsky.dev/sources?${params}`, {}, 5000),
     ]);
     const currentData =
@@ -529,7 +541,12 @@ async function fetchBrightSkyStations(latitude, longitude) {
 }
 
 async function fetchGeoSphereStations(latitude, longitude) {
-  if (latitude < 46.2 || latitude > 49.2 || longitude < 9.4 || longitude > 17.3) {
+  if (
+    latitude < 46.2 ||
+    latitude > 49.2 ||
+    longitude < 9.4 ||
+    longitude > 17.3
+  ) {
     return null;
   }
   try {
@@ -565,7 +582,12 @@ async function fetchGeoSphereStations(latitude, longitude) {
 }
 
 async function fetchMeteoSwissStations(latitude, longitude) {
-  if (latitude < 45.7 || latitude > 47.9 || longitude < 5.8 || longitude > 10.6) {
+  if (
+    latitude < 45.7 ||
+    latitude > 47.9 ||
+    longitude < 5.8 ||
+    longitude > 10.6
+  ) {
     return null;
   }
   try {
@@ -580,7 +602,13 @@ async function fetchMeteoSwissStations(latitude, longitude) {
       {},
       5000,
     );
-    const parsed = parseMeteoSwissStacItems(stacData, latitude, longitude, 50, 5);
+    const parsed = parseMeteoSwissStacItems(
+      stacData,
+      latitude,
+      longitude,
+      50,
+      5,
+    );
     if (!parsed) return null;
 
     const csvUrl = parsed.stations[0]?.csvUrl;
@@ -657,7 +685,9 @@ async function fetchAllNearbyStations(latitude, longitude) {
 
   return {
     stations: mergedStations,
-    providers: [...new Set(valid.map((entry) => entry.provider).filter(Boolean))],
+    providers: [
+      ...new Set(valid.map((entry) => entry.provider).filter(Boolean)),
+    ],
     measuredSnowDepthCm: measuredSnowEntry?.measuredSnowDepthCm ?? null,
     measuredTemperature: measuredTempEntry?.measuredTemperature ?? null,
   };
@@ -701,7 +731,8 @@ async function loadWeather(location) {
       Number.isFinite(Number(data?.elevation)) &&
       customElevation === null
     ) {
-      $("locationElevation").placeholder = `${Math.round(Number(data.elevation))} m`;
+      $("locationElevation").placeholder =
+        `${Math.round(Number(data.elevation))} m`;
     }
     if (!weatherSelectionTouched && data.current?.time) {
       setSelectedWeatherTime(data.current.time);
@@ -818,7 +849,9 @@ function renderWaxDetails(wax) {
 }
 
 function isLightHexColor(color) {
-  const hex = String(color || "").trim().replace(/^#/, "");
+  const hex = String(color || "")
+    .trim()
+    .replace(/^#/, "");
   if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(hex)) return false;
   const full =
     hex.length === 3
@@ -1106,8 +1139,7 @@ function renderHourlyWaxTimeline({
       allowNearest: true,
       limit: subscription.entitlements.maxWaxRecommendations,
     });
-    const list =
-      activeTab === "grip" ? sets.gripWaxes : sets.glideWaxes;
+    const list = activeTab === "grip" ? sets.gripWaxes : sets.glideWaxes;
     const grouped = groupEquivalentWaxRecommendations(list);
     const topWax = grouped[0] || null;
     entries.push({
@@ -1161,7 +1193,12 @@ function renderHourlyWaxTimeline({
     </section>`;
 }
 
-function renderTemperatureChart(waxes, temperature, estimateRange, usesAirEstimate) {
+function renderTemperatureChart(
+  waxes,
+  temperature,
+  estimateRange,
+  usesAirEstimate,
+) {
   const ranges = waxes
     .map((wax) => ({ wax, range: parseWaxTemperatureRange(wax.tempRange) }))
     .filter(
@@ -1334,9 +1371,11 @@ function renderRecommendations() {
         max: formatNumber(estimateRange.max),
       })
     : usesAirEstimate
-      ? t(hasManualAirTemperature
-          ? "waxSuggestions.manualAirFallback"
-          : "waxSuggestions.weatherEstimateFallback")
+      ? t(
+          hasManualAirTemperature
+            ? "waxSuggestions.manualAirFallback"
+            : "waxSuggestions.weatherEstimateFallback",
+        )
       : "";
   const estimateNotice = estimateContext
     ? `<p class="rounded-xl border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs text-amber-100/75">${escapeHtml(estimateContext)}</p>`
@@ -1510,9 +1549,18 @@ function renderRecommendations() {
           <span class="material-symbols-outlined shrink-0 text-amber-200">inventory_2</span>
           <div>
             <h2 class="text-sm font-bold text-off-white">${escapeHtml(t("waxSuggestions.noMatchingTitle"))}</h2>
-            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(estimateRange
-              ? t("waxSuggestions.noMatchingWaxRange", { min: formatNumber(estimateRange.min), max: formatNumber(estimateRange.max), kind: missingKinds.join(" / ") })
-              : t("waxSuggestions.noMatchingWax", { temperature, kind: missingKinds.join(" / ") }))}</p>
+            <p class="mt-1 text-xs leading-relaxed text-amber-100/70">${escapeHtml(
+              estimateRange
+                ? t("waxSuggestions.noMatchingWaxRange", {
+                    min: formatNumber(estimateRange.min),
+                    max: formatNumber(estimateRange.max),
+                    kind: missingKinds.join(" / "),
+                  })
+                : t("waxSuggestions.noMatchingWax", {
+                    temperature,
+                    kind: missingKinds.join(" / "),
+                  }),
+            )}</p>
           </div>
         </div>
         <p class="text-xs leading-relaxed text-off-white/55">${escapeHtml(t("waxSuggestions.noMatchingHint"))}</p>
@@ -1528,8 +1576,12 @@ function renderRecommendations() {
       </section>`
     : "";
 
-  const glideGroups = groupEquivalentWaxRecommendations(glideRecommendations).slice(0, 12);
-  const gripGroups = groupEquivalentWaxRecommendations(gripRecommendations).slice(0, 12);
+  const glideGroups = groupEquivalentWaxRecommendations(
+    glideRecommendations,
+  ).slice(0, 12);
+  const gripGroups = groupEquivalentWaxRecommendations(
+    gripRecommendations,
+  ).slice(0, 12);
   const activeWaxes = effectiveTab === "grip" ? gripGroups : glideGroups;
   const featuredWax = activeWaxes[0] || glideGroups[0] || gripGroups[0];
   recommendationPanel?.style.setProperty(
@@ -1885,9 +1937,13 @@ function initListeners() {
         const input = $(id);
         if (input) input.value = conditionDraftValues[id];
       }
-      if ($("weatherDate")) $("weatherDate").value = conditionDraftValues.weatherDate;
-      if ($("weatherTime")) $("weatherTime").value = conditionDraftValues.weatherTime;
-      weatherSelectionTouched = Boolean(conditionDraftValues.weatherSelectionTouched);
+      if ($("weatherDate"))
+        $("weatherDate").value = conditionDraftValues.weatherDate;
+      if ($("weatherTime"))
+        $("weatherTime").value = conditionDraftValues.weatherTime;
+      weatherSelectionTouched = Boolean(
+        conditionDraftValues.weatherSelectionTouched,
+      );
       updateLocationConfirmationButton();
       renderRecommendations();
     }

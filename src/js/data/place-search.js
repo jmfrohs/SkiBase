@@ -50,11 +50,7 @@ async function fetchPlaces(query, language, count) {
       .map((place) => {
         const latitude = Number(place.latitude);
         const longitude = Number(place.longitude);
-        const label = [
-          place.name,
-          place.admin1,
-          place.country,
-        ]
+        const label = [place.name, place.admin1, place.country]
           .filter((part, index, parts) => part && parts.indexOf(part) === index)
           .join(", ");
         return {
@@ -75,7 +71,11 @@ async function fetchPlaces(query, language, count) {
 }
 
 function normalizePlaceName(value) {
-  return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 function editDistance(first, second) {
@@ -92,7 +92,8 @@ function editDistance(first, second) {
         rows[i - 1][j - 1] + (first[i - 1] === second[j - 1] ? 0 : 1),
       );
       if (
-        i > 1 && j > 1 &&
+        i > 1 &&
+        j > 1 &&
         first[i - 1] === second[j - 2] &&
         first[i - 2] === second[j - 1]
       ) {
@@ -103,18 +104,21 @@ function editDistance(first, second) {
   return rows[first.length][second.length];
 }
 
-export async function searchSimilarPlaces(query, language = "de", shouldContinue = () => true) {
+export async function searchSimilarPlaces(
+  query,
+  language = "de",
+  shouldContinue = () => true,
+) {
   const name = query.split(",")[0].trim();
   const normalized = normalizePlaceName(name);
   if (normalized.length < 5 || normalized.length > 80) return [];
 
   const prefixLength = Math.max(3, name.length - 2);
-  const prefixes = [
-    name.slice(0, prefixLength),
-    name.slice(0, 3),
-  ];
+  const prefixes = [name.slice(0, prefixLength), name.slice(0, 3)];
   for (let index = 3; index < Math.min(6, prefixLength + 1); index += 1) {
-    prefixes.push((name.slice(0, index) + name.slice(index + 1)).slice(0, prefixLength));
+    prefixes.push(
+      (name.slice(0, index) + name.slice(index + 1)).slice(0, prefixLength),
+    );
   }
   prefixes.push(
     name[1] + name[0] + name[2],
@@ -134,9 +138,11 @@ export async function searchSimilarPlaces(query, language = "de", shouldContinue
       if (seen.has(key)) continue;
       seen.add(key);
       const candidate = normalizePlaceName(place.display_name.split(",")[0]);
-      if (Math.abs(candidate.length - normalized.length) > maxDistance) continue;
+      if (Math.abs(candidate.length - normalized.length) > maxDistance)
+        continue;
       const distance = editDistance(normalized, candidate);
-      if (distance > 0 && distance <= maxDistance) ranked.push({ place, distance });
+      if (distance > 0 && distance <= maxDistance)
+        ranked.push({ place, distance });
     }
   }
   for (let index = 0; index < uniquePrefixes.length; index += 1) {

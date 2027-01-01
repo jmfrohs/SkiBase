@@ -28,8 +28,14 @@ const LAYOUT_STORAGE_KEY = "skibase_layout";
 function applyLayout(layout) {
   const normalizedLayout = layout === "desktop" ? "desktop" : "mobile";
   document.documentElement.dataset.layout = normalizedLayout;
-  document.documentElement.classList.toggle("layout-desktop", normalizedLayout === "desktop");
-  document.documentElement.classList.toggle("layout-mobile", normalizedLayout === "mobile");
+  document.documentElement.classList.toggle(
+    "layout-desktop",
+    normalizedLayout === "desktop",
+  );
+  document.documentElement.classList.toggle(
+    "layout-mobile",
+    normalizedLayout === "mobile",
+  );
 }
 
 let storedLayout;

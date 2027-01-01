@@ -91,9 +91,12 @@ if (!ski || ski.sharedInfo) {
   error.textContent = t("share.skiUnavailable");
 } else {
   document.getElementById("skiName").textContent = ski.name || ski.model || "";
-  document.getElementById("backLink").href = `ski-detail.html?skiId=${encodeURIComponent(String(ski.id))}`;
+  document.getElementById("backLink").href =
+    `ski-detail.html?skiId=${encodeURIComponent(String(ski.id))}`;
   renderShareAccess();
-  Promise.all([initializeDataSync(), getSubscription()]).then(renderShareAccess);
+  Promise.all([initializeDataSync(), getSubscription()]).then(
+    renderShareAccess,
+  );
   window.addEventListener("skibase:sync-state-changed", renderShareAccess);
 }
 
@@ -101,13 +104,15 @@ function renderEmails() {
   emailList.replaceChildren();
   for (const email of emails) {
     const row = document.createElement("li");
-    row.className = "flex items-center justify-between gap-2 rounded-2xl bg-off-white/5 border border-subtle px-4 py-2.5 text-sm";
+    row.className =
+      "flex items-center justify-between gap-2 rounded-2xl bg-off-white/5 border border-subtle px-4 py-2.5 text-sm";
     const label = document.createElement("span");
     label.className = "truncate text-off-white";
     label.textContent = email;
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors shrink-0";
+    remove.className =
+      "text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors shrink-0";
     remove.textContent = t("share.remove");
     remove.addEventListener("click", () => {
       emails.splice(emails.indexOf(email), 1);

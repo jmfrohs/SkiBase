@@ -22,14 +22,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { getStoredSkis } from './ski-storage.js';
+import { getStoredSkis } from "./ski-storage.js";
 
-const STORAGE_KEY = 'skibase_custom_ski_catalog';
+const STORAGE_KEY = "skibase_custom_ski_catalog";
 
 function normalizeEntry(entry) {
-  const brand = typeof entry?.brand === 'string' ? entry.brand.trim() : '';
-  const model = typeof entry?.model === 'string' ? entry.model.trim() : '';
-  const type = typeof entry?.type === 'string' ? entry.type.trim() : '';
+  const brand = typeof entry?.brand === "string" ? entry.brand.trim() : "";
+  const model = typeof entry?.model === "string" ? entry.model.trim() : "";
+  const type = typeof entry?.type === "string" ? entry.type.trim() : "";
   return brand && model && type ? { brand, model, type } : null;
 }
 
@@ -55,7 +55,7 @@ function readCatalog() {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return [];
   const entries = JSON.parse(raw);
-  if (!Array.isArray(entries)) throw new Error('Invalid ski catalog');
+  if (!Array.isArray(entries)) throw new Error("Invalid ski catalog");
   return entries;
 }
 
@@ -65,7 +65,7 @@ export function getSkiCatalog() {
 
 export function rememberSkiCatalogEntry(brand, model, type) {
   const entry = normalizeEntry({ brand, model, type });
-  if (!entry) throw new Error('Brand, model and category are required');
+  if (!entry) throw new Error("Brand, model and category are required");
   const entries = mergeEntries([...readCatalog(), ...getStoredSkis(), entry]);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
   return entries;

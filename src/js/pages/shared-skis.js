@@ -22,9 +22,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { shareRequest, sharedSkiId, subscribeShareEvents } from "../data/shared-skis.js";
+import {
+  shareRequest,
+  sharedSkiId,
+  subscribeShareEvents,
+} from "../data/shared-skis.js";
 import { getDataSyncState, initializeDataSync } from "../data/account-sync.js";
-import { getCachedSubscription, getSubscription } from "../data/subscription-state.js";
+import {
+  getCachedSubscription,
+  getSubscription,
+} from "../data/subscription-state.js";
 import { renderProFeatureNotice } from "../components/plan-limit-notice.js";
 import { initI18n, t } from "../lang/lang.js";
 
@@ -36,7 +43,8 @@ const mainSection = error?.closest("main");
 function actionButton(label, action) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "rounded-xl bg-off-white/10 border border-subtle px-3.5 py-2 text-xs font-semibold text-off-white hover:bg-off-white/15 active:scale-95 transition-all";
+  button.className =
+    "rounded-xl bg-off-white/10 border border-subtle px-3.5 py-2 text-xs font-semibold text-off-white hover:bg-off-white/15 active:scale-95 transition-all";
   button.textContent = label;
   button.addEventListener("click", async () => {
     button.disabled = true;
@@ -62,28 +70,53 @@ function renderList(container, shares, incoming) {
   container.className = "space-y-2.5";
   for (const share of shares) {
     const card = document.createElement("article");
-    card.className = "rounded-2xl bg-off-white/5 border border-subtle p-4 space-y-3";
+    card.className =
+      "rounded-2xl bg-off-white/5 border border-subtle p-4 space-y-3";
     const title = document.createElement("h3");
     title.className = "font-bold text-off-white";
     title.textContent = share.skiName || t("share.invitation");
     const description = document.createElement("p");
     description.className = "text-xs leading-relaxed text-off-white/60";
-    description.textContent = [incoming ? share.ownerEmail : share.recipientEmail, t(share.permission === "edit" ? "share.edit" : "share.view"), t(share.status === "pending" ? "share.pending" : "share.accepted"), share.includeLogbook ? t("share.logbookIncluded") : ""].filter(Boolean).join(" · ");
+    description.textContent = [
+      incoming ? share.ownerEmail : share.recipientEmail,
+      t(share.permission === "edit" ? "share.edit" : "share.view"),
+      t(share.status === "pending" ? "share.pending" : "share.accepted"),
+      share.includeLogbook ? t("share.logbookIncluded") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const buttons = document.createElement("div");
     buttons.className = "flex flex-wrap gap-2";
     if (incoming && share.status === "pending") {
-      buttons.appendChild(actionButton(t("share.accept"), () =>
-        shareRequest(`/${encodeURIComponent(share.id)}/accept`, { method: "POST" })));
+      buttons.appendChild(
+        actionButton(t("share.accept"), () =>
+          shareRequest(`/${encodeURIComponent(share.id)}/accept`, {
+            method: "POST",
+          }),
+        ),
+      );
     }
     if (incoming && share.status === "accepted") {
       const link = document.createElement("a");
-      link.className = "rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-bold text-white active:scale-95 transition-all";
+      link.className =
+        "rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-bold text-white active:scale-95 transition-all";
       link.textContent = t("share.open");
       link.href = `ski-detail.html?skiId=${encodeURIComponent(sharedSkiId(share.id))}`;
       buttons.appendChild(link);
     }
-    buttons.appendChild(actionButton(t(incoming && share.status === "pending" ? "share.decline" : "share.remove"), () =>
-      shareRequest(`/${encodeURIComponent(share.id)}`, { method: "DELETE" })));
+    buttons.appendChild(
+      actionButton(
+        t(
+          incoming && share.status === "pending"
+            ? "share.decline"
+            : "share.remove",
+        ),
+        () =>
+          shareRequest(`/${encodeURIComponent(share.id)}`, {
+            method: "DELETE",
+          }),
+      ),
+    );
     card.append(title, description, buttons);
     container.appendChild(card);
   }
@@ -131,11 +164,17 @@ async function render() {
 }
 
 Promise.all([initializeDataSync(), getSubscription()]).then(() => {
-  render().catch((requestError) => { error.textContent = requestError.message; });
+  render().catch((requestError) => {
+    error.textContent = requestError.message;
+  });
 });
 window.addEventListener("skibase:sync-state-changed", () => {
-  render().catch((requestError) => { error.textContent = requestError.message; });
+  render().catch((requestError) => {
+    error.textContent = requestError.message;
+  });
 });
 subscribeShareEvents(() => {
-  render().catch((requestError) => { error.textContent = requestError.message; });
+  render().catch((requestError) => {
+    error.textContent = requestError.message;
+  });
 });

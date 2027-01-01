@@ -44,17 +44,21 @@ import {
 import {
   toLocalDatetimeInputValue,
   parseDatetimeInputToIso,
-} from '../utils/wax-time.js';
-import { escapeHtml } from '../utils/dom.js';
-import { normalizeHexColor } from '../utils/colors.js';
-import { t } from '../lang/lang.js';
-import { getCustomHandStructures } from '../data/ski-configuration-storage.js';
-import { initBindingSlider, normalizeBindingSetting, setBindingSlider } from '../utils/binding-setting.js';
+} from "../utils/wax-time.js";
+import { escapeHtml } from "../utils/dom.js";
+import { normalizeHexColor } from "../utils/colors.js";
+import { t } from "../lang/lang.js";
+import { getCustomHandStructures } from "../data/ski-configuration-storage.js";
+import {
+  initBindingSlider,
+  normalizeBindingSetting,
+  setBindingSlider,
+} from "../utils/binding-setting.js";
 import {
   canAddWaxEntry,
   getSubscription,
   showPlanLimit,
-} from '../data/subscription.js';
+} from "../data/subscription.js";
 
 const GRIND_I18N_KEYS = {
   "C1-1": "grind.c1_1",
@@ -974,147 +978,150 @@ function initListeners() {
         baseCleaning: baseCleaningSelection.label,
         handStructureId: handStructureSelection.id,
         handStructure: handStructureSelection.label,
-        bindingSetting: normalizeBindingSetting(document.getElementById('bindingSetting')?.value) ?? 0,
+        bindingSetting:
+          normalizeBindingSetting(
+            document.getElementById("bindingSetting")?.value,
+          ) ?? 0,
       };
 
       try {
-      const hasChanges =
-        !editingWaxEntryId ||
-        getWaxEntryFormSnapshot() !== initialWaxEntrySnapshot;
-      if (editingWaxEntryId && !hasChanges) {
-        window.location.href = saveDestinationHref;
-        return;
-      }
-
-      if (targetState === "dry") {
-        const payload = {
-          state: "dry",
-          waxId: null,
-          waxIds: [],
-          waxLabel: "—",
-          waxBrand: "",
-          waxSeries: "",
-          waxColor: "",
-          waxColors: [],
-          waxTempRange: "",
-          gripWaxId: null,
-          gripWaxIds: [],
-          gripWaxLabel: "",
-          gripWaxColor: "",
-          gripWaxColors: [],
-          ...prepPayload,
-          note,
-          timestamp,
-        };
-        if (editingWaxEntryId) {
-          updateSkiWaxHistoryEntry(ski.id, editingWaxEntryId, payload);
-        } else {
-          updateSkiWaxStatus(ski.id, payload);
+        const hasChanges =
+          !editingWaxEntryId ||
+          getWaxEntryFormSnapshot() !== initialWaxEntrySnapshot;
+        if (editingWaxEntryId && !hasChanges) {
+          window.location.href = saveDestinationHref;
+          return;
         }
-      } else {
-        let glideSummary = buildWaxSelectionPayload(
-          glideWaxPicker.getSelectedWaxes(),
-          "—",
-        );
-        if (
-          existingEntry &&
-          glideSummary.ids.length === 0 &&
-          existingEntry.waxLabel &&
-          existingEntry.waxLabel !== "—"
-        ) {
-          glideSummary = {
-            ids: Array.isArray(existingEntry.waxIds)
-              ? existingEntry.waxIds.filter(Boolean)
-              : existingEntry.waxId
-                ? [existingEntry.waxId]
-                : [],
-            primaryId: existingEntry.waxId || null,
-            label: existingEntry.waxLabel,
-            brand: existingEntry.waxBrand || "",
-            series: existingEntry.waxSeries || "",
-            primaryColor: existingEntry.waxColor || "",
-            colors: Array.isArray(existingEntry.waxColors)
-              ? existingEntry.waxColors.filter(Boolean)
-              : existingEntry.waxColor
-                ? [existingEntry.waxColor]
-                : [],
-            tempRange: existingEntry.waxTempRange || "",
+
+        if (targetState === "dry") {
+          const payload = {
+            state: "dry",
+            waxId: null,
+            waxIds: [],
+            waxLabel: "—",
+            waxBrand: "",
+            waxSeries: "",
+            waxColor: "",
+            waxColors: [],
+            waxTempRange: "",
+            gripWaxId: null,
+            gripWaxIds: [],
+            gripWaxLabel: "",
+            gripWaxColor: "",
+            gripWaxColors: [],
+            ...prepPayload,
+            note,
+            timestamp,
           };
-        }
-
-        let gripPayload = {
-          gripWaxId: null,
-          gripWaxIds: [],
-          gripWaxLabel: "",
-          gripWaxColor: "",
-          gripWaxColors: [],
-        };
-        if (isClassicSki(ski)) {
-          let gripSummary = buildWaxSelectionPayload(
-            gripWaxPicker.getSelectedWaxes(),
-            "",
+          if (editingWaxEntryId) {
+            updateSkiWaxHistoryEntry(ski.id, editingWaxEntryId, payload);
+          } else {
+            updateSkiWaxStatus(ski.id, payload);
+          }
+        } else {
+          let glideSummary = buildWaxSelectionPayload(
+            glideWaxPicker.getSelectedWaxes(),
+            "—",
           );
           if (
             existingEntry &&
-            gripSummary.ids.length === 0 &&
-            existingEntry.gripWaxLabel
+            glideSummary.ids.length === 0 &&
+            existingEntry.waxLabel &&
+            existingEntry.waxLabel !== "—"
           ) {
-            gripSummary = {
-              ids: Array.isArray(existingEntry.gripWaxIds)
-                ? existingEntry.gripWaxIds.filter(Boolean)
-                : existingEntry.gripWaxId
-                  ? [existingEntry.gripWaxId]
+            glideSummary = {
+              ids: Array.isArray(existingEntry.waxIds)
+                ? existingEntry.waxIds.filter(Boolean)
+                : existingEntry.waxId
+                  ? [existingEntry.waxId]
                   : [],
-              primaryId: existingEntry.gripWaxId || null,
-              label: existingEntry.gripWaxLabel,
-              brand: "",
-              series: "",
-              primaryColor: existingEntry.gripWaxColor || "",
-              colors: Array.isArray(existingEntry.gripWaxColors)
-                ? existingEntry.gripWaxColors.filter(Boolean)
-                : existingEntry.gripWaxColor
-                  ? [existingEntry.gripWaxColor]
+              primaryId: existingEntry.waxId || null,
+              label: existingEntry.waxLabel,
+              brand: existingEntry.waxBrand || "",
+              series: existingEntry.waxSeries || "",
+              primaryColor: existingEntry.waxColor || "",
+              colors: Array.isArray(existingEntry.waxColors)
+                ? existingEntry.waxColors.filter(Boolean)
+                : existingEntry.waxColor
+                  ? [existingEntry.waxColor]
                   : [],
-              tempRange: "",
+              tempRange: existingEntry.waxTempRange || "",
             };
           }
-          gripPayload = {
-            gripWaxId: gripSummary.primaryId,
-            gripWaxIds: gripSummary.ids,
-            gripWaxLabel: gripSummary.label,
-            gripWaxColor: gripSummary.primaryColor,
-            gripWaxColors: gripSummary.colors,
+
+          let gripPayload = {
+            gripWaxId: null,
+            gripWaxIds: [],
+            gripWaxLabel: "",
+            gripWaxColor: "",
+            gripWaxColors: [],
           };
+          if (isClassicSki(ski)) {
+            let gripSummary = buildWaxSelectionPayload(
+              gripWaxPicker.getSelectedWaxes(),
+              "",
+            );
+            if (
+              existingEntry &&
+              gripSummary.ids.length === 0 &&
+              existingEntry.gripWaxLabel
+            ) {
+              gripSummary = {
+                ids: Array.isArray(existingEntry.gripWaxIds)
+                  ? existingEntry.gripWaxIds.filter(Boolean)
+                  : existingEntry.gripWaxId
+                    ? [existingEntry.gripWaxId]
+                    : [],
+                primaryId: existingEntry.gripWaxId || null,
+                label: existingEntry.gripWaxLabel,
+                brand: "",
+                series: "",
+                primaryColor: existingEntry.gripWaxColor || "",
+                colors: Array.isArray(existingEntry.gripWaxColors)
+                  ? existingEntry.gripWaxColors.filter(Boolean)
+                  : existingEntry.gripWaxColor
+                    ? [existingEntry.gripWaxColor]
+                    : [],
+                tempRange: "",
+              };
+            }
+            gripPayload = {
+              gripWaxId: gripSummary.primaryId,
+              gripWaxIds: gripSummary.ids,
+              gripWaxLabel: gripSummary.label,
+              gripWaxColor: gripSummary.primaryColor,
+              gripWaxColors: gripSummary.colors,
+            };
+          }
+
+          const payload = {
+            state: targetState,
+            waxId: glideSummary.primaryId,
+            waxIds: glideSummary.ids,
+            waxLabel: glideSummary.label,
+            waxBrand: glideSummary.brand,
+            waxSeries: glideSummary.series,
+            waxColor: glideSummary.primaryColor,
+            waxColors: glideSummary.colors,
+            waxTempRange: glideSummary.tempRange,
+            ...gripPayload,
+            ...prepPayload,
+            note,
+            timestamp,
+          };
+          if (editingWaxEntryId) {
+            updateSkiWaxHistoryEntry(ski.id, editingWaxEntryId, payload);
+          } else {
+            updateSkiWaxStatus(ski.id, payload);
+          }
         }
 
-        const payload = {
-          state: targetState,
-          waxId: glideSummary.primaryId,
-          waxIds: glideSummary.ids,
-          waxLabel: glideSummary.label,
-          waxBrand: glideSummary.brand,
-          waxSeries: glideSummary.series,
-          waxColor: glideSummary.primaryColor,
-          waxColors: glideSummary.colors,
-          waxTempRange: glideSummary.tempRange,
-          ...gripPayload,
-          ...prepPayload,
-          note,
-          timestamp,
-        };
-        if (editingWaxEntryId) {
-          updateSkiWaxHistoryEntry(ski.id, editingWaxEntryId, payload);
+        await flushSharedChanges();
+        if (hasChanges) {
+          await showSavedScreen({ navigateTo: saveDestinationHref });
         } else {
-          updateSkiWaxStatus(ski.id, payload);
+          window.location.href = saveDestinationHref;
         }
-      }
-
-      await flushSharedChanges();
-      if (hasChanges) {
-        await showSavedScreen({ navigateTo: saveDestinationHref });
-      } else {
-        window.location.href = saveDestinationHref;
-      }
       } catch (error) {
         alert(error.message);
       }
@@ -1241,10 +1248,12 @@ export function initNewWaxEntryPage() {
       existingEntry?.timestamp ? new Date(existingEntry.timestamp) : new Date(),
     );
   }
-  if (noteEl) noteEl.value = existingEntry?.note || '';
-  setBindingSlider(existingEntry ? existingEntry.bindingSetting : ski.bindingSetting);
-  if (baseCleaningCustomEl) baseCleaningCustomEl.value = '';
-  if (handStructureCustomEl) handStructureCustomEl.value = '';
+  if (noteEl) noteEl.value = existingEntry?.note || "";
+  setBindingSlider(
+    existingEntry ? existingEntry.bindingSetting : ski.bindingSetting,
+  );
+  if (baseCleaningCustomEl) baseCleaningCustomEl.value = "";
+  if (handStructureCustomEl) handStructureCustomEl.value = "";
 
   populateBaseCleaningSelect(false);
   populateHandStructureSelect(false);
@@ -1276,7 +1285,5 @@ export function initNewWaxEntryPage() {
   updateStateButtons();
   glideWaxPicker.renderAll();
   gripWaxPicker.renderAll();
-  initialWaxEntrySnapshot = editingWaxEntryId
-    ? getWaxEntryFormSnapshot()
-    : "";
+  initialWaxEntrySnapshot = editingWaxEntryId ? getWaxEntryFormSnapshot() : "";
 }

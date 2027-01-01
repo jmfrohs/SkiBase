@@ -22,13 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const CLOSED_CLASSES = ['bg-card-dark', 'border-white/20', 'text-off-white/75'];
+const CLOSED_CLASSES = ["bg-card-dark", "border-white/20", "text-off-white/75"];
 const OPEN_CLASSES = [
-  'bg-emerald-400',
-  'border-emerald-300/50',
-  'text-zinc-950',
-  'shadow-lg',
-  'shadow-emerald-950/25',
+  "bg-emerald-400",
+  "border-emerald-300/50",
+  "text-zinc-950",
+  "shadow-lg",
+  "shadow-emerald-950/25",
 ];
 
 /**
@@ -37,22 +37,26 @@ const OPEN_CLASSES = [
  * @param {string} panelId
  * @param {string} iconId
  */
-export function initInfoToggle(buttonId = 'pageInfoButton', panelId = 'pageInfo', iconId = 'pageInfoIcon') {
+export function initInfoToggle(
+  buttonId = "pageInfoButton",
+  panelId = "pageInfo",
+  iconId = "pageInfoIcon",
+) {
   const button = document.getElementById(buttonId);
   const panel = document.getElementById(panelId);
   const icon = document.getElementById(iconId);
   if (!button || !panel) return;
 
-  button.addEventListener('click', (event) => {
+  button.addEventListener("click", (event) => {
     event.stopPropagation();
     const open = panel.hidden;
     panel.hidden = !open;
-    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute("aria-expanded", String(open));
     CLOSED_CLASSES.forEach((name) => button.classList.toggle(name, !open));
     OPEN_CLASSES.forEach((name) => button.classList.toggle(name, open));
     if (icon) {
-      icon.textContent = open ? 'check' : 'info';
-      icon.classList.toggle('font-bold', open);
+      icon.textContent = open ? "check" : "info";
+      icon.classList.toggle("font-bold", open);
     }
   });
 }

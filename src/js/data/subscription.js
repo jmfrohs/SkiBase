@@ -27,7 +27,10 @@ import { getStoredSkis } from "./ski-storage.js";
 import { t } from "../lang/lang.js";
 import { showPlanLimitNotice } from "../components/plan-limit-notice.js";
 import { getCachedSubscription } from "./subscription-state.js";
-export { getCachedSubscription, getSubscription } from "./subscription-state.js";
+export {
+  getCachedSubscription,
+  getSubscription,
+} from "./subscription-state.js";
 
 function localDateKey(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -76,14 +79,18 @@ export function showPlanLimit(type) {
 
 export function canAddSki() {
   const subscription = getCachedSubscription();
-  return getStoredSkis().filter((ski) => !ski.sharedInfo).length < subscription.entitlements.maxSkis;
+  return (
+    getStoredSkis().filter((ski) => !ski.sharedInfo).length <
+    subscription.entitlements.maxSkis
+  );
 }
 
 export function canAddLogEntry() {
   const subscription = getCachedSubscription();
   return (
-    countLogEntriesForDay(getLogEntries().filter((entry) => !entry.sharedInfo)) <
-    subscription.entitlements.maxLogEntriesPerDay
+    countLogEntriesForDay(
+      getLogEntries().filter((entry) => !entry.sharedInfo),
+    ) < subscription.entitlements.maxLogEntriesPerDay
   );
 }
 

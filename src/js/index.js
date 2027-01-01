@@ -22,16 +22,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { initI18n } from './lang/lang.js';
-import { initOverviewPage } from './pages/overview.js';
+import { initI18n } from "./lang/lang.js";
+import { initOverviewPage } from "./pages/overview.js";
 
 function bootstrap() {
   initI18n();
   initOverviewPage();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrap);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootstrap);
 } else {
   bootstrap();
 }

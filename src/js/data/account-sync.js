@@ -48,7 +48,10 @@ function readArray(key) {
     const value = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(value) ? value : [];
   } catch (error) {
-    console.error(`Synchronisierungsdaten konnten nicht gelesen werden (${key}):`, error);
+    console.error(
+      `Synchronisierungsdaten konnten nicht gelesen werden (${key}):`,
+      error,
+    );
     return [];
   }
 }
@@ -68,10 +71,17 @@ function reportSyncError(error) {
     signedIn = false;
     loginRequired = true;
   }
-  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.dispatchEvent === "function"
+  ) {
     window.dispatchEvent(new CustomEvent("skibase:sync-state-changed"));
   }
-  if (error.code === "shared-sync-conflict" && typeof window !== "undefined" && typeof window.alert === "function") {
+  if (
+    error.code === "shared-sync-conflict" &&
+    typeof window !== "undefined" &&
+    typeof window.alert === "function"
+  ) {
     window.alert(error.message);
   }
 }
@@ -104,11 +114,10 @@ function mergeCategory(category, remoteItems, remoteDeletions) {
   }
 
   const mergedItems = [
-    ...localItems
-      .map((item) => itemsById.get(String(item.id)))
-      .filter(Boolean),
+    ...localItems.map((item) => itemsById.get(String(item.id))).filter(Boolean),
     ...[...itemsById.values()].filter(
-      (item) => !localItems.some((local) => String(local.id) === String(item.id)),
+      (item) =>
+        !localItems.some((local) => String(local.id) === String(item.id)),
     ),
   ].filter((item) => {
     const deletion = deletionsById.get(String(item.id));
@@ -135,7 +144,9 @@ async function request(method = "GET", body) {
   });
   const payload = await response.json();
   if (!response.ok) {
-    const error = new Error(payload.error || "Synchronisierung fehlgeschlagen.");
+    const error = new Error(
+      payload.error || "Synchronisierung fehlgeschlagen.",
+    );
     error.status = response.status;
     error.code = payload.code;
     throw error;
@@ -150,9 +161,13 @@ function readRevisions(accountId) {
 
 async function localRevision(record) {
   if (!record) return null;
-  const bytes = new TextEncoder().encode(JSON.stringify({ ...record, id: String(record.id) }));
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ ...record, id: String(record.id) }),
+  );
   const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(hash)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 async function applyRemote(payload) {
@@ -163,17 +178,24 @@ async function applyRemote(payload) {
       localStorage.getItem(`${SYNC_DELETIONS_KEY}${category}`),
     ]);
     for (const category of CATEGORIES) {
-      const local = new Map([
-        ...readArray(categoryKey(category)),
-        ...readDeletions(category),
-      ].map((item) => [String(item.id), item]));
+      const local = new Map(
+        [...readArray(categoryKey(category)), ...readDeletions(category)].map(
+          (item) => [String(item.id), item],
+        ),
+      );
       for (const id of payload.protectedIds[category] || []) {
         const remote = payload.revisions[category]?.[id] || null;
         const previous = base[category]?.[id] || null;
         const localHash = await localRevision(local.get(id));
-        if (localHash && remote && localHash !== remote &&
-            (!previous || (localHash !== previous && remote !== previous))) {
-          const error = new Error("Geteilte Daten wurden auf mehreren Geräten geändert. Deine lokalen Daten bleiben erhalten; bitte kläre den Konflikt vor der nächsten Synchronisierung.");
+        if (
+          localHash &&
+          remote &&
+          localHash !== remote &&
+          (!previous || (localHash !== previous && remote !== previous))
+        ) {
+          const error = new Error(
+            "Geteilte Daten wurden auf mehreren Geräten geändert. Deine lokalen Daten bleiben erhalten; bitte kläre den Konflikt vor der nächsten Synchronisierung.",
+          );
           error.code = "shared-sync-conflict";
           throw error;
         }
@@ -183,10 +205,15 @@ async function applyRemote(payload) {
         localStorage.getItem(`${SYNC_DELETIONS_KEY}${category}`),
       ]);
       if (snapshot.some((value, index) => value !== currentSnapshot[index])) {
-        throw new Error("Lokale Daten wurden während der Synchronisierung geändert. Bitte versuche es erneut.");
+        throw new Error(
+          "Lokale Daten wurden während der Synchronisierung geändert. Bitte versuche es erneut.",
+        );
       }
     }
-    localStorage.setItem(`${SYNC_REVISIONS_KEY}${payload.accountId}`, JSON.stringify(payload.revisions));
+    localStorage.setItem(
+      `${SYNC_REVISIONS_KEY}${payload.accountId}`,
+      JSON.stringify(payload.revisions),
+    );
     syncAccountId = payload.accountId;
   }
   preferences = payload.preferences;
@@ -220,7 +247,11 @@ async function synchronize(nextPreferences = preferences, retry = true) {
       ...(syncAccountId ? { baseRevisions: readRevisions(syncAccountId) } : {}),
     });
   } catch (error) {
-    if (retry && error.status === 409 && error.code === "shared-sync-conflict") {
+    if (
+      retry &&
+      error.status === 409 &&
+      error.code === "shared-sync-conflict"
+    ) {
       await applyRemote(await request());
       return synchronize(nextPreferences, false);
     }
@@ -246,8 +277,15 @@ export function initializeDataSync() {
           loginRequired = true;
         } else {
           syncError = error;
-          console.error("Kontosynchronisierung konnte nicht geladen werden:", error);
-          if (error.code === "shared-sync-conflict" && typeof window !== "undefined" && typeof window.alert === "function") {
+          console.error(
+            "Kontosynchronisierung konnte nicht geladen werden:",
+            error,
+          );
+          if (
+            error.code === "shared-sync-conflict" &&
+            typeof window !== "undefined" &&
+            typeof window.alert === "function"
+          ) {
             window.alert(error.message);
           }
         }
@@ -299,7 +337,9 @@ export function notifyDataChanged(category, deletedIds = []) {
     const existing = readDeletions(category);
     const byId = new Map(existing.map((item) => [String(item.id), item]));
     const deletedAt = new Date().toISOString();
-    deletedIds.forEach((id) => byId.set(String(id), { id: String(id), deletedAt }));
+    deletedIds.forEach((id) =>
+      byId.set(String(id), { id: String(id), deletedAt }),
+    );
     localStorage.setItem(
       `${SYNC_DELETIONS_KEY}${category}`,
       JSON.stringify([...byId.values()]),
@@ -319,7 +359,11 @@ export function notifyDataChanged(category, deletedIds = []) {
 }
 
 export function syncNow() {
-  if (!initialized || !signedIn || (!preferences.skis && !preferences.logbook)) {
+  if (
+    !initialized ||
+    !signedIn ||
+    (!preferences.skis && !preferences.logbook)
+  ) {
     return Promise.resolve();
   }
   activeSync = activeSync
@@ -331,12 +375,18 @@ export function syncNow() {
   return activeSync;
 }
 
-if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+if (
+  typeof window !== "undefined" &&
+  typeof window.addEventListener === "function"
+) {
   window.addEventListener("skibase:sync-updated", () => {
     window.dispatchEvent(new CustomEvent("skibase:sync-state-changed"));
   });
   window.addEventListener("focus", syncNow);
-  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  if (
+    typeof document !== "undefined" &&
+    typeof document.addEventListener === "function"
+  ) {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") syncNow();
     });

@@ -28,9 +28,9 @@ SOFTWARE.
  * The custom order is persisted in localStorage.
  */
 
-const STORAGE_KEY = 'skibase.menu.moreOrder';
+const STORAGE_KEY = "skibase.menu.moreOrder";
 
-const ITEM_SELECTOR = '[data-menu-item]';
+const ITEM_SELECTOR = "[data-menu-item]";
 
 function readSavedOrder() {
   try {
@@ -69,11 +69,11 @@ function animateFlip(list, mutateDom) {
 
   const moved = [];
   list.querySelectorAll(ITEM_SELECTOR).forEach((el) => {
-    if (el.classList.contains('menu-item--placeholder')) return;
+    if (el.classList.contains("menu-item--placeholder")) return;
     if (!prevTops.has(el)) return;
     const deltaY = prevTops.get(el) - el.getBoundingClientRect().top;
     if (Math.abs(deltaY) < 0.5) return;
-    el.style.transition = 'none';
+    el.style.transition = "none";
     el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
     moved.push(el);
   });
@@ -82,14 +82,14 @@ function animateFlip(list, mutateDom) {
   void list.offsetHeight;
 
   moved.forEach((el) => {
-    el.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
-    el.style.transform = '';
+    el.style.transition = "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)";
+    el.style.transform = "";
     const cleanup = (ev) => {
-      if (ev.propertyName !== 'transform') return;
-      el.style.transition = '';
-      el.removeEventListener('transitionend', cleanup);
+      if (ev.propertyName !== "transform") return;
+      el.style.transition = "";
+      el.removeEventListener("transitionend", cleanup);
     };
-    el.addEventListener('transitionend', cleanup);
+    el.addEventListener("transitionend", cleanup);
   });
 }
 
@@ -101,7 +101,7 @@ function getLayoutBounds(el) {
   const rect = el.getBoundingClientRect();
   const transformVal = window.getComputedStyle(el).transform;
   let translateY = 0;
-  if (transformVal && transformVal !== 'none') {
+  if (transformVal && transformVal !== "none") {
     try {
       translateY = new DOMMatrixReadOnly(transformVal).m42;
     } catch {
@@ -112,10 +112,10 @@ function getLayoutBounds(el) {
 }
 
 export function initMenuOrder() {
-  const list = document.getElementById('menuMoreList');
-  const editBtn = document.getElementById('menuEditBtn');
-  const finishBtn = document.getElementById('menuFinishEditBtn');
-  const resetBtn = document.getElementById('menuResetOrderBtn');
+  const list = document.getElementById("menuMoreList");
+  const editBtn = document.getElementById("menuEditBtn");
+  const finishBtn = document.getElementById("menuFinishEditBtn");
+  const resetBtn = document.getElementById("menuResetOrderBtn");
   if (!list || !editBtn || !finishBtn || !resetBtn) return;
 
   const getItems = () => [...list.querySelectorAll(ITEM_SELECTOR)];
@@ -146,59 +146,59 @@ export function initMenuOrder() {
   if (saved) applyOrder(saved);
 
   const setEditMode = (enabled) => {
-    if (typeof finishPendingDrop === 'function') finishPendingDrop();
+    if (typeof finishPendingDrop === "function") finishPendingDrop();
     isEditMode = Boolean(enabled);
-    list.classList.toggle('is-edit-mode', isEditMode);
-    editBtn.classList.toggle('hidden', isEditMode);
-    finishBtn.classList.toggle('hidden', !isEditMode);
-    resetBtn.classList.toggle('hidden', !isEditMode);
+    list.classList.toggle("is-edit-mode", isEditMode);
+    editBtn.classList.toggle("hidden", isEditMode);
+    finishBtn.classList.toggle("hidden", !isEditMode);
+    resetBtn.classList.toggle("hidden", !isEditMode);
     resetBtn.disabled = isDefaultOrder();
-    editBtn.setAttribute('aria-pressed', String(isEditMode));
+    editBtn.setAttribute("aria-pressed", String(isEditMode));
     getItems().forEach((el) => {
       if (isEditMode) {
-        el.setAttribute('aria-disabled', 'true');
-        el.setAttribute('tabindex', '-1');
+        el.setAttribute("aria-disabled", "true");
+        el.setAttribute("tabindex", "-1");
       } else {
-        el.removeAttribute('aria-disabled');
-        el.removeAttribute('tabindex');
+        el.removeAttribute("aria-disabled");
+        el.removeAttribute("tabindex");
       }
     });
   };
 
-  editBtn.addEventListener('click', () => setEditMode(true));
-  finishBtn.addEventListener('click', () => setEditMode(false));
-  resetBtn.addEventListener('click', () => {
-    if (typeof finishPendingDrop === 'function') finishPendingDrop();
+  editBtn.addEventListener("click", () => setEditMode(true));
+  finishBtn.addEventListener("click", () => setEditMode(false));
+  resetBtn.addEventListener("click", () => {
+    if (typeof finishPendingDrop === "function") finishPendingDrop();
     animateFlip(list, () => applyOrder(defaultOrder));
     persistOrder();
   });
 
   // Links must not navigate while editing.
   list.addEventListener(
-    'click',
+    "click",
     (e) => {
       if (isEditMode) {
         e.preventDefault();
         e.stopPropagation();
       }
     },
-    true
+    true,
   );
-  list.addEventListener('dragstart', (e) => {
+  list.addEventListener("dragstart", (e) => {
     if (isEditMode) e.preventDefault();
   });
 
-  list.addEventListener('pointerdown', (e) => {
+  list.addEventListener("pointerdown", (e) => {
     if (!isEditMode) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
 
-    const isHandle = Boolean(e.target.closest('[data-drag-handle]'));
-    if (e.pointerType === 'touch' && !isHandle) return;
+    const isHandle = Boolean(e.target.closest("[data-drag-handle]"));
+    if (e.pointerType === "touch" && !isHandle) return;
 
     const item = e.target.closest(ITEM_SELECTOR);
     if (!item || getItems().length < 2) return;
 
-    if (typeof finishPendingDrop === 'function') finishPendingDrop();
+    if (typeof finishPendingDrop === "function") finishPendingDrop();
     e.preventDefault();
 
     const pointerId = e.pointerId;
@@ -206,26 +206,26 @@ export function initMenuOrder() {
     const originY = e.clientY;
     let currentY = originY;
 
-    const ghost = document.createElement('div');
-    ghost.className = 'menu-drag-ghost';
+    const ghost = document.createElement("div");
+    ghost.className = "menu-drag-ghost";
     ghost.style.left = `${initialRect.left}px`;
     ghost.style.top = `${initialRect.top}px`;
     ghost.style.width = `${initialRect.width}px`;
-    ghost.style.transform = 'translate3d(0, 0, 0)';
+    ghost.style.transform = "translate3d(0, 0, 0)";
 
-    const ghostInner = document.createElement('div');
-    ghostInner.className = 'menu-drag-ghost-inner bg-card-dark';
+    const ghostInner = document.createElement("div");
+    ghostInner.className = "menu-drag-ghost-inner bg-card-dark";
     const clone = item.cloneNode(true);
-    clone.removeAttribute('data-menu-item');
-    clone.style.transform = '';
-    clone.style.transition = '';
+    clone.removeAttribute("data-menu-item");
+    clone.style.transform = "";
+    clone.style.transition = "";
     ghostInner.appendChild(clone);
     ghost.appendChild(ghostInner);
     document.body.appendChild(ghost);
 
-    item.classList.add('menu-item--placeholder');
+    item.classList.add("menu-item--placeholder");
     void ghostInner.offsetHeight;
-    ghostInner.classList.add('is-lifted');
+    ghostInner.classList.add("is-lifted");
 
     const updatePosition = () => {
       const listRect = list.getBoundingClientRect();
@@ -257,9 +257,9 @@ export function initMenuOrder() {
 
     const finish = (endEvent) => {
       if (endEvent.pointerId !== pointerId) return;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', finish);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
 
       persistOrder();
 
@@ -273,18 +273,18 @@ export function initMenuOrder() {
         clearTimeout(timer);
         if (finishPendingDrop === settle) finishPendingDrop = null;
         ghost.remove();
-        item.classList.remove('menu-item--placeholder');
+        item.classList.remove("menu-item--placeholder");
       };
 
       finishPendingDrop = settle;
-      ghost.classList.add('is-dropping');
-      ghostInner.classList.remove('is-lifted');
+      ghost.classList.add("is-dropping");
+      ghostInner.classList.remove("is-lifted");
       ghost.style.transform = `translate3d(0, ${targetTop}px, 0)`;
       timer = setTimeout(settle, 230);
     };
 
-    window.addEventListener('pointermove', onMove, { passive: false });
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', finish);
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
   });
 }

@@ -24,955 +24,1313 @@ SOFTWARE.
 
 <!doctype html>
 <html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
+    <meta
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      name="viewport"
+    />
+    <title data-i18n="waxSuggestions.pageTitle">
+      SkiBase - Wachsvorschläge
+    </title>
+    <meta name="theme-color" content="#12161a" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+    <style>
+      select {
+        color-scheme: dark;
+      }
 
-<head>
-  <meta charset="utf-8" />
-  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
-  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
-  <title data-i18n="waxSuggestions.pageTitle">
-    SkiBase - Wachsvorschläge
-  </title>
-  <meta name="theme-color" content="#12161a" />
-  <link rel="stylesheet" href="css/tailwind.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
-    rel="stylesheet" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/theme.css" />
-  <script src="js/theme.js"></script>
-  <style>
-    select {
-      color-scheme: dark;
-    }
+      select option,
+      select optgroup {
+        background-color: #16191d;
+        color: #f8fafc;
+      }
 
-    select option,
-    select optgroup {
-      background-color: #16191d;
-      color: #f8fafc;
-    }
+      #locationMap {
+        height: 100%;
+        min-height: 320px;
+        background: #1a2026;
+        touch-action: none;
+      }
 
-    #locationMap {
-      height: 100%;
-      min-height: 320px;
-      background: #1a2026;
-      touch-action: none;
-    }
+      #locationMap .leaflet-top {
+        top: calc(env(safe-area-inset-top) + 4.5rem);
+      }
 
-    #locationMap .leaflet-top {
-      top: calc(env(safe-area-inset-top) + 4.5rem);
-    }
+      .leaflet-container {
+        font: inherit;
+        z-index: 0;
+      }
 
-    .leaflet-container {
-      font: inherit;
-      z-index: 0;
-    }
+      .leaflet-popup-content-wrapper,
+      .leaflet-popup-tip {
+        background: #1a2026;
+        color: #f8fafc;
+      }
 
-    .leaflet-popup-content-wrapper,
-    .leaflet-popup-tip {
-      background: #1a2026;
-      color: #f8fafc;
-    }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
 
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
 
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+      .recommendation-panel {
+        background:
+          radial-gradient(
+            circle at 50% 10%,
+            color-mix(in srgb, var(--wax-color) 20%, transparent),
+            transparent 56%
+          ),
+          rgb(var(--theme-card));
+      }
 
-    .recommendation-panel {
-      background:
-        radial-gradient(circle at 50% 10%,
-          color-mix(in srgb, var(--wax-color) 20%, transparent),
-          transparent 56%),
-        rgb(var(--theme-card));
-    }
+      .wax-segment-control {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.05);
+      }
 
-    .wax-segment-control {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.25rem;
-      padding: 0.25rem;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.05);
-    }
+      .wax-segment-btn {
+        border-radius: 999px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: rgba(248, 250, 252, 0.65);
+        transition: all 160ms ease;
+      }
 
-    .wax-segment-btn {
-      border-radius: 999px;
-      padding: 0.5rem 0.75rem;
-      font-size: 0.8125rem;
-      font-weight: 700;
-      color: rgba(248, 250, 252, 0.65);
-      transition: all 160ms ease;
-    }
+      .wax-segment-btn.is-active {
+        background: #0284c7;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+      }
 
-    .wax-segment-btn.is-active {
-      background: #0284c7;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
-    }
+      .wax-condition-pill {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        width: 100%;
+        min-width: 0;
+        padding: 0.5rem 0.85rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: rgba(248, 250, 252, 0.85);
+        transition:
+          background 150ms ease,
+          transform 150ms ease;
+      }
 
-    .wax-condition-pill {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.375rem;
-      width: 100%;
-      min-width: 0;
-      padding: 0.5rem 0.85rem;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.06);
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: rgba(248, 250, 252, 0.85);
-      transition: background 150ms ease, transform 150ms ease;
-    }
-
-    .wax-condition-pill:active {
-      transform: scale(0.97);
-    }
-
-    .wax-canister {
-      position: relative;
-      width: 7.25rem;
-      height: 13rem;
-      flex-shrink: 0;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 1.15rem;
-      background: linear-gradient(145deg, #f8fafc, #cbd5e1);
-      box-shadow:
-        0 18px 35px rgba(0, 0, 0, 0.28),
-        inset 0 0 0 5px rgba(255, 255, 255, 0.65);
-    }
-
-    .wax-featured-card {
-      overflow: hidden;
-      border: 1px solid color-mix(in srgb, var(--wax-color) 28%, rgba(255, 255, 255, 0.08));
-      border-radius: 1.75rem;
-      background:
-        radial-gradient(circle at 50% 22%,
-          color-mix(in srgb, var(--wax-color) 24%, transparent),
-          transparent 62%),
-        linear-gradient(180deg,
-          color-mix(in srgb, var(--wax-color) 10%, #1a2026),
-          #161a20 75%);
-      padding: 1.25rem 1rem 1.1rem;
-      box-shadow:
-        0 14px 30px rgba(0, 0, 0, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    }
-
-    .wax-featured-card--nearest {
-      border-color: rgba(252, 211, 77, 0.3);
-      background:
-        radial-gradient(circle at 50% 22%,
-          rgba(252, 211, 77, 0.12),
-          transparent 62%),
-        linear-gradient(180deg,
-          color-mix(in srgb, var(--wax-color) 10%, #1a2026),
-          #161a20 75%);
-    }
-
-    .wax-alternative-strip {
-      display: flex;
-      gap: 0.5rem;
-      overflow-x: auto;
-      padding-bottom: 0.15rem;
-    }
-
-    .wax-alternative-card {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      min-width: 8.5rem;
-      max-width: 11.5rem;
-      padding: 0.5rem 0.65rem;
-      border-radius: 1rem;
-      border-color: color-mix(in srgb, var(--wax-color) 28%, rgba(255, 255, 255, 0.1));
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .wax-mini-package {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 1.75rem;
-      height: 2.6rem;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-
-    .wax-mini-package .wax-canister {
-      transform: scale(0.2);
-      transform-origin: center center;
-      pointer-events: none;
-    }
-
-    .wax-hourly-panel {
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 1.5rem;
-      background: rgba(255, 255, 255, 0.035);
-      padding: 0.9rem;
-    }
-
-    .wax-hourly-grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 0.25rem;
-    }
-
-    .wax-hourly-bar {
-      height: 1.35rem;
-      border-radius: 0.45rem;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 0.2rem;
-      font-size: 0.65rem;
-      font-weight: 800;
-      color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-      overflow: hidden;
-      white-space: nowrap;
-    }
-
-    .wax-canister::before {
-      content: "";
-      position: absolute;
-      z-index: 2;
-      top: 0.45rem;
-      left: 50%;
-      width: 3.5rem;
-      height: 0.55rem;
-      border-radius: 999px;
-      background: #64748b;
-      transform: translateX(-50%);
-    }
-
-    .wax-canister-label {
-      position: absolute;
-      inset: 1.8rem 0.4rem 0.4rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      overflow: hidden;
-      border-radius: 0.7rem;
-      padding: 0.7rem 0.35rem;
-      color: #fff;
-      text-align: center;
-    }
-
-    .wax-canister-label > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    .wax-canister--grip {
-      width: 5.75rem;
-      height: 9.25rem;
-      overflow: visible;
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.32));
-    }
-
-    .wax-canister--grip::before {
-      top: 0;
-      width: 100%;
-      height: 2.05rem;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      border-radius: 0.55rem 0.55rem 0.2rem 0.2rem;
-      background: linear-gradient(90deg, #e2e8f0 0%, #ffffff 28%, #f8fafc 60%, #cbd5e1 100%);
-      box-shadow:
-        inset 0 2px 4px rgba(255, 255, 255, 0.9),
-        0 3px 6px rgba(0, 0, 0, 0.25);
-    }
-
-    .wax-canister--grip .wax-canister-label {
-      inset: 1.9rem 0.25rem 0;
-      border-bottom: 3px solid rgba(226, 232, 240, 0.6);
-      border-radius: 0 0 0.65rem 0.65rem;
-      padding: 0.65rem 0.4rem 0.55rem;
-    }
-
-    .wax-canister--grip .wax-canister-label::before,
-    .wax-canister--klister .wax-canister-label::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.05) 20%,
-        transparent 45%,
-        rgba(0, 0, 0, 0.22) 100%
-      );
-    }
-
-    .wax-canister--klister {
-      width: 6.25rem;
-      height: 12.5rem;
-      overflow: visible;
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35));
-    }
-
-    .wax-canister--klister::before {
-      top: 0;
-      width: 100%;
-      height: 0.5rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 0.2rem 0.2rem 0 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(0, 0, 0, 0.2));
-    }
-
-    .wax-canister--klister::after {
-      content: "";
-      position: absolute;
-      z-index: 1;
-      bottom: 0;
-      left: 50%;
-      width: 2.45rem;
-      height: 1.65rem;
-      border-radius: 0.15rem 0.15rem 0.3rem 0.3rem;
-      background:
-        repeating-linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.08) 0 2px,
-          transparent 2px 5px
-        ),
-        linear-gradient(90deg, #3f3f46 0%, #18181b 38%, #09090b 100%);
-      box-shadow:
-        inset 0 2px 3px rgba(0, 0, 0, 0.5),
-        0 4px 10px rgba(0, 0, 0, 0.35);
-      transform: translateX(-50%);
-    }
-
-    .wax-canister--klister .wax-canister-label {
-      inset: 0 0 1.5rem;
-      border-radius: 0.2rem 0.2rem 0 0;
-      padding: 0.95rem 0.85rem 1.3rem;
-      clip-path: polygon(0 0, 100% 0, 97% 14%, 82% 86%, 71% 100%, 29% 100%, 18% 86%, 3% 14%);
-    }
-
-    .wax-details-dialog {
-      width: min(92vw, 430px);
-      max-height: 85vh;
-      overflow-y: auto;
-      border: 1px solid rgb(var(--theme-text) / 0.18);
-      border-radius: 1.75rem;
-      background: rgb(var(--theme-card));
-      color: rgb(var(--theme-text));
-      padding: 1.25rem;
-      margin: auto;
-    }
-
-    .wax-details-dialog::backdrop {
-      background: rgb(0 0 0 / 0.65);
-    }
-
-    .wax-featured-content {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-
-    @media (max-width: 400px) {
-      .wax-featured-content {
-        flex-direction: column;
-        align-items: stretch;
+      .wax-condition-pill:active {
+        transform: scale(0.97);
       }
 
       .wax-canister {
-        align-self: center;
+        position: relative;
+        width: 7.25rem;
+        height: 13rem;
+        flex-shrink: 0;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 1.15rem;
+        background: linear-gradient(145deg, #f8fafc, #cbd5e1);
+        box-shadow:
+          0 18px 35px rgba(0, 0, 0, 0.28),
+          inset 0 0 0 5px rgba(255, 255, 255, 0.65);
       }
 
-      .wax-canister:not(.wax-canister--grip):not(.wax-canister--klister) {
-        width: 6.5rem;
-        height: 11rem;
+      .wax-featured-card {
+        overflow: hidden;
+        border: 1px solid
+          color-mix(in srgb, var(--wax-color) 28%, rgba(255, 255, 255, 0.08));
+        border-radius: 1.75rem;
+        background:
+          radial-gradient(
+            circle at 50% 22%,
+            color-mix(in srgb, var(--wax-color) 24%, transparent),
+            transparent 62%
+          ),
+          linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--wax-color) 10%, #1a2026),
+            #161a20 75%
+          );
+        padding: 1.25rem 1rem 1.1rem;
+        box-shadow:
+          0 14px 30px rgba(0, 0, 0, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.06);
       }
 
-      .wax-featured-copy {
+      .wax-featured-card--nearest {
+        border-color: rgba(252, 211, 77, 0.3);
+        background:
+          radial-gradient(
+            circle at 50% 22%,
+            rgba(252, 211, 77, 0.12),
+            transparent 62%
+          ),
+          linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--wax-color) 10%, #1a2026),
+            #161a20 75%
+          );
+      }
+
+      .wax-alternative-strip {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        padding-bottom: 0.15rem;
+      }
+
+      .wax-alternative-card {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 8.5rem;
+        max-width: 11.5rem;
+        padding: 0.5rem 0.65rem;
+        border-radius: 1rem;
+        border-color: color-mix(
+          in srgb,
+          var(--wax-color) 28%,
+          rgba(255, 255, 255, 0.1)
+        );
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .wax-mini-package {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 2.6rem;
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+
+      .wax-mini-package .wax-canister {
+        transform: scale(0.2);
+        transform-origin: center center;
+        pointer-events: none;
+      }
+
+      .wax-hourly-panel {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 1.5rem;
+        background: rgba(255, 255, 255, 0.035);
+        padding: 0.9rem;
+      }
+
+      .wax-hourly-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 0.25rem;
+      }
+
+      .wax-hourly-bar {
+        height: 1.35rem;
+        border-radius: 0.45rem;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 0.2rem;
+        font-size: 0.65rem;
+        font-weight: 800;
+        color: #ffffff;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+
+      .wax-canister::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        top: 0.45rem;
+        left: 50%;
+        width: 3.5rem;
+        height: 0.55rem;
+        border-radius: 999px;
+        background: #64748b;
+        transform: translateX(-50%);
+      }
+
+      .wax-canister-label {
+        position: absolute;
+        inset: 1.8rem 0.4rem 0.4rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        overflow: hidden;
+        border-radius: 0.7rem;
+        padding: 0.7rem 0.35rem;
+        color: #fff;
         text-align: center;
       }
 
-      .wax-featured-copy .flex {
+      .wax-canister-label > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .wax-canister--grip {
+        width: 5.75rem;
+        height: 9.25rem;
+        overflow: visible;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.32));
+      }
+
+      .wax-canister--grip::before {
+        top: 0;
+        width: 100%;
+        height: 2.05rem;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 0.55rem 0.55rem 0.2rem 0.2rem;
+        background: linear-gradient(
+          90deg,
+          #e2e8f0 0%,
+          #ffffff 28%,
+          #f8fafc 60%,
+          #cbd5e1 100%
+        );
+        box-shadow:
+          inset 0 2px 4px rgba(255, 255, 255, 0.9),
+          0 3px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      .wax-canister--grip .wax-canister-label {
+        inset: 1.9rem 0.25rem 0;
+        border-bottom: 3px solid rgba(226, 232, 240, 0.6);
+        border-radius: 0 0 0.65rem 0.65rem;
+        padding: 0.65rem 0.4rem 0.55rem;
+      }
+
+      .wax-canister--grip .wax-canister-label::before,
+      .wax-canister--klister .wax-canister-label::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.22) 0%,
+          rgba(255, 255, 255, 0.05) 20%,
+          transparent 45%,
+          rgba(0, 0, 0, 0.22) 100%
+        );
+      }
+
+      .wax-canister--klister {
+        width: 6.25rem;
+        height: 12.5rem;
+        overflow: visible;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35));
+      }
+
+      .wax-canister--klister::before {
+        top: 0;
+        width: 100%;
+        height: 0.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 0.2rem 0.2rem 0 0;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.32),
+          rgba(0, 0, 0, 0.2)
+        );
+      }
+
+      .wax-canister--klister::after {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        bottom: 0;
+        left: 50%;
+        width: 2.45rem;
+        height: 1.65rem;
+        border-radius: 0.15rem 0.15rem 0.3rem 0.3rem;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.08) 0 2px,
+            transparent 2px 5px
+          ),
+          linear-gradient(90deg, #3f3f46 0%, #18181b 38%, #09090b 100%);
+        box-shadow:
+          inset 0 2px 3px rgba(0, 0, 0, 0.5),
+          0 4px 10px rgba(0, 0, 0, 0.35);
+        transform: translateX(-50%);
+      }
+
+      .wax-canister--klister .wax-canister-label {
+        inset: 0 0 1.5rem;
+        border-radius: 0.2rem 0.2rem 0 0;
+        padding: 0.95rem 0.85rem 1.3rem;
+        clip-path: polygon(
+          0 0,
+          100% 0,
+          97% 14%,
+          82% 86%,
+          71% 100%,
+          29% 100%,
+          18% 86%,
+          3% 14%
+        );
+      }
+
+      .wax-details-dialog {
+        width: min(92vw, 430px);
+        max-height: 85vh;
+        overflow-y: auto;
+        border: 1px solid rgb(var(--theme-text) / 0.18);
+        border-radius: 1.75rem;
+        background: rgb(var(--theme-card));
+        color: rgb(var(--theme-text));
+        padding: 1.25rem;
+        margin: auto;
+      }
+
+      .wax-details-dialog::backdrop {
+        background: rgb(0 0 0 / 0.65);
+      }
+
+      .wax-featured-content {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      @media (max-width: 400px) {
+        .wax-featured-content {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .wax-canister {
+          align-self: center;
+        }
+
+        .wax-canister:not(.wax-canister--grip):not(.wax-canister--klister) {
+          width: 6.5rem;
+          height: 11rem;
+        }
+
+        .wax-featured-copy {
+          text-align: center;
+        }
+
+        .wax-featured-copy .flex {
+          justify-content: center;
+        }
+      }
+
+      @media (max-width: 360px) {
+        .wax-input-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .temperature-chart {
+        position: relative;
+        margin-top: 0.6rem;
+        padding-top: 2.85rem;
+      }
+
+      .temperature-panel {
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 1.5rem;
+        background: rgba(255, 255, 255, 0.035);
+        padding: 0.9rem;
+      }
+
+      .temperature-axis {
+        display: flex;
+        position: absolute;
+        top: 1.35rem;
+        right: 0;
+        left: 0;
+        align-items: center;
+        justify-content: space-between;
+        height: 1.35rem;
+        padding: 0 0.2rem;
+        color: rgba(248, 250, 252, 0.45);
+        font-size: 0.7rem;
+        font-weight: 700;
+      }
+
+      .temperature-current {
+        position: absolute;
+        z-index: 10;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        border-radius: 999px;
+        background: rgba(248, 250, 252, 0.9);
+        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
+        transform: translateX(-50%);
+      }
+
+      .location-loader {
+        position: absolute;
+        z-index: 1000;
+        top: calc(-1 * (env(safe-area-inset-top) + 16px));
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
+        gap: 1.25rem;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(2px);
+        opacity: 1;
+        visibility: visible;
+        transition:
+          opacity 180ms ease,
+          visibility 180ms ease;
       }
-    }
 
-    @media (max-width: 360px) {
-      .wax-input-grid {
-        grid-template-columns: minmax(0, 1fr);
+      .location-loader.is-finished {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
       }
-    }
 
-    .temperature-chart {
-      position: relative;
-      margin-top: 0.6rem;
-      padding-top: 2.85rem;
-    }
-
-    .temperature-panel {
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 1.5rem;
-      background: rgba(255, 255, 255, 0.035);
-      padding: 0.9rem;
-    }
-
-    .temperature-axis {
-      display: flex;
-      position: absolute;
-      top: 1.35rem;
-      right: 0;
-      left: 0;
-      align-items: center;
-      justify-content: space-between;
-      height: 1.35rem;
-      padding: 0 0.2rem;
-      color: rgba(248, 250, 252, 0.45);
-      font-size: 0.7rem;
-      font-weight: 700;
-    }
-
-    .temperature-current {
-      position: absolute;
-      z-index: 10;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      border-radius: 999px;
-      background: rgba(248, 250, 252, 0.9);
-      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
-      transform: translateX(-50%);
-    }
-
-    .location-loader {
-      position: absolute;
-      z-index: 1000;
-      top: calc(-1 * (env(safe-area-inset-top) + 16px));
-      right: 0;
-      bottom: 0;
-      left: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1.25rem;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(2px);
-      opacity: 1;
-      visibility: visible;
-      transition:
-        opacity 180ms ease,
-        visibility 180ms ease;
-    }
-
-    .location-loader.is-finished {
-      visibility: hidden;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .location-loader-spinner {
-      width: 2.75rem;
-      height: 2.75rem;
-      border: 3px solid rgba(255, 255, 255, 0.16);
-      border-top-color: #34d399;
-      border-radius: 999px;
-      animation: location-loader-spin 0.8s linear infinite;
-    }
-
-    @keyframes location-loader-spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
       .location-loader-spinner {
-        animation-duration: 1.8s;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 3px solid rgba(255, 255, 255, 0.16);
+        border-top-color: #34d399;
+        border-radius: 999px;
+        animation: location-loader-spin 0.8s linear infinite;
       }
-    }
 
-    .temperature-current-label {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      min-width: 2.75rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
-      background: #f8fafc;
-      padding: 0.22rem 0.45rem;
-      color: #18181b;
-      font-size: 0.7rem;
-      font-weight: 800;
-      line-height: 1;
-      text-align: center;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-      transform: translateX(-50%);
-    }
+      @keyframes location-loader-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
 
-    .wax-range-track {
-      position: relative;
-      height: 2.55rem;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.035);
-    }
+      @media (prefers-reduced-motion: reduce) {
+        .location-loader-spinner {
+          animation-duration: 1.8s;
+        }
+      }
 
-    .wax-range-bar {
-      position: absolute;
-      top: 0.25rem;
-      bottom: 0.25rem;
-      min-width: 2.75rem;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 999px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
+      .temperature-current-label {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        min-width: 2.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+        background: #f8fafc;
+        padding: 0.22rem 0.45rem;
+        color: #18181b;
+        font-size: 0.7rem;
+        font-weight: 800;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        transform: translateX(-50%);
+      }
 
-    html[data-theme="light"] #locationMap {
-      background: #e2e8f0;
-    }
+      .wax-range-track {
+        position: relative;
+        height: 2.55rem;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.035);
+      }
 
-    html[data-theme="light"] .wax-segment-control {
-      border-color: rgba(15, 23, 42, 0.1);
-      background: rgba(15, 23, 42, 0.05);
-    }
+      .wax-range-bar {
+        position: absolute;
+        top: 0.25rem;
+        bottom: 0.25rem;
+        min-width: 2.75rem;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 999px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
 
-    html[data-theme="light"] .wax-segment-btn {
-      color: rgba(15, 23, 42, 0.6);
-    }
+      html[data-theme="light"] #locationMap {
+        background: #e2e8f0;
+      }
 
-    html[data-theme="light"] .wax-segment-btn.is-active {
-      background: #0284c7;
-      color: #ffffff;
-    }
+      html[data-theme="light"] .wax-segment-control {
+        border-color: rgba(15, 23, 42, 0.1);
+        background: rgba(15, 23, 42, 0.05);
+      }
 
-    html[data-theme="light"] .wax-condition-pill {
-      border-color: rgba(15, 23, 42, 0.12);
-      background: rgba(15, 23, 42, 0.05);
-      color: rgba(15, 23, 42, 0.85);
-    }
+      html[data-theme="light"] .wax-segment-btn {
+        color: rgba(15, 23, 42, 0.6);
+      }
 
-    html[data-theme="light"] .wax-hourly-panel {
-      border-color: rgba(15, 23, 42, 0.1);
-      background: rgba(255, 255, 255, 0.75);
-    }
+      html[data-theme="light"] .wax-segment-btn.is-active {
+        background: #0284c7;
+        color: #ffffff;
+      }
 
-    html[data-theme="light"] .wax-featured-card {
-      background:
-        radial-gradient(circle at 50% 22%,
-          color-mix(in srgb, var(--wax-color) 18%, transparent),
-          transparent 62%),
-        linear-gradient(180deg,
-          color-mix(in srgb, var(--wax-color) 10%, #ffffff),
-          #f8fafc 75%);
-      box-shadow:
-        0 12px 26px rgba(15, 23, 42, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    }
+      html[data-theme="light"] .wax-condition-pill {
+        border-color: rgba(15, 23, 42, 0.12);
+        background: rgba(15, 23, 42, 0.05);
+        color: rgba(15, 23, 42, 0.85);
+      }
 
-    html[data-theme="light"] .wax-featured-card--nearest {
-      border-color: rgba(180, 83, 9, 0.35);
-      background: linear-gradient(145deg,
-          rgba(245, 158, 11, 0.08),
-          transparent 58%),
-        linear-gradient(145deg,
-          color-mix(in srgb, var(--wax-color) 14%, #ffffff),
-          color-mix(in srgb, var(--wax-color) 5%, #f8fafc) 58%,
-          #f8fafc);
-    }
+      html[data-theme="light"] .wax-hourly-panel {
+        border-color: rgba(15, 23, 42, 0.1);
+        background: rgba(255, 255, 255, 0.75);
+      }
 
-    html[data-theme="light"] .wax-alternative-card {
-      border-color: color-mix(in srgb, var(--wax-color) 30%, rgba(15, 23, 42, 0.12));
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-    }
+      html[data-theme="light"] .wax-featured-card {
+        background:
+          radial-gradient(
+            circle at 50% 22%,
+            color-mix(in srgb, var(--wax-color) 18%, transparent),
+            transparent 62%
+          ),
+          linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--wax-color) 10%, #ffffff),
+            #f8fafc 75%
+          );
+        box-shadow:
+          0 12px 26px rgba(15, 23, 42, 0.08),
+          inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      }
 
-    html[data-theme="light"] .temperature-panel {
-      border-color: rgba(15, 23, 42, 0.1);
-      background: linear-gradient(145deg,
+      html[data-theme="light"] .wax-featured-card--nearest {
+        border-color: rgba(180, 83, 9, 0.35);
+        background:
+          linear-gradient(145deg, rgba(245, 158, 11, 0.08), transparent 58%),
+          linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--wax-color) 14%, #ffffff),
+            color-mix(in srgb, var(--wax-color) 5%, #f8fafc) 58%,
+            #f8fafc
+          );
+      }
+
+      html[data-theme="light"] .wax-alternative-card {
+        border-color: color-mix(
+          in srgb,
+          var(--wax-color) 30%,
+          rgba(15, 23, 42, 0.12)
+        );
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      }
+
+      html[data-theme="light"] .temperature-panel {
+        border-color: rgba(15, 23, 42, 0.1);
+        background: linear-gradient(
+          145deg,
           rgba(255, 255, 255, 0.85),
-          rgba(241, 245, 249, 0.9));
-      box-shadow:
-        0 10px 22px rgba(15, 23, 42, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    }
+          rgba(241, 245, 249, 0.9)
+        );
+        box-shadow:
+          0 10px 22px rgba(15, 23, 42, 0.06),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      }
 
-    html[data-theme="light"] .temperature-axis {
-      color: rgba(15, 23, 42, 0.55);
-    }
+      html[data-theme="light"] .temperature-axis {
+        color: rgba(15, 23, 42, 0.55);
+      }
 
-    html[data-theme="light"] .temperature-current {
-      background: rgba(15, 23, 42, 0.85);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
-    }
+      html[data-theme="light"] .temperature-current {
+        background: rgba(15, 23, 42, 0.85);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+      }
 
-    html[data-theme="light"] .temperature-current-label {
-      border-color: rgba(15, 23, 42, 0.18);
-      background: #0f172a;
-      color: #f8fafc;
-    }
+      html[data-theme="light"] .temperature-current-label {
+        border-color: rgba(15, 23, 42, 0.18);
+        background: #0f172a;
+        color: #f8fafc;
+      }
 
-    html[data-theme="light"] .wax-range-track {
-      border-color: rgba(15, 23, 42, 0.1);
-      background: rgba(15, 23, 42, 0.05);
-    }
+      html[data-theme="light"] .wax-range-track {
+        border-color: rgba(15, 23, 42, 0.1);
+        background: rgba(15, 23, 42, 0.05);
+      }
 
-    html[data-theme="light"] .wax-range-bar {
-      border-color: rgba(15, 23, 42, 0.18);
-    }
+      html[data-theme="light"] .wax-range-bar {
+        border-color: rgba(15, 23, 42, 0.18);
+      }
 
-    .conditions-modal-shell {
-      background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.13), transparent 46%);
-    }
+      .conditions-modal-shell {
+        background-image: radial-gradient(
+          circle at 50% 0%,
+          rgba(56, 189, 248, 0.13),
+          transparent 46%
+        );
+      }
 
-    #recommendationConditionsModal input[type="number"]::-webkit-inner-spin-button,
-    #recommendationConditionsModal input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
+      #recommendationConditionsModal
+        input[type="number"]::-webkit-inner-spin-button,
+      #recommendationConditionsModal
+        input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
 
-    #recommendationConditionsModal input[type="number"] {
-      -moz-appearance: textfield;
-      appearance: textfield;
-    }
-  </style>
-</head>
+      #recommendationConditionsModal input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+    </style>
+  </head>
 
-<body data-modal-skeleton class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
-  <div id="app-container"
-    class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
-    <div class="relative flex flex-col flex-1 min-h-0">
-      <header class="px-6 pt-2 pb-4 shrink-0">
-        <div class="flex items-end justify-between gap-4">
-          <div class="space-y-0.5">
-            <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="waxSuggestions.title">
-              Wachsvorschläge
-            </h1>
-            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span
-                data-subscription-label></span></p>
-          </div>
-          <div class="relative flex shrink-0 items-center gap-2">
-            <button id="toggleDetailsBtn" type="button" aria-controls="recommendationConditionsModal"
-              aria-expanded="false"
-              class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white/75 active:scale-90 transition-all"
-              title="Bedingungen anpassen" data-i18n-title="waxSuggestions.adjustConditions"
-              data-i18n-aria-label="waxSuggestions.adjustConditions">
-              <span class="material-symbols-outlined text-[23px]">tune</span>
-            </button>
-            <button id="locationMenuBtn" type="button" aria-controls="locationPanel" aria-expanded="false"
-              class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 active:scale-90 transition-all"
-              title="Standort auswählen" data-i18n-title="waxSuggestions.locationTitle"
-              data-i18n-aria-label="waxSuggestions.locationTitle">
-              <span class="material-symbols-outlined text-[23px]">location_on</span>
-            </button>
-            <div id="recommendationInfoPanel"
-              class="hidden absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl border border-white/10 bg-card-dark p-4 text-xs leading-relaxed text-off-white/70 shadow-2xl"
-              role="note">
-              <p data-i18n="waxSuggestions.recommendationHelp">
-                Die Vorschläge nutzen Temperatur, Wettertrend und die
-                Bedingungen deines Standorts. Die letzten Wettertage fließen
-                zu 25 % in die Schätzung ein.
+  <body
+    data-modal-skeleton
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <div class="relative flex flex-col flex-1 min-h-0">
+        <header class="px-6 pt-2 pb-4 shrink-0">
+          <div class="flex items-end justify-between gap-4">
+            <div class="space-y-0.5">
+              <h1
+                class="text-3xl font-bold tracking-tight text-off-white"
+                data-i18n="waxSuggestions.title"
+              >
+                Wachsvorschläge
+              </h1>
+              <p class="text-sm text-light-blue-info font-medium">
+                <span data-i18n="app.name">SkiBase</span
+                ><span data-subscription-label></span>
               </p>
             </div>
+            <div class="relative flex shrink-0 items-center gap-2">
+              <button
+                id="toggleDetailsBtn"
+                type="button"
+                aria-controls="recommendationConditionsModal"
+                aria-expanded="false"
+                class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white/75 active:scale-90 transition-all"
+                title="Bedingungen anpassen"
+                data-i18n-title="waxSuggestions.adjustConditions"
+                data-i18n-aria-label="waxSuggestions.adjustConditions"
+              >
+                <span class="material-symbols-outlined text-[23px]">tune</span>
+              </button>
+              <button
+                id="locationMenuBtn"
+                type="button"
+                aria-controls="locationPanel"
+                aria-expanded="false"
+                class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 active:scale-90 transition-all"
+                title="Standort auswählen"
+                data-i18n-title="waxSuggestions.locationTitle"
+                data-i18n-aria-label="waxSuggestions.locationTitle"
+              >
+                <span class="material-symbols-outlined text-[23px]"
+                  >location_on</span
+                >
+              </button>
+              <div
+                id="recommendationInfoPanel"
+                class="hidden absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl border border-white/10 bg-card-dark p-4 text-xs leading-relaxed text-off-white/70 shadow-2xl"
+                role="note"
+              >
+                <p data-i18n="waxSuggestions.recommendationHelp">
+                  Die Vorschläge nutzen Temperatur, Wettertrend und die
+                  Bedingungen deines Standorts. Die letzten Wettertage fließen
+                  zu 25 % in die Schätzung ein.
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main class="relative flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-        <section id="recommendationPanel"
-          class="recommendation-panel rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl shadow-black/20">
-          <div id="recommendationList" class="space-y-3" aria-live="polite"></div>
-        </section>
+        <main class="relative flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+          <section
+            id="recommendationPanel"
+            class="recommendation-panel rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl shadow-black/20"
+          >
+            <div
+              id="recommendationList"
+              class="space-y-3"
+              aria-live="polite"
+            ></div>
+          </section>
 
-        <dialog id="waxDetailsDialog" class="wax-details-dialog" aria-labelledby="waxDetailsTitle">
-          <div class="mb-4 flex items-center justify-between gap-3">
-            <h2 id="waxDetailsTitle" class="text-xl font-bold" data-i18n="waxSuggestions.waxDetails">Wachsdetails</h2>
-            <button id="closeWaxDetailsBtn" type="button" class="rounded-full border border-subtle p-2" data-i18n-aria-label="common.close" aria-label="Schließen">
-              <span class="material-symbols-outlined" aria-hidden="true">close</span>
-            </button>
-          </div>
-          <div id="waxDetailsContent"></div>
-        </dialog>
+          <dialog
+            id="waxDetailsDialog"
+            class="wax-details-dialog"
+            aria-labelledby="waxDetailsTitle"
+          >
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2
+                id="waxDetailsTitle"
+                class="text-xl font-bold"
+                data-i18n="waxSuggestions.waxDetails"
+              >
+                Wachsdetails
+              </h2>
+              <button
+                id="closeWaxDetailsBtn"
+                type="button"
+                class="rounded-full border border-subtle p-2"
+                data-i18n-aria-label="common.close"
+                aria-label="Schließen"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true"
+                  >close</span
+                >
+              </button>
+            </div>
+            <div id="waxDetailsContent"></div>
+          </dialog>
 
-        <section id="recommendationConditionsModal"
-          class="hidden fixed inset-0 z-[1100] mx-auto w-full max-w-[430px] overflow-hidden bg-deep-charcoal conditions-modal-shell md:rounded-[55px] md:border-[8px] md:border-zinc-800"
-          role="dialog" aria-modal="true" aria-labelledby="conditionsModalTitle">
-          <div class="flex h-full flex-col">
-            <header class="px-6 pt-2 pb-4 shrink-0">
-              <div class="flex items-center justify-between gap-4">
-                <div class="flex items-center gap-4 min-w-0">
-                  <button id="closeConditionsModalBtn" type="button"
-                    class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
-                    title="Abbrechen" data-i18n-title="common.cancel" data-i18n-aria-label="common.cancel">
-                    <span class="material-symbols-outlined text-[26px]">arrow_back_ios_new</span>
-                  </button>
-                  <div class="space-y-0.5 min-w-0">
-                    <h2 id="conditionsModalTitle" class="text-2xl font-bold tracking-tight text-off-white truncate"
-                      data-i18n="waxSuggestions.conditionsTitle">
-                      Bedingungen eingeben
-                    </h2>
+          <section
+            id="recommendationConditionsModal"
+            class="hidden fixed inset-0 z-[1100] mx-auto w-full max-w-[430px] overflow-hidden bg-deep-charcoal conditions-modal-shell md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="conditionsModalTitle"
+          >
+            <div class="flex h-full flex-col">
+              <header class="px-6 pt-2 pb-4 shrink-0">
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <button
+                      id="closeConditionsModalBtn"
+                      type="button"
+                      class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+                      title="Abbrechen"
+                      data-i18n-title="common.cancel"
+                      data-i18n-aria-label="common.cancel"
+                    >
+                      <span class="material-symbols-outlined text-[26px]"
+                        >arrow_back_ios_new</span
+                      >
+                    </button>
+                    <div class="space-y-0.5 min-w-0">
+                      <h2
+                        id="conditionsModalTitle"
+                        class="text-2xl font-bold tracking-tight text-off-white truncate"
+                        data-i18n="waxSuggestions.conditionsTitle"
+                      >
+                        Bedingungen eingeben
+                      </h2>
+                    </div>
+                  </div>
+                </div>
+              </header>
+
+              <div
+                class="no-scrollbar flex-1 space-y-3.5 overflow-y-auto px-5 pb-5"
+              >
+                <div
+                  class="space-y-3.5 rounded-[24px] border border-subtle bg-card-dark p-4 shadow-xl"
+                >
+                  <div class="space-y-1.5">
+                    <label
+                      for="skiSelect"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                      data-i18n="waxSuggestions.mySkis"
+                      >Meine Ski</label
+                    >
+                    <select
+                      id="skiSelect"
+                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white transition-all focus:border-primary focus:outline-none"
+                    ></select>
+                  </div>
+                  <div
+                    class="wax-input-grid grid grid-cols-2 items-end gap-2.5"
+                  >
+                    <div class="space-y-1.5">
+                      <label
+                        for="weatherDate"
+                        class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                        data-i18n="waxSuggestions.weatherDate"
+                        >Datum</label
+                      >
+                      <input
+                        id="weatherDate"
+                        type="date"
+                        class="w-full rounded-2xl border border-subtle bg-off-white/10 px-3 py-3 text-sm text-off-white focus:border-primary focus:outline-none"
+                      />
+                    </div>
+                    <div class="space-y-1.5">
+                      <label
+                        for="weatherTime"
+                        class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                        data-i18n="waxSuggestions.weatherTimeInput"
+                        >Uhrzeit am Ort</label
+                      >
+                      <input
+                        id="weatherTime"
+                        type="time"
+                        step="3600"
+                        class="w-full rounded-2xl border border-subtle bg-off-white/10 px-3 py-3 text-sm text-off-white focus:border-primary focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label
+                      for="locationElevation"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                      data-i18n="waxSuggestions.locationElevation"
+                      >Loipenhöhe (m, optional)</label
+                    >
+                    <input
+                      id="locationElevation"
+                      type="number"
+                      min="0"
+                      max="6000"
+                      step="10"
+                      placeholder="z. B. 1100"
+                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-3 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:border-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  class="space-y-3 rounded-[24px] border border-sky-400/20 bg-card-dark p-4 shadow-xl"
+                >
+                  <div class="wax-input-grid grid grid-cols-2 items-end gap-3">
+                    <div class="space-y-1.5">
+                      <label
+                        for="entrySnowTemp"
+                        class="block truncate text-[11px] font-bold uppercase tracking-wider text-light-blue-info/85"
+                        data-i18n="waxSuggestions.snowTemperature"
+                        >Schneetemp. °C</label
+                      >
+                      <div
+                        class="flex items-center overflow-hidden rounded-2xl border border-subtle bg-off-white/10 transition-all focus-within:border-primary"
+                      >
+                        <button
+                          type="button"
+                          data-temp-target="entrySnowTemp"
+                          data-temp-step="-0.5"
+                          class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
+                          aria-label="Schneetemperatur verringern"
+                        >
+                          −
+                        </button>
+                        <input
+                          id="entrySnowTemp"
+                          name="snowTemp"
+                          type="number"
+                          step="0.1"
+                          class="min-w-0 w-full bg-transparent px-1 py-2.5 text-center text-sm font-semibold text-off-white placeholder-light-blue-info/40 focus:outline-none"
+                          placeholder="-3.5"
+                        />
+                        <button
+                          type="button"
+                          data-temp-target="entrySnowTemp"
+                          data-temp-step="0.5"
+                          class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
+                          aria-label="Schneetemperatur erhöhen"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div class="space-y-1.5">
+                      <label
+                        for="entryAirTemp"
+                        class="block truncate text-[11px] font-bold uppercase tracking-wider text-light-blue-info/85"
+                        title="Lufttemperatur (°C, manuelle Korrektur)"
+                        data-i18n="waxSuggestions.airTemperature"
+                        >Lufttemp. °C</label
+                      >
+                      <div
+                        class="flex items-center overflow-hidden rounded-2xl border border-subtle bg-off-white/10 transition-all focus-within:border-primary"
+                      >
+                        <button
+                          type="button"
+                          data-temp-target="entryAirTemp"
+                          data-temp-step="-0.5"
+                          class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
+                          aria-label="Lufttemperatur verringern"
+                        >
+                          −
+                        </button>
+                        <input
+                          id="entryAirTemp"
+                          name="airTemp"
+                          type="number"
+                          step="0.1"
+                          class="min-w-0 w-full bg-transparent px-1 py-2.5 text-center text-sm font-semibold text-off-white placeholder-light-blue-info/40 focus:outline-none"
+                          placeholder="-1.0"
+                        />
+                        <button
+                          type="button"
+                          data-temp-target="entryAirTemp"
+                          data-temp-step="0.5"
+                          class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
+                          aria-label="Lufttemperatur erhöhen"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  class="space-y-3.5 rounded-[24px] border border-subtle bg-card-dark p-4 shadow-xl"
+                >
+                  <div class="space-y-1.5">
+                    <label
+                      for="precipitationSelect"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                      data-i18n="logbook.precipitation"
+                      >Niederschlag</label
+                    >
+                    <select
+                      id="precipitationSelect"
+                      name="precipitation"
+                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white focus:border-primary focus:outline-none"
+                    ></select>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label
+                      for="snowSelect"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                      data-i18n="logbook.snowType"
+                      >Schneeart</label
+                    >
+                    <select
+                      id="snowSelect"
+                      name="snowType"
+                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white focus:border-primary focus:outline-none"
+                    ></select>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label
+                      for="trackConditionSelect"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
+                      data-i18n="logbook.trackCondition"
+                      >Streckenzustand</label
+                    >
+                    <select
+                      id="trackConditionSelect"
+                      name="trackCondition"
+                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white focus:border-primary focus:outline-none"
+                    ></select>
                   </div>
                 </div>
               </div>
+
+              <div
+                class="shrink-0 border-t border-subtle bg-deep-charcoal/90 px-5 py-4 backdrop-blur-md"
+              >
+                <button
+                  id="applyConditionsBtn"
+                  type="button"
+                  class="flex w-full items-center justify-center rounded-2xl bg-emerald-500 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-[0.98]"
+                  title="Übernehmen"
+                  data-i18n-title="waxSuggestions.applyConditions"
+                  data-i18n-aria-label="waxSuggestions.applyConditions"
+                >
+                  <span data-i18n="waxSuggestions.applyConditions"
+                    >Bedingungen übernehmen</span
+                  >
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <section
+          id="locationPanel"
+          class="hidden absolute right-0 bottom-0 left-0 z-50 bg-deep-charcoal"
+          style="top: calc(-1 * (env(safe-area-inset-top) + 16px))"
+          aria-label="Standort auswählen"
+          data-i18n-aria-label="waxSuggestions.locationTitle"
+        >
+          <div class="relative flex h-full flex-col overflow-hidden">
+            <div
+              id="locationMap"
+              class="absolute inset-0 h-full w-full"
+              aria-busy="true"
+            >
+              <span
+                class="block p-4 text-xs text-off-white/55"
+                data-i18n="waxSuggestions.loadingMap"
+              >
+                Karte wird geladen...
+              </span>
+            </div>
+
+            <header
+              class="relative z-10 flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pointer-events-none"
+              style="padding-top: calc(env(safe-area-inset-top) + 1rem)"
+            >
+              <button
+                id="closeLocationPanelBtn"
+                type="button"
+                class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white shadow-lg active:scale-95"
+                style="
+                  background: rgba(18, 22, 26, 0.82);
+                  backdrop-filter: blur(12px);
+                "
+                title="Schließen"
+                data-i18n-title="common.close"
+                data-i18n-aria-label="common.close"
+              >
+                <span class="material-symbols-outlined">close</span>
+              </button>
+              <h2
+                class="pointer-events-auto rounded-full border border-white/20 px-4 py-1.5 text-sm font-bold text-white shadow-lg"
+                style="
+                  background: rgba(18, 22, 26, 0.82);
+                  backdrop-filter: blur(12px);
+                "
+                data-i18n="waxSuggestions.locationTitle"
+              >
+                Standort auswählen
+              </h2>
+              <button
+                id="useCurrentLocationBtn"
+                type="button"
+                class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-emerald-300 shadow-lg active:scale-95"
+                style="
+                  background: rgba(18, 22, 26, 0.82);
+                  backdrop-filter: blur(12px);
+                "
+                title="Meinen Standort verwenden"
+                data-i18n-title="waxSuggestions.useLocation"
+                data-i18n-aria-label="waxSuggestions.useLocation"
+              >
+                <span class="material-symbols-outlined text-[20px]"
+                  >my_location</span
+                >
+              </button>
             </header>
 
-            <div class="no-scrollbar flex-1 space-y-3.5 overflow-y-auto px-5 pb-5">
-              <div class="space-y-3.5 rounded-[24px] border border-subtle bg-card-dark p-4 shadow-xl">
-                <div class="space-y-1.5">
-                  <label for="skiSelect"
-                    class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                    data-i18n="waxSuggestions.mySkis">Meine Ski</label>
-                  <select id="skiSelect"
-                    class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white transition-all focus:border-primary focus:outline-none"></select>
-                </div>
-                <div class="wax-input-grid grid grid-cols-2 items-end gap-2.5">
-                  <div class="space-y-1.5">
-                    <label for="weatherDate"
-                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                      data-i18n="waxSuggestions.weatherDate">Datum</label>
-                    <input id="weatherDate" type="date"
-                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-3 py-3 text-sm text-off-white focus:border-primary focus:outline-none" />
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="weatherTime"
-                      class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                      data-i18n="waxSuggestions.weatherTimeInput">Uhrzeit am Ort</label>
-                    <input id="weatherTime" type="time" step="3600"
-                      class="w-full rounded-2xl border border-subtle bg-off-white/10 px-3 py-3 text-sm text-off-white focus:border-primary focus:outline-none" />
-                  </div>
-                </div>
-                <div class="space-y-1.5">
-                  <label for="locationElevation"
-                    class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                    data-i18n="waxSuggestions.locationElevation">Loipenhöhe (m, optional)</label>
-                  <input id="locationElevation" type="number" min="0" max="6000" step="10"
-                    placeholder="z. B. 1100"
-                    class="w-full rounded-2xl border border-subtle bg-off-white/10 px-3 py-3 text-sm text-off-white placeholder-light-blue-info/40 focus:border-primary focus:outline-none" />
-                </div>
+            <div
+              class="relative z-10 mt-auto space-y-2 px-4 pt-6 pb-3 pointer-events-none"
+              style="
+                background: linear-gradient(
+                  to top,
+                  rgba(18, 22, 26, 0.88) 0%,
+                  rgba(18, 22, 26, 0.5) 75%,
+                  transparent 100%
+                );
+              "
+            >
+              <div
+                id="placeSearchResults"
+                class="pointer-events-auto hidden max-h-40 space-y-1 overflow-y-auto rounded-2xl border border-white/15 p-2 shadow-xl"
+                style="
+                  background: rgba(18, 22, 26, 0.94);
+                  backdrop-filter: blur(12px);
+                "
+              ></div>
+
+              <div
+                class="pointer-events-auto flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 shadow-lg"
+                style="
+                  background: rgba(18, 22, 26, 0.85);
+                  backdrop-filter: blur(12px);
+                "
+              >
+                <span
+                  class="material-symbols-outlined shrink-0 text-[16px] text-emerald-300"
+                  aria-hidden="true"
+                >
+                  location_on
+                </span>
+                <p
+                  id="locationStatus"
+                  class="min-w-0 truncate text-xs font-medium text-white"
+                  role="status"
+                  aria-live="polite"
+                  data-i18n="waxSuggestions.locationIdle"
+                >
+                  Noch kein Standort ausgewählt.
+                </p>
               </div>
 
-              <div class="space-y-3 rounded-[24px] border border-sky-400/20 bg-card-dark p-4 shadow-xl">
-                <div class="wax-input-grid grid grid-cols-2 items-end gap-3">
-                  <div class="space-y-1.5">
-                    <label for="entrySnowTemp"
-                      class="block truncate text-[11px] font-bold uppercase tracking-wider text-light-blue-info/85"
-                      data-i18n="waxSuggestions.snowTemperature">Schneetemp. °C</label>
-                    <div
-                      class="flex items-center overflow-hidden rounded-2xl border border-subtle bg-off-white/10 transition-all focus-within:border-primary">
-                      <button type="button" data-temp-target="entrySnowTemp" data-temp-step="-0.5"
-                        class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
-                        aria-label="Schneetemperatur verringern">−</button>
-                      <input id="entrySnowTemp" name="snowTemp" type="number" step="0.1"
-                        class="min-w-0 w-full bg-transparent px-1 py-2.5 text-center text-sm font-semibold text-off-white placeholder-light-blue-info/40 focus:outline-none"
-                        placeholder="-3.5" />
-                      <button type="button" data-temp-target="entrySnowTemp" data-temp-step="0.5"
-                        class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
-                        aria-label="Schneetemperatur erhöhen">+</button>
-                    </div>
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="entryAirTemp"
-                      class="block truncate text-[11px] font-bold uppercase tracking-wider text-light-blue-info/85"
-                      title="Lufttemperatur (°C, manuelle Korrektur)" data-i18n="waxSuggestions.airTemperature">Lufttemp. °C</label>
-                    <div
-                      class="flex items-center overflow-hidden rounded-2xl border border-subtle bg-off-white/10 transition-all focus-within:border-primary">
-                      <button type="button" data-temp-target="entryAirTemp" data-temp-step="-0.5"
-                        class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
-                        aria-label="Lufttemperatur verringern">−</button>
-                      <input id="entryAirTemp" name="airTemp" type="number" step="0.1"
-                        class="min-w-0 w-full bg-transparent px-1 py-2.5 text-center text-sm font-semibold text-off-white placeholder-light-blue-info/40 focus:outline-none"
-                        placeholder="-1.0" />
-                      <button type="button" data-temp-target="entryAirTemp" data-temp-step="0.5"
-                        class="flex h-11 w-9 shrink-0 items-center justify-center text-base font-bold text-off-white/70 transition-colors hover:bg-white/10 hover:text-off-white active:scale-90"
-                        aria-label="Lufttemperatur erhöhen">+</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <form
+                id="placeSearchForm"
+                class="pointer-events-auto flex gap-2"
+                role="search"
+              >
+                <label
+                  for="placeSearchInput"
+                  class="sr-only"
+                  data-i18n="waxSuggestions.locationPlaceholder"
+                  >Ort suchen</label
+                >
+                <input
+                  id="placeSearchInput"
+                  type="search"
+                  autocomplete="off"
+                  class="min-w-0 flex-1 rounded-2xl border border-white/20 px-4 py-2.5 text-sm text-white placeholder-white/60 shadow-lg focus:border-primary focus:outline-none"
+                  style="
+                    background: rgba(18, 22, 26, 0.88);
+                    backdrop-filter: blur(12px);
+                  "
+                  placeholder="Ort suchen..."
+                  data-i18n-placeholder="waxSuggestions.locationPlaceholder"
+                />
+                <button
+                  type="submit"
+                  class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/20 text-white shadow-lg active:scale-95"
+                  style="
+                    background: rgba(18, 22, 26, 0.88);
+                    backdrop-filter: blur(12px);
+                  "
+                  title="Suchen"
+                  data-i18n-title="waxSuggestions.search"
+                  data-i18n-aria-label="waxSuggestions.search"
+                >
+                  <span class="material-symbols-outlined">search</span>
+                </button>
+              </form>
 
-              <div class="space-y-3.5 rounded-[24px] border border-subtle bg-card-dark p-4 shadow-xl">
-                <div class="space-y-1.5">
-                  <label for="precipitationSelect"
-                    class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                    data-i18n="logbook.precipitation">Niederschlag</label>
-                  <select id="precipitationSelect" name="precipitation"
-                    class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white focus:border-primary focus:outline-none"></select>
-                </div>
-                <div class="space-y-1.5">
-                  <label for="snowSelect"
-                    class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                    data-i18n="logbook.snowType">Schneeart</label>
-                  <select id="snowSelect" name="snowType"
-                    class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white focus:border-primary focus:outline-none"></select>
-                </div>
-                <div class="space-y-1.5">
-                  <label for="trackConditionSelect"
-                    class="block text-[11px] font-bold uppercase tracking-wider text-light-blue-info/80"
-                    data-i18n="logbook.trackCondition">Streckenzustand</label>
-                  <select id="trackConditionSelect" name="trackCondition"
-                    class="w-full rounded-2xl border border-subtle bg-off-white/10 px-4 py-3 text-sm text-off-white focus:border-primary focus:outline-none"></select>
-                </div>
-              </div>
-            </div>
-
-            <div class="shrink-0 border-t border-subtle bg-deep-charcoal/90 px-5 py-4 backdrop-blur-md">
-              <button id="applyConditionsBtn" type="button"
-                class="flex w-full items-center justify-center rounded-2xl bg-emerald-500 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-[0.98]"
-                title="Übernehmen" data-i18n-title="waxSuggestions.applyConditions"
-                data-i18n-aria-label="waxSuggestions.applyConditions">
-                <span data-i18n="waxSuggestions.applyConditions">Bedingungen übernehmen</span>
+              <button
+                id="applyLocationSelectionBtn"
+                type="button"
+                class="hidden flex pointer-events-auto h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-lg active:scale-[0.99]"
+                style="background: #0284c7"
+                title="Auswahl übernehmen"
+                data-i18n-title="waxSuggestions.confirmLocationSelection"
+                data-i18n-aria-label="waxSuggestions.confirmLocationSelection"
+              >
+                <span class="material-symbols-outlined text-[18px] font-bold"
+                  >check</span
+                >
+                <span data-i18n="waxSuggestions.confirmLocationSelection"
+                  >Auswahl übernehmen</span
+                >
               </button>
+
+              <p
+                id="mapStatus"
+                class="sr-only"
+                role="status"
+                aria-live="polite"
+                data-i18n="waxSuggestions.loadingMap"
+              >
+                Karte wird geladen...
+              </p>
+              <p
+                class="pointer-events-auto text-center text-[9px] leading-snug text-white/65"
+                data-i18n="waxSuggestions.mapPrivacy"
+              >
+                Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert.
+                Die Ortssuche nutzt Open-Meteo; Kartenpunkte werden mit
+                OpenStreetMap benannt. Koordinaten werden für die Wetterabfrage
+                an Open-Meteo gesendet.
+              </p>
             </div>
           </div>
         </section>
-      </main>
 
-      <section id="locationPanel" class="hidden absolute right-0 bottom-0 left-0 z-50 bg-deep-charcoal"
-        style="top: calc(-1 * (env(safe-area-inset-top) + 16px));" aria-label="Standort auswählen"
-        data-i18n-aria-label="waxSuggestions.locationTitle">
-        <div class="relative flex h-full flex-col overflow-hidden">
-          <div id="locationMap" class="absolute inset-0 h-full w-full" aria-busy="true">
-            <span class="block p-4 text-xs text-off-white/55" data-i18n="waxSuggestions.loadingMap">
-              Karte wird geladen...
-            </span>
-          </div>
-
-          <header class="relative z-10 flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pointer-events-none"
-            style="padding-top: calc(env(safe-area-inset-top) + 1rem);">
-            <button id="closeLocationPanelBtn" type="button"
-              class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white shadow-lg active:scale-95"
-              style="background:rgba(18, 22, 26, 0.82);backdrop-filter:blur(12px);"
-              title="Schließen" data-i18n-title="common.close" data-i18n-aria-label="common.close">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-            <h2 class="pointer-events-auto rounded-full border border-white/20 px-4 py-1.5 text-sm font-bold text-white shadow-lg"
-              style="background:rgba(18, 22, 26, 0.82);backdrop-filter:blur(12px);"
-              data-i18n="waxSuggestions.locationTitle">
-              Standort auswählen
-            </h2>
-            <button id="useCurrentLocationBtn" type="button"
-              class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-emerald-300 shadow-lg active:scale-95"
-              style="background:rgba(18, 22, 26, 0.82);backdrop-filter:blur(12px);"
-              title="Meinen Standort verwenden" data-i18n-title="waxSuggestions.useLocation"
-              data-i18n-aria-label="waxSuggestions.useLocation">
-              <span class="material-symbols-outlined text-[20px]">my_location</span>
-            </button>
-          </header>
-
-          <div class="relative z-10 mt-auto space-y-2 px-4 pt-6 pb-3 pointer-events-none"
-            style="background:linear-gradient(to top, rgba(18, 22, 26, 0.88) 0%, rgba(18, 22, 26, 0.5) 75%, transparent 100%);">
-            <div id="placeSearchResults"
-              class="pointer-events-auto hidden max-h-40 space-y-1 overflow-y-auto rounded-2xl border border-white/15 p-2 shadow-xl"
-              style="background:rgba(18, 22, 26, 0.94);backdrop-filter:blur(12px);"></div>
-
-            <div
-              class="pointer-events-auto flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 shadow-lg"
-              style="background:rgba(18, 22, 26, 0.85);backdrop-filter:blur(12px);">
-              <span class="material-symbols-outlined shrink-0 text-[16px] text-emerald-300" aria-hidden="true">
-                location_on
-              </span>
-              <p id="locationStatus" class="min-w-0 truncate text-xs font-medium text-white"
-                role="status" aria-live="polite" data-i18n="waxSuggestions.locationIdle">
-                Noch kein Standort ausgewählt.
-              </p>
-            </div>
-
-            <form id="placeSearchForm" class="pointer-events-auto flex gap-2" role="search">
-              <label for="placeSearchInput" class="sr-only" data-i18n="waxSuggestions.locationPlaceholder">Ort
-                suchen</label>
-              <input id="placeSearchInput" type="search" autocomplete="off"
-                class="min-w-0 flex-1 rounded-2xl border border-white/20 px-4 py-2.5 text-sm text-white placeholder-white/60 shadow-lg focus:border-primary focus:outline-none"
-                style="background:rgba(18, 22, 26, 0.88);backdrop-filter:blur(12px);"
-                placeholder="Ort suchen..." data-i18n-placeholder="waxSuggestions.locationPlaceholder" />
-              <button type="submit"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/20 text-white shadow-lg active:scale-95"
-                style="background:rgba(18, 22, 26, 0.88);backdrop-filter:blur(12px);"
-                title="Suchen" data-i18n-title="waxSuggestions.search" data-i18n-aria-label="waxSuggestions.search">
-                <span class="material-symbols-outlined">search</span>
-              </button>
-            </form>
-
-            <button id="applyLocationSelectionBtn" type="button"
-              class="hidden flex pointer-events-auto h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-lg active:scale-[0.99]"
-              style="background:#0284c7;"
-              title="Auswahl übernehmen" data-i18n-title="waxSuggestions.confirmLocationSelection"
-              data-i18n-aria-label="waxSuggestions.confirmLocationSelection">
-              <span class="material-symbols-outlined text-[18px] font-bold">check</span>
-              <span data-i18n="waxSuggestions.confirmLocationSelection">Auswahl übernehmen</span>
-            </button>
-
-            <p id="mapStatus" class="sr-only" role="status" aria-live="polite" data-i18n="waxSuggestions.loadingMap">
-              Karte wird geladen...
-            </p>
-            <p class="pointer-events-auto text-center text-[9px] leading-snug text-white/65"
-              data-i18n="waxSuggestions.mapPrivacy">
-              Der zuletzt gewählte Standort wird auf diesem Gerät gespeichert.
-              Die Ortssuche nutzt Open-Meteo; Kartenpunkte werden mit OpenStreetMap
-              benannt. Koordinaten werden für die Wetterabfrage an Open-Meteo gesendet.
-            </p>
-          </div>
+        <div
+          id="locationLoader"
+          class="location-loader absolute inset-0 z-[100] flex flex-col items-center justify-center gap-5"
+          role="status"
+          aria-live="polite"
+          aria-label="Wachsvorschläge laden..."
+          data-i18n-aria-label="waxSuggestions.loading"
+        >
+          <div class="location-loader-spinner" aria-hidden="true"></div>
+          <p
+            class="text-sm font-semibold tracking-wide text-white/75"
+            data-i18n="waxSuggestions.loading"
+          >
+            Wachsvorschläge laden...
+          </p>
         </div>
-      </section>
-
-      <div id="locationLoader"
-        class="location-loader absolute inset-0 z-[100] flex flex-col items-center justify-center gap-5" role="status"
-        aria-live="polite" aria-label="Wachsvorschläge laden..." data-i18n-aria-label="waxSuggestions.loading">
-        <div class="location-loader-spinner" aria-hidden="true"></div>
-        <p class="text-sm font-semibold tracking-wide text-white/75" data-i18n="waxSuggestions.loading">
-          Wachsvorschläge laden...
-        </p>
       </div>
+
+      <nav
+        class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20"
+      >
+        <a
+          href="index.html"
+          class="flex flex-col items-center gap-1 text-off-white/50"
+        >
+          <span class="material-symbols-outlined text-[22px]"
+            >downhill_skiing</span
+          >
+          <span class="text-[10px] font-semibold" data-i18n="nav.overview"
+            >Ski-Übersicht</span
+          >
+        </a>
+        <a
+          href="logbook.html"
+          class="flex flex-col items-center gap-1 text-off-white/50"
+        >
+          <span class="material-symbols-outlined text-[22px]">menu_book</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.logbook"
+            >Logbuch</span
+          >
+        </a>
+        <a
+          href="wax-suggestions.html"
+          class="flex flex-col items-center gap-1 text-primary"
+        >
+          <span class="material-symbols-outlined text-[22px] fill-1">iron</span>
+          <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions"
+            >Wachsvorschläge</span
+          >
+        </a>
+        <a
+          href="menu.html"
+          class="flex flex-col items-center gap-1 text-off-white/50"
+        >
+          <span class="material-symbols-outlined text-[22px]">more_horiz</span>
+          <span class="text-[10px] font-semibold" data-i18n="menu.title"
+            >Menü</span
+          >
+        </a>
+      </nav>
     </div>
-
-    <nav
-      class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
-      <a href="index.html" class="flex flex-col items-center gap-1 text-off-white/50">
-        <span class="material-symbols-outlined text-[22px]">downhill_skiing</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.overview">Ski-Übersicht</span>
-      </a>
-      <a href="logbook.html" class="flex flex-col items-center gap-1 text-off-white/50">
-        <span class="material-symbols-outlined text-[22px]">menu_book</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.logbook">Logbuch</span>
-      </a>
-      <a href="wax-suggestions.html" class="flex flex-col items-center gap-1 text-primary">
-        <span class="material-symbols-outlined text-[22px] fill-1">iron</span>
-        <span class="text-[10px] font-semibold" data-i18n="nav.waxSuggestions">Wachsvorschläge</span>
-      </a>
-      <a href="menu.html" class="flex flex-col items-center gap-1 text-off-white/50">
-        <span class="material-symbols-outlined text-[22px]">more_horiz</span>
-        <span class="text-[10px] font-semibold" data-i18n="menu.title">Menü</span>
-      </a>
-    </nav>
-  </div>
-  <script src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="js/wax-suggestions.js"></script>
-  <script type="module" src="js/components/subscription-label.js"></script>
-</body>
-
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script type="module" src="js/wax-suggestions.js"></script>
+    <script type="module" src="js/components/subscription-label.js"></script>
+  </body>
 </html>

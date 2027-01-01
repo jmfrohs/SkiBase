@@ -22,12 +22,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { t } from '../lang/lang.js';
+import { t } from "../lang/lang.js";
 
 /**
  * Displays an alert for upcoming features.
  * @param {string} feature
  */
 export function openFeatureNotice(feature) {
-  alert(t('notice.upcomingFeature', { feature }));
+  alert(t("notice.upcomingFeature", { feature }));
 }

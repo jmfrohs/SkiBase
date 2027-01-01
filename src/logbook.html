@@ -24,376 +24,670 @@ SOFTWARE.
 
 <!doctype html>
 <html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
+    <meta
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      name="viewport"
+    />
+    <title data-i18n="logbook.pageTitle">SkiBase - Logbuch</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#12161a" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/theme.css" />
+    <script src="js/theme.js"></script>
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
 
-<head>
-  <meta charset="utf-8" />
-  <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
-  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    name="viewport" />
-  <title data-i18n="logbook.pageTitle">SkiBase - Logbuch</title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#12161a" />
-  <link rel="stylesheet" href="css/tailwind.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
-    rel="stylesheet" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css" />
-  <script src="js/theme.js"></script>
-  <style>
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
 
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
 
-    .material-symbols-outlined {
-      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
+      .material-symbols-outlined.fill-1 {
+        font-variation-settings:
+          "FILL" 1,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
 
-    .material-symbols-outlined.fill-1 {
-      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
+      .ski-card--colored {
+        background:
+          linear-gradient(
+            135deg,
+            rgba(var(--ski-rgb), 0.2),
+            rgba(var(--ski-rgb), 0.05) 60%,
+            #1a2026
+          ),
+          #1a2026;
+        border-color: rgba(var(--ski-rgb), 0.5);
+        box-shadow: none;
+      }
 
-    .ski-card--colored {
-      background: linear-gradient(135deg, rgba(var(--ski-rgb), .2), rgba(var(--ski-rgb), .05) 60%, #1a2026), #1a2026;
-      border-color: rgba(var(--ski-rgb), .5);
-      box-shadow: none;
-    }
+      .ski-card--colored:hover {
+        border-color: rgba(var(--ski-rgb), 0.78);
+        box-shadow: none;
+      }
 
-    .ski-card--colored:hover {
-      border-color: rgba(var(--ski-rgb), .78);
-      box-shadow: none;
-    }
+      .ski-card {
+        transition:
+          transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
 
-    .ski-card {
-      transition:
-        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+      .ski-card-expand-icon {
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
 
-    .ski-card-expand-icon {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+      .ski-card-details-drawer {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transition:
+          grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
 
-    .ski-card-details-drawer {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition:
-        grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+      .ski-card-details-inner {
+        min-height: 0;
+        overflow: hidden;
+        visibility: hidden;
+        transition: visibility 0.28s;
+      }
 
-    .ski-card-details-inner {
-      min-height: 0;
-      overflow: hidden;
-      visibility: hidden;
-      transition: visibility 0.28s;
-    }
+      /* Expand on hover (desktop / fine pointer) */
+      @media (hover: hover) and (pointer: fine) {
+        .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-details-drawer {
+          grid-template-rows: 1fr;
+          opacity: 1;
+        }
 
-    /* Expand on hover (desktop / fine pointer) */
-    @media (hover: hover) and (pointer: fine) {
-      .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-details-drawer {
+        .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-details-inner {
+          visibility: visible;
+        }
+
+        .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-expand-icon {
+          transform: rotate(180deg);
+        }
+      }
+
+      /* Expand on click/toggle */
+      .ski-card.is-expanded .ski-card-details-drawer {
         grid-template-rows: 1fr;
         opacity: 1;
       }
 
-      .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-details-inner {
+      .ski-card.is-expanded .ski-card-details-inner {
         visibility: visible;
       }
 
-      .ski-card:not(.ski-card--is-edit-mode):hover .ski-card-expand-icon {
+      .ski-card.is-expanded .ski-card-expand-icon {
         transform: rotate(180deg);
       }
-    }
 
-    /* Expand on click/toggle */
-    .ski-card.is-expanded .ski-card-details-drawer {
-      grid-template-rows: 1fr;
-      opacity: 1;
-    }
+      @keyframes dropdownPopIn {
+        from {
+          opacity: 0;
+          transform: scale(0.92) translateY(-8px);
+        }
 
-    .ski-card.is-expanded .ski-card-details-inner {
-      visibility: visible;
-    }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
 
-    .ski-card.is-expanded .ski-card-expand-icon {
-      transform: rotate(180deg);
-    }
+      .dropdown-pop-in {
+        transform-origin: top right;
+        animation: dropdownPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
 
-    @keyframes dropdownPopIn {
-      from {
+      @keyframes buttonScaleIn {
+        from {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .btn-pop-in {
+        animation: buttonScaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .filter-drawer {
+        display: grid;
+        grid-template-rows: 0fr;
         opacity: 0;
-        transform: scale(0.92) translateY(-8px);
+        transform: translateY(-8px);
+        pointer-events: none;
+        transition:
+          grid-template-rows 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      to {
+      .filter-drawer.is-open {
+        grid-template-rows: 1fr;
         opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-    }
-
-    .dropdown-pop-in {
-      transform-origin: top right;
-      animation: dropdownPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes buttonScaleIn {
-      from {
-        opacity: 0;
-        transform: scale(0.8);
+        transform: translateY(0);
+        pointer-events: auto;
       }
 
-      to {
-        opacity: 1;
-        transform: scale(1);
+      .filter-drawer-inner {
+        min-height: 0;
+        overflow: hidden;
       }
-    }
+    </style>
+  </head>
 
-    .btn-pop-in {
-      animation: buttonScaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .filter-drawer {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transform: translateY(-8px);
-      pointer-events: none;
-      transition:
-        grid-template-rows 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .filter-drawer.is-open {
-      grid-template-rows: 1fr;
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: auto;
-    }
-
-    .filter-drawer-inner {
-      min-height: 0;
-      overflow: hidden;
-    }
-  </style>
-</head>
-
-<body class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased">
-    <div id="app-container"
-    class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800">
-    <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
-      <header class="px-6 pt-2 pb-3 shrink-0 space-y-2.5">
-        <div class="flex justify-between items-end">
-          <div class="space-y-0.5">
-            <h1 class="text-3xl font-bold tracking-tight text-off-white" data-i18n="logbook.title">Logbuch</h1>
-            <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span data-subscription-label></span></p>
-          </div>
-          <div class="flex gap-3">
-            <button id="resetFiltersBtn" type="button" disabled
-              class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
-              title="Zurücksetzen" data-i18n-title="filter.reset" data-i18n-aria-label="filter.reset">
-              <span class="material-symbols-outlined text-[23px] font-bold">restart_alt</span>
-            </button>
-
-            <button id="pageInfoButton" type="button" aria-controls="pageInfo" aria-expanded="false"
-              aria-label="Informationen zum Logbuch" title="Informationen zum Logbuch"
-              data-i18n-title="logbook.infoTitle" data-i18n-aria-label="logbook.infoTitle"
-              class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white/75 active:scale-90 transition-all btn-pop-in">
-              <span id="pageInfoIcon" class="material-symbols-outlined text-[23px]" aria-hidden="true">info</span>
-            </button>
-
-            <div class="relative" id="headerMenuContainer">
-              <button id="openMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
-                class="relative w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white active:scale-90 transition-all btn-pop-in"
-                title="Menü" data-i18n-title="overview.menuTitle" data-i18n-aria-label="overview.menuTitle">
-                <span class="material-symbols-outlined text-[24px]">more_vert</span>
-                <span id="activeFilterMenuDot"
-                  class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 border-2 border-deep-charcoal text-[10px] font-extrabold text-white flex items-center justify-center leading-none">0</span>
+  <body
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="brand-gradient-surface w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
+        <header class="px-6 pt-2 pb-3 shrink-0 space-y-2.5">
+          <div class="flex justify-between items-end">
+            <div class="space-y-0.5">
+              <h1
+                class="text-3xl font-bold tracking-tight text-off-white"
+                data-i18n="logbook.title"
+              >
+                Logbuch
+              </h1>
+              <p class="text-sm text-light-blue-info font-medium">
+                <span data-i18n="app.name">SkiBase</span
+                ><span data-subscription-label></span>
+              </p>
+            </div>
+            <div class="flex gap-3">
+              <button
+                id="resetFiltersBtn"
+                type="button"
+                disabled
+                class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
+                title="Zurücksetzen"
+                data-i18n-title="filter.reset"
+                data-i18n-aria-label="filter.reset"
+              >
+                <span class="material-symbols-outlined text-[23px] font-bold"
+                  >restart_alt</span
+                >
               </button>
 
-              <button id="finishFilterModeBtn" type="button"
-                class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-emerald-500 border border-emerald-400/60 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 active:scale-90 transition-all btn-pop-in"
-                title="Fertig" data-i18n-title="common.done" data-i18n-aria-label="common.done">
-                <span class="material-symbols-outlined text-[24px] font-bold">check</span>
+              <button
+                id="pageInfoButton"
+                type="button"
+                aria-controls="pageInfo"
+                aria-expanded="false"
+                aria-label="Informationen zum Logbuch"
+                title="Informationen zum Logbuch"
+                data-i18n-title="logbook.infoTitle"
+                data-i18n-aria-label="logbook.infoTitle"
+                class="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white/75 active:scale-90 transition-all btn-pop-in"
+              >
+                <span
+                  id="pageInfoIcon"
+                  class="material-symbols-outlined text-[23px]"
+                  aria-hidden="true"
+                  >info</span
+                >
               </button>
 
-              <div id="headerDropdownMenu" role="menu"
-                class="hidden absolute right-0 top-full mt-2.5 min-w-[220px] bg-[#16191d] border border-white/25 rounded-[22px] p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40 dropdown-pop-in">
-                <button id="menuFilterSkiBtn" type="button" role="menuitem"
-                  class="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left">
-                  <span class="flex items-center gap-3.5">
-                    <span id="menuFilterSkiIcon"
-                      class="material-symbols-outlined text-[22px] text-green-400">filter_alt</span>
-                    <span id="menuFilterSkiLabel" class="text-[15px] font-bold text-off-white tracking-tight"
-                      data-i18n="overview.filter">Filter</span>
-                  </span>
-                  <span id="menuFilterCountBadge"
-                    class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-300">0</span>
+              <div class="relative" id="headerMenuContainer">
+                <button
+                  id="openMenuBtn"
+                  type="button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  class="relative w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-white/20 text-off-white active:scale-90 transition-all btn-pop-in"
+                  title="Menü"
+                  data-i18n-title="overview.menuTitle"
+                  data-i18n-aria-label="overview.menuTitle"
+                >
+                  <span class="material-symbols-outlined text-[24px]"
+                    >more_vert</span
+                  >
+                  <span
+                    id="activeFilterMenuDot"
+                    class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 border-2 border-deep-charcoal text-[10px] font-extrabold text-white flex items-center justify-center leading-none"
+                    >0</span
+                  >
                 </button>
-                <button id="menuExportSkiBtn" type="button" role="menuitem" aria-expanded="false"
-                  class="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left">
-                  <span class="flex items-center gap-3.5">
-                    <span id="menuExportSkiIcon"
-                      class="material-symbols-outlined text-[22px] text-amber-400">download</span>
-                    <span id="menuExportSkiLabel" class="text-[15px] font-bold text-off-white tracking-tight"
-                      data-i18n="logbook.exportMenu">Export</span>
-                  </span>
-                  <span id="menuExportChevron"
-                    class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200">expand_more</span>
+
+                <button
+                  id="finishFilterModeBtn"
+                  type="button"
+                  class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-emerald-500 border border-emerald-400/60 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 active:scale-90 transition-all btn-pop-in"
+                  title="Fertig"
+                  data-i18n-title="common.done"
+                  data-i18n-aria-label="common.done"
+                >
+                  <span class="material-symbols-outlined text-[24px] font-bold"
+                    >check</span
+                  >
                 </button>
-                <div id="menuExportOptions" class="hidden pt-1 mt-1 border-t border-white/10 space-y-0.5">
-                  <button id="exportCsvBtn" type="button" role="menuitem"
-                    class="w-full flex items-center gap-3 pl-5 pr-3.5 py-2.5 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left text-xs font-semibold text-off-white/85 hover:text-off-white">
-                    <span class="material-symbols-outlined text-[18px] text-amber-300/85">table_view</span>
-                    <span data-i18n="logbook.exportCsv">CSV exportieren</span>
+
+                <div
+                  id="headerDropdownMenu"
+                  role="menu"
+                  class="hidden absolute right-0 top-full mt-2.5 min-w-[220px] bg-[#16191d] border border-white/25 rounded-[22px] p-2 shadow-[0_18px_45px_rgba(0,0,0,0.85)] z-40 dropdown-pop-in"
+                >
+                  <button
+                    id="menuFilterSkiBtn"
+                    type="button"
+                    role="menuitem"
+                    class="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left"
+                  >
+                    <span class="flex items-center gap-3.5">
+                      <span
+                        id="menuFilterSkiIcon"
+                        class="material-symbols-outlined text-[22px] text-green-400"
+                        >filter_alt</span
+                      >
+                      <span
+                        id="menuFilterSkiLabel"
+                        class="text-[15px] font-bold text-off-white tracking-tight"
+                        data-i18n="overview.filter"
+                        >Filter</span
+                      >
+                    </span>
+                    <span
+                      id="menuFilterCountBadge"
+                      class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-300"
+                      >0</span
+                    >
                   </button>
-                  <button id="exportJsonBtn" type="button" role="menuitem"
-                    class="w-full flex items-center gap-3 pl-5 pr-3.5 py-2.5 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left text-xs font-semibold text-off-white/85 hover:text-off-white">
-                    <span class="material-symbols-outlined text-[18px] text-amber-300/85">data_object</span>
-                    <span data-i18n="logbook.exportJson">JSON sichern</span>
+                  <button
+                    id="menuExportSkiBtn"
+                    type="button"
+                    role="menuitem"
+                    aria-expanded="false"
+                    class="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left"
+                  >
+                    <span class="flex items-center gap-3.5">
+                      <span
+                        id="menuExportSkiIcon"
+                        class="material-symbols-outlined text-[22px] text-amber-400"
+                        >download</span
+                      >
+                      <span
+                        id="menuExportSkiLabel"
+                        class="text-[15px] font-bold text-off-white tracking-tight"
+                        data-i18n="logbook.exportMenu"
+                        >Export</span
+                      >
+                    </span>
+                    <span
+                      id="menuExportChevron"
+                      class="material-symbols-outlined text-[18px] text-off-white/50 transition-transform duration-200"
+                      >expand_more</span
+                    >
                   </button>
+                  <div
+                    id="menuExportOptions"
+                    class="hidden pt-1 mt-1 border-t border-white/10 space-y-0.5"
+                  >
+                    <button
+                      id="exportCsvBtn"
+                      type="button"
+                      role="menuitem"
+                      class="w-full flex items-center gap-3 pl-5 pr-3.5 py-2.5 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left text-xs font-semibold text-off-white/85 hover:text-off-white"
+                    >
+                      <span
+                        class="material-symbols-outlined text-[18px] text-amber-300/85"
+                        >table_view</span
+                      >
+                      <span data-i18n="logbook.exportCsv">CSV exportieren</span>
+                    </button>
+                    <button
+                      id="exportJsonBtn"
+                      type="button"
+                      role="menuitem"
+                      class="w-full flex items-center gap-3 pl-5 pr-3.5 py-2.5 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors text-left text-xs font-semibold text-off-white/85 hover:text-off-white"
+                    >
+                      <span
+                        class="material-symbols-outlined text-[18px] text-amber-300/85"
+                        >data_object</span
+                      >
+                      <span data-i18n="logbook.exportJson">JSON sichern</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div class="px-6 shrink-0">
-        <section id="pageInfo" hidden class="mb-2 rounded-2xl border border-sky-300/15 bg-sky-300/[0.06] p-4 space-y-2">
-          <div class="flex items-start gap-3">
-            <span class="material-symbols-outlined text-sky-300">menu_book</span>
-            <div class="min-w-0">
-              <h2 class="text-sm font-bold text-off-white" data-i18n="logbook.infoHeading">Was steht im Logbuch?</h2>
-              <p class="mt-1 text-xs leading-relaxed text-off-white/60" data-i18n="logbook.infoText">
-                Halte nach jedem Einsatz fest, welcher Ski und welches Wachs bei welchen Bedingungen
-                gelaufen sind. Mit „+“ erstellst du einen neuen Eintrag, ein Tipp auf einen Eintrag zeigt die Details.
-              </p>
+        <div class="px-6 shrink-0">
+          <section
+            id="pageInfo"
+            hidden
+            class="mb-2 rounded-2xl border border-sky-300/15 bg-sky-300/[0.06] p-4 space-y-2"
+          >
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-sky-300"
+                >menu_book</span
+              >
+              <div class="min-w-0">
+                <h2
+                  class="text-sm font-bold text-off-white"
+                  data-i18n="logbook.infoHeading"
+                >
+                  Was steht im Logbuch?
+                </h2>
+                <p
+                  class="mt-1 text-xs leading-relaxed text-off-white/60"
+                  data-i18n="logbook.infoText"
+                >
+                  Halte nach jedem Einsatz fest, welcher Ski und welches Wachs
+                  bei welchen Bedingungen gelaufen sind. Mit „+“ erstellst du
+                  einen neuen Eintrag, ein Tipp auf einen Eintrag zeigt die
+                  Details.
+                </p>
+              </div>
+            </div>
+            <p
+              class="pl-9 text-[11px] leading-relaxed text-light-blue-info/75"
+              data-i18n="logbook.infoTip"
+            >
+              Tipp: Über das Drei-Punkte-Menü kannst du Einträge nach Ski,
+              Schnee, Ort oder Temperatur filtern und dein Logbuch als CSV oder
+              JSON exportieren.
+            </p>
+          </section>
+        </div>
+
+        <div class="px-6 py-2 shrink-0">
+          <div class="relative group">
+            <div
+              class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
+            >
+              <span
+                class="material-symbols-outlined text-light-blue-info/40 group-focus-within:text-primary transition-colors"
+                >search</span
+              >
+            </div>
+            <input
+              id="searchInput"
+              autocomplete="off"
+              aria-autocomplete="list"
+              aria-controls="searchSuggestions"
+              aria-expanded="false"
+              class="block w-full pl-10 pr-4 py-2.5 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+              type="text"
+              placeholder="Ort, Ski, Wachs oder Bedingungen suchen..."
+              data-i18n-placeholder="logbook.searchPlaceholder"
+            />
+            <div
+              id="searchSuggestions"
+              role="listbox"
+              class="hidden absolute left-0 right-0 top-full mt-1.5 z-40 max-h-64 overflow-y-auto no-scrollbar rounded-2xl border border-white/10 bg-card-dark/95 backdrop-blur-md shadow-2xl p-1.5 space-y-0.5"
+            ></div>
+          </div>
+          <div id="skiFilterDrawer" class="filter-drawer">
+            <div class="filter-drawer-inner">
+              <div class="grid grid-cols-2 gap-2 pt-2.5 pb-1">
+                <select
+                  id="typeFilter"
+                  aria-label="Einsatzart"
+                  data-i18n-aria-label="logbook.sessionTypeLabel"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="all"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.allTypes"
+                  >
+                    Alle Einsatzarten
+                  </option>
+                  <option
+                    value="training"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.training"
+                  >
+                    Training
+                  </option>
+                  <option
+                    value="race"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.race"
+                  >
+                    Wettkampf
+                  </option>
+                  <option
+                    value="test"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.test"
+                  >
+                    Skitest
+                  </option>
+                </select>
+                <select
+                  id="skiFilter"
+                  aria-label="Ski"
+                  data-i18n-aria-label="logbook.ski"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="all"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.allSkis"
+                  >
+                    Alle Ski
+                  </option>
+                </select>
+                <select
+                  id="categoryFilter"
+                  aria-label="Kategorie"
+                  data-i18n-aria-label="newSki.categoryLabel"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="all"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.allCategories"
+                  >
+                    Alle Kategorien
+                  </option>
+                  <option
+                    value="skating"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="category.skating"
+                  >
+                    Skating
+                  </option>
+                  <option
+                    value="classic"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="category.classic"
+                  >
+                    Klassisch
+                  </option>
+                  <option
+                    value="double-poling"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="category.doublePoling"
+                  >
+                    Double Poling
+                  </option>
+                </select>
+                <select
+                  id="snowFilter"
+                  aria-label="Schneeart"
+                  data-i18n-aria-label="logbook.snowType"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="all"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.allSnow"
+                  >
+                    Alle Schneearten
+                  </option>
+                </select>
+                <select
+                  id="athleteFilter"
+                  aria-label="Athlet"
+                  data-i18n-aria-label="card.athleteName"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="all"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.allAthletes"
+                  >
+                    Alle Athleten
+                  </option>
+                </select>
+                <select
+                  id="locationFilter"
+                  aria-label="Ort"
+                  data-i18n-aria-label="logbook.location"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="all"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.allLocations"
+                  >
+                    Alle Orte
+                  </option>
+                </select>
+                <input
+                  id="tempFilter"
+                  type="number"
+                  step="0.5"
+                  class="w-full min-w-0 rounded-xl bg-white/5 border-white/10 text-sm text-off-white placeholder:text-off-white/40 focus:border-primary focus:ring-primary"
+                  placeholder="Zieltemp. ±2 °C"
+                  data-i18n-placeholder="logbook.targetTemp"
+                />
+                <select
+                  id="sortFilter"
+                  aria-label="Sortierung"
+                  class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary"
+                >
+                  <option
+                    value="date"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.newestFirst"
+                  >
+                    Neueste zuerst
+                  </option>
+                  <option
+                    value="rating"
+                    class="bg-[#1a2026] text-off-white"
+                    data-i18n="logbook.bestRating"
+                  >
+                    Beste Gleitbewertung
+                  </option>
+                </select>
+              </div>
             </div>
           </div>
-          <p class="pl-9 text-[11px] leading-relaxed text-light-blue-info/75" data-i18n="logbook.infoTip">
-            Tipp: Über das Drei-Punkte-Menü kannst du Einträge nach Ski, Schnee, Ort oder Temperatur filtern
-            und dein Logbuch als CSV oder JSON exportieren.
-          </p>
-        </section>
-      </div>
-
-      <div class="px-6 py-2 shrink-0">
-        <div class="relative group">
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span
-              class="material-symbols-outlined text-light-blue-info/40 group-focus-within:text-primary transition-colors">search</span>
-          </div>
-          <input id="searchInput"
-            autocomplete="off" aria-autocomplete="list" aria-controls="searchSuggestions" aria-expanded="false"
-            class="block w-full pl-10 pr-4 py-2.5 bg-off-white/5 border border-subtle rounded-2xl text-sm text-off-white placeholder:text-off-white/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-            type="text" placeholder="Ort, Ski, Wachs oder Bedingungen suchen..."
-            data-i18n-placeholder="logbook.searchPlaceholder" />
-          <div id="searchSuggestions" role="listbox"
-            class="hidden absolute left-0 right-0 top-full mt-1.5 z-40 max-h-64 overflow-y-auto no-scrollbar rounded-2xl border border-white/10 bg-card-dark/95 backdrop-blur-md shadow-2xl p-1.5 space-y-0.5">
-          </div>
+          <div
+            id="activeFiltersBar"
+            class="hidden mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+          ></div>
         </div>
-        <div id="skiFilterDrawer" class="filter-drawer">
-          <div class="filter-drawer-inner">
-            <div class="grid grid-cols-2 gap-2 pt-2.5 pb-1">
-              <select id="typeFilter" aria-label="Einsatzart" data-i18n-aria-label="logbook.sessionTypeLabel"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allTypes">Alle Einsatzarten
-                </option>
-                <option value="training" class="bg-[#1a2026] text-off-white" data-i18n="logbook.training">Training
-                </option>
-                <option value="race" class="bg-[#1a2026] text-off-white" data-i18n="logbook.race">Wettkampf</option>
-                <option value="test" class="bg-[#1a2026] text-off-white" data-i18n="logbook.test">Skitest</option>
-              </select>
-              <select id="skiFilter" aria-label="Ski" data-i18n-aria-label="logbook.ski"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allSkis">Alle Ski</option>
-              </select>
-              <select id="categoryFilter" aria-label="Kategorie" data-i18n-aria-label="newSki.categoryLabel"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allCategories">Alle
-                  Kategorien</option>
-                <option value="skating" class="bg-[#1a2026] text-off-white" data-i18n="category.skating">Skating
-                </option>
-                <option value="classic" class="bg-[#1a2026] text-off-white" data-i18n="category.classic">Klassisch
-                </option>
-                <option value="double-poling" class="bg-[#1a2026] text-off-white" data-i18n="category.doublePoling">
-                  Double Poling</option>
-              </select>
-              <select id="snowFilter" aria-label="Schneeart" data-i18n-aria-label="logbook.snowType"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allSnow">Alle Schneearten
-                </option>
-              </select>
-              <select id="athleteFilter" aria-label="Athlet" data-i18n-aria-label="card.athleteName"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allAthletes">Alle Athleten
-                </option>
-              </select>
-              <select id="locationFilter" aria-label="Ort" data-i18n-aria-label="logbook.location"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="all" class="bg-[#1a2026] text-off-white" data-i18n="logbook.allLocations">Alle Orte
-                </option>
-              </select>
-              <input id="tempFilter" type="number" step="0.5"
-                class="w-full min-w-0 rounded-xl bg-white/5 border-white/10 text-sm text-off-white placeholder:text-off-white/40 focus:border-primary focus:ring-primary"
-                placeholder="Zieltemp. ±2 °C" data-i18n-placeholder="logbook.targetTemp" />
-              <select id="sortFilter" aria-label="Sortierung"
-                class="w-full min-w-0 rounded-xl bg-[#1a2026] border-white/10 text-sm text-off-white focus:border-primary focus:ring-primary">
-                <option value="date" class="bg-[#1a2026] text-off-white" data-i18n="logbook.newestFirst">Neueste zuerst
-                </option>
-                <option value="rating" class="bg-[#1a2026] text-off-white" data-i18n="logbook.bestRating">Beste
-                  Gleitbewertung</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        <div id="activeFiltersBar" class="hidden mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        </div>
-      </div>
 
-      <div class="main-stage relative flex-1 min-h-0 flex flex-col">
-        <main id="entryList" class="flex-1 overflow-y-auto px-6 py-2 pb-20 no-scrollbar space-y-3.5"></main>
-        <a id="newEntryBtn" href="new-log-entry.html" data-plan-limit="log"
-          class="absolute right-6 bottom-4 z-30 w-14 h-14 flex items-center justify-center rounded-full bg-primary text-white border border-blue-400/40 shadow-lg shadow-primary/35 hover:bg-blue-500 active:scale-90 transition-all btn-pop-in"
-          title="Neuer Eintrag" data-i18n-title="logbook.newEntry" data-i18n-aria-label="logbook.newEntry"><span
-            class="material-symbols-outlined text-[28px]">add</span></a>
-      </div>
+        <div class="main-stage relative flex-1 min-h-0 flex flex-col">
+          <main
+            id="entryList"
+            class="flex-1 overflow-y-auto px-6 py-2 pb-20 no-scrollbar space-y-3.5"
+          ></main>
+          <a
+            id="newEntryBtn"
+            href="new-log-entry.html"
+            data-plan-limit="log"
+            class="absolute right-6 bottom-4 z-30 w-14 h-14 flex items-center justify-center rounded-full bg-primary text-white border border-blue-400/40 shadow-lg shadow-primary/35 hover:bg-blue-500 active:scale-90 transition-all btn-pop-in"
+            title="Neuer Eintrag"
+            data-i18n-title="logbook.newEntry"
+            data-i18n-aria-label="logbook.newEntry"
+            ><span class="material-symbols-outlined text-[28px]">add</span></a
+          >
+        </div>
 
-      <nav
-        class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
-        <a href="index.html"
-          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"><span
-            class="material-symbols-outlined text-[22px]">downhill_skiing</span><span class="text-[10px] font-semibold"
-            data-i18n="nav.overview">Ski-Übersicht</span></a>
-        <a href="logbook.html" class="flex flex-col items-center gap-1 text-primary"><span
-            class="material-symbols-outlined text-[22px] fill-1">menu_book</span><span class="text-[10px] font-semibold"
-            data-i18n="nav.logbook">Logbuch</span></a>
-        <a href="wax-suggestions.html"
-          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"><span
-            class="material-symbols-outlined text-[22px]">iron</span><span class="text-[10px] font-semibold"
-            data-i18n="nav.waxSuggestions">Wachsvorschläge</span></a>
-        <a href="menu.html" id="navSettingsBtn"
-          class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"><span
-            class="material-symbols-outlined text-[22px]">more_horiz</span><span class="text-[10px] font-semibold"
-            data-i18n="menu.title">Menü</span></a>
-      </nav>
+        <nav
+          class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20"
+        >
+          <a
+            href="index.html"
+            class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+            ><span class="material-symbols-outlined text-[22px]"
+              >downhill_skiing</span
+            ><span class="text-[10px] font-semibold" data-i18n="nav.overview"
+              >Ski-Übersicht</span
+            ></a
+          >
+          <a
+            href="logbook.html"
+            class="flex flex-col items-center gap-1 text-primary"
+            ><span class="material-symbols-outlined text-[22px] fill-1"
+              >menu_book</span
+            ><span class="text-[10px] font-semibold" data-i18n="nav.logbook"
+              >Logbuch</span
+            ></a
+          >
+          <a
+            href="wax-suggestions.html"
+            class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+            ><span class="material-symbols-outlined text-[22px]">iron</span
+            ><span
+              class="text-[10px] font-semibold"
+              data-i18n="nav.waxSuggestions"
+              >Wachsvorschläge</span
+            ></a
+          >
+          <a
+            href="menu.html"
+            id="navSettingsBtn"
+            class="flex flex-col items-center gap-1 text-off-white/50 hover:text-off-white transition-colors"
+            ><span class="material-symbols-outlined text-[22px]"
+              >more_horiz</span
+            ><span class="text-[10px] font-semibold" data-i18n="menu.title"
+              >Menü</span
+            ></a
+          >
+        </nav>
+      </div>
     </div>
-  </div>
 
-  <script type="module" src="js/lang/lang.js"></script>
-  <script type="module" src="js/logbook.js"></script>
-  <script type="module" src="js/components/subscription-label.js"></script>
-</body>
-
+    <script type="module" src="js/lang/lang.js"></script>
+    <script type="module" src="js/logbook.js"></script>
+    <script type="module" src="js/components/subscription-label.js"></script>
+  </body>
 </html>

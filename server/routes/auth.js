@@ -321,8 +321,12 @@ function clearEmailCodeCookie(res) {
 async function sendEmailCode(user, code, purpose = "login") {
   if (!emailTransport) throw new Error("email-code-unavailable");
   const isShare = purpose.startsWith("share:");
-  const subject = isShare ? "Dein SkiBase-Freigabecode" : "Dein SkiBase-Anmeldecode";
-  const action = isShare ? "keine Ski-Freigabe annehmen möchtest" : "dich nicht anmelden möchtest";
+  const subject = isShare
+    ? "Dein SkiBase-Freigabecode"
+    : "Dein SkiBase-Anmeldecode";
+  const action = isShare
+    ? "keine Ski-Freigabe annehmen möchtest"
+    : "dich nicht anmelden möchtest";
   try {
     await emailTransport.sendMail({
       from: process.env.SMTP_FROM,
@@ -690,7 +694,10 @@ function userDataSync(user) {
 }
 
 function syncRevision(value) {
-  return crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(value))
+    .digest("hex");
 }
 
 function syncRevisions(sync) {
@@ -708,7 +715,9 @@ function protectedSyncIds(user, sync) {
     (share) => share.status === "accepted" && share.permission === "edit",
   );
   const skiIds = new Set(shares.map((share) => share.skiId));
-  const logSkiIds = new Set(shares.filter((share) => share.includeLogbook).map((share) => share.skiId));
+  const logSkiIds = new Set(
+    shares.filter((share) => share.includeLogbook).map((share) => share.skiId),
+  );
   for (const id of user.sharedSyncProtected?.skis || []) skiIds.add(id);
   const logIds = new Set(user.sharedSyncProtected?.logbook || []);
   for (const entry of [...sync.data.logbook, ...sync.deleted.logbook]) {
@@ -750,7 +759,9 @@ router.put("/sync", requireUser, (req, res) => {
     typeof preferences.skis !== "boolean" ||
     typeof preferences.logbook !== "boolean"
   ) {
-    return res.status(400).json({ error: "Ungültige Synchronisierungsauswahl." });
+    return res
+      .status(400)
+      .json({ error: "Ungültige Synchronisierungsauswahl." });
   }
 
   const current = userDataSync(req.authUser);
@@ -771,17 +782,22 @@ router.put("/sync", requireUser, (req, res) => {
       !validateItems(data?.[category]) ||
       !validateDeletions(deleted[category] || [])
     ) {
-      return res.status(400).json({ error: "Ungültige Synchronisierungsdaten." });
+      return res
+        .status(400)
+        .json({ error: "Ungültige Synchronisierungsdaten." });
     }
     const protectedSet = new Set(protectedIds[category]);
     for (const item of [...data[category], ...(deleted[category] || [])]) {
       const id = String(item.id);
       if (!protectedSet.has(id) || !revisions[category][id]) continue;
       if (syncRevision(item) === revisions[category][id]) continue;
-      if (req.body?.baseRevisions?.[category]?.[id] !== revisions[category][id]) {
+      if (
+        req.body?.baseRevisions?.[category]?.[id] !== revisions[category][id]
+      ) {
         return res.status(409).json({
           code: "shared-sync-conflict",
-          error: "Geteilte Daten wurden zwischenzeitlich geändert. Bitte synchronisiere erneut.",
+          error:
+            "Geteilte Daten wurden zwischenzeitlich geändert. Bitte synchronisiere erneut.",
         });
       }
     }
@@ -809,14 +825,21 @@ router.put("/sync", requireUser, (req, res) => {
   }
 
   const skiIds = new Set(next.data.skis.map((ski) => String(ski.id)));
-  const skiSharesList = (req.authUser.skiShares || []).filter((share) => skiIds.has(share.skiId));
-  const user = store.update(req.authUser.id, { dataSync: next, skiShares: skiSharesList });
+  const skiSharesList = (req.authUser.skiShares || []).filter((share) =>
+    skiIds.has(share.skiId),
+  );
+  const user = store.update(req.authUser.id, {
+    dataSync: next,
+    skiShares: skiSharesList,
+  });
   skiShares.notifySyncUpdate(req.authUser, user);
   res.json(publicDataSync(user.dataSync, user));
 });
 
 const skiShares = require("../ski-shares")(router, {
-  store, requireUser, checkRateLimit,
+  store,
+  requireUser,
+  checkRateLimit,
 });
 
 function sendBillingError(res, error) {

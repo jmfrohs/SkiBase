@@ -45,26 +45,23 @@ if (!fs.existsSync(checksumPath)) {
   process.exit(1);
 }
 
-const expected = fs
-  .readFileSync(checksumPath, "utf8")
-  .trim()
-  .split(/\s+/)[0];
+const expected = fs.readFileSync(checksumPath, "utf8").trim().split(/\s+/)[0];
 const actual = crypto
   .createHash("sha256")
   .update(fs.readFileSync(absoluteArchive))
   .digest("hex");
 
 if (expected !== actual) {
-  console.error("SHA-256-Prüfsumme stimmt nicht. Backup wurde nicht verändert.");
+  console.error(
+    "SHA-256-Prüfsumme stimmt nicht. Backup wurde nicht verändert.",
+  );
   process.exit(1);
 }
 
 const root = path.join(__dirname, "..");
-const result = spawnSync(
-  "tar",
-  ["-xzf", absoluteArchive, "-C", root],
-  { stdio: "inherit" },
-);
+const result = spawnSync("tar", ["-xzf", absoluteArchive, "-C", root], {
+  stdio: "inherit",
+});
 
 if (result.status !== 0) {
   console.error("Backup konnte nicht wiederhergestellt werden.");

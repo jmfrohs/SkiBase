@@ -22,7 +22,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { initI18n } from './lang/lang.js';
-import { initLogbookPage } from './pages/logbook.js';
-function bootstrap(){initI18n();initLogbookPage();}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootstrap);else bootstrap();
+import { initI18n } from "./lang/lang.js";
+import { initLogbookPage } from "./pages/logbook.js";
+function bootstrap() {
+  initI18n();
+  initLogbookPage();
+}
+if (document.readyState === "loading")
+  document.addEventListener("DOMContentLoaded", bootstrap);
+else bootstrap();

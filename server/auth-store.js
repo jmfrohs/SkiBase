@@ -293,9 +293,13 @@ class AuthStore {
     if (this.users.length !== previousLength) {
       for (const owner of this.users) {
         if (owner.skiShares) {
-          owner.skiShares = owner.skiShares.filter((share) =>
-            share.recipientId !== id &&
-            !(share.status === "pending" && share.recipientEmail === user.email),
+          owner.skiShares = owner.skiShares.filter(
+            (share) =>
+              share.recipientId !== id &&
+              !(
+                share.status === "pending" &&
+                share.recipientEmail === user.email
+              ),
           );
         }
       }

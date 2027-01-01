@@ -22,16 +22,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { initI18n } from './lang/lang.js';
-import { initNewWaxEntryPage } from './pages/new-wax-entry.js';
+import { initI18n } from "./lang/lang.js";
+import { initNewWaxEntryPage } from "./pages/new-wax-entry.js";
 
 function bootstrap() {
   initI18n();
   initNewWaxEntryPage();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrap);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootstrap);
 } else {
   bootstrap();
 }

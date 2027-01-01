@@ -82,8 +82,7 @@ export function showSavedScreen({
 
   const isLightTheme = document.documentElement?.dataset?.theme === "light";
   const overlay = document.createElement("div");
-  overlay.style.cssText =
-    `position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:${isLightTheme ? "#f1f5f9" : "#000"};color:${isLightTheme ? "#0f172a" : "#fff"};font-family:Inter,system-ui,sans-serif;`;
+  overlay.style.cssText = `position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:${isLightTheme ? "#f1f5f9" : "#000"};color:${isLightTheme ? "#0f172a" : "#fff"};font-family:Inter,system-ui,sans-serif;`;
   overlay.setAttribute("role", "status");
   overlay.setAttribute("aria-live", "assertive");
 
@@ -94,8 +93,7 @@ export function showSavedScreen({
   const trackStroke = isLightTheme
     ? "rgba(15,23,42,0.14)"
     : "rgba(255,255,255,0.16)";
-  circle.innerHTML =
-    `<svg viewBox="0 0 48 48" width="88" height="88" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="20" stroke="${trackStroke}" stroke-width="4"/><circle cx="24" cy="24" r="20" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-dasharray="90 126"><animateTransform attributeName="transform" type="rotate" from="0 24 24" to="360 24 24" dur="0.8s" repeatCount="indefinite"/></circle></svg>`;
+  circle.innerHTML = `<svg viewBox="0 0 48 48" width="88" height="88" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="20" stroke="${trackStroke}" stroke-width="4"/><circle cx="24" cy="24" r="20" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-dasharray="90 126"><animateTransform attributeName="transform" type="rotate" from="0 24 24" to="360 24 24" dur="0.8s" repeatCount="indefinite"/></circle></svg>`;
 
   const label = document.createElement("span");
   label.textContent = "Saving...";
@@ -134,11 +132,14 @@ export function showSavedScreen({
   });
 }
 
-export function showConfirm(message, {
-  confirmText = "Löschen",
-  cancelText = "Abbrechen",
-  destructive = true,
-} = {}) {
+export function showConfirm(
+  message,
+  {
+    confirmText = "Löschen",
+    cancelText = "Abbrechen",
+    destructive = true,
+  } = {},
+) {
   if (
     typeof document === "undefined" ||
     typeof document.createElement !== "function"
@@ -162,8 +163,12 @@ export function showConfirm(message, {
         </div>
       </section>`;
     document.body.appendChild(backdrop);
-    const cancelButton = backdrop.querySelector('[data-confirm-action="cancel"]');
-    const confirmButton = backdrop.querySelector('[data-confirm-action="confirm"]');
+    const cancelButton = backdrop.querySelector(
+      '[data-confirm-action="cancel"]',
+    );
+    const confirmButton = backdrop.querySelector(
+      '[data-confirm-action="confirm"]',
+    );
     const finish = (value) => {
       document.removeEventListener("keydown", handleKeydown);
       backdrop.remove();
@@ -179,7 +184,10 @@ export function showConfirm(message, {
         if (event.shiftKey && document.activeElement === cancelButton) {
           event.preventDefault();
           confirmButton.focus();
-        } else if (!event.shiftKey && document.activeElement === confirmButton) {
+        } else if (
+          !event.shiftKey &&
+          document.activeElement === confirmButton
+        ) {
           event.preventDefault();
           cancelButton.focus();
         }

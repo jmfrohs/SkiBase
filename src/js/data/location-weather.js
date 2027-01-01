@@ -99,7 +99,9 @@ export async function fetchLocationTemperatures(
     : hourlyTemperature;
 
   if (!Number.isFinite(airTemperature)) {
-    throw new Error("Weather data is unavailable for the selected date and time.");
+    throw new Error(
+      "Weather data is unavailable for the selected date and time.",
+    );
   }
 
   const trend = calculateRecentWeatherTrend(
@@ -113,7 +115,8 @@ export async function fetchLocationTemperatures(
   return {
     airTemperature: Math.round(airTemperature * 10) / 10,
     snowTemperature: snowTemperatureRange
-      ? Math.round((snowTemperatureRange.min + snowTemperatureRange.max) * 5) / 10
+      ? Math.round((snowTemperatureRange.min + snowTemperatureRange.max) * 5) /
+        10
       : applyWeatherTrendToAirEstimate(airTemperature, trend),
     snowTemperatureRange,
   };
