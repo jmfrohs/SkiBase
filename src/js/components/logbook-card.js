@@ -1,7 +1,7 @@
 /*
 MIT License
 
-Copyright (c) 2026 jmfrohs & lBader44
+Copyright (c) 2027 jmfrohs & lBader44
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -90,126 +90,116 @@ export function createLogbookCard(entry, onOpen) {
   const track = entry.conditions?.trackCondition
     ? translateTrackCondition(entry.conditions.trackCondition)
     : '';
-  const conditions = [
-    entry.conditions?.snowTemp != null ? `${entry.conditions.snowTemp} °C` : '',
-    ...snow,
-    precip,
-    track,
-  ]
+  const snowTemp =
+    entry.conditions?.snowTemp !== null &&
+    entry.conditions?.snowTemp !== undefined &&
+    entry.conditions?.snowTemp !== ''
+      ? `${entry.conditions.snowTemp} °C`
+      : '';
+  const airTemp =
+    entry.conditions?.airTemp !== null &&
+    entry.conditions?.airTemp !== undefined &&
+    entry.conditions?.airTemp !== ''
+      ? `${t('logbook.airTemp').replace(/\s*°C/i, '')} ${entry.conditions.airTemp} °C`
+      : '';
+  const conditions = [snowTemp, airTemp, ...snow, precip, track]
     .filter(Boolean)
     .join(' · ');
   const rawRating = Number(entry.performance?.glideRating) || 0;
   const rating =
     rawRating > 0 ? Math.max(1, Math.min(10, Math.round(rawRating))) : 0;
-  const glideLabel = entry.wax?.glideWaxLabel || '—';
-  const tempRange = entry.wax?.glideWaxTempRange
-    ? `<span class="text-[11px] text-off-white/50 font-medium shrink-0">(${escapeHtml(entry.wax.glideWaxTempRange)})</span>`
-    : '';
+  const ratingColorClass =
+    rating >= 8
+      ? 'text-emerald-400'
+      : rating >= 5
+        ? 'text-cyan-400'
+        : 'text-amber-300';
 
-  const chevronStyle = rgb ? `style="color: rgba(${rgb}, 0.75);"` : '';
-  const chevronColorClass = rgb ? '' : 'text-light-blue-info/40';
+  const rawModel = String(entry.skiModel || entry.skiName || '').trim();
+  const skiTitle =
+    rawModel && skiBrand !== t('common.unknown')
+      ? rawModel.toLowerCase().startsWith(skiBrand.toLowerCase() + ' ')
+        ? rawModel
+        : `${skiBrand} ${rawModel}`
+      : rawModel || skiBrand || t('logbook.deletedSki');
+
+  const metaLine = [entry.location, formatDate(entry.date)]
+    .filter(Boolean)
+    .join(' · ');
+
+  const waxLabel = [entry.wax?.glideWaxLabel || '—', entry.wax?.gripWaxLabel]
+    .filter(Boolean)
+    .join(' · ');
 
   const distanceRowHtml = entry.performance?.distanceKm
     ? `
-            <div class="flex items-center justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('logbook.performance'))}</span>
-              <span class="text-xs font-semibold text-off-white text-right">${escapeHtml(entry.performance.distanceKm)} km</span>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('logbook.performance'))}</span>
+              <span class="font-medium text-off-white text-right">${escapeHtml(entry.performance.distanceKm)} km</span>
             </div>
           `
     : '';
 
   const conditionsRowHtml = conditions
     ? `
-            <div class="flex items-start justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('logbook.conditions'))}</span>
-              <span class="text-xs font-semibold text-off-white text-right">${escapeHtml(conditions)}</span>
+            <div class="flex items-start justify-between gap-3">
+              <span class="text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('logbook.conditions'))}</span>
+              <span class="font-medium text-off-white text-right">${escapeHtml(conditions)}</span>
             </div>
           `
     : '';
 
   article.innerHTML = `
-    <div class="flex items-center justify-between gap-2.5">
-      <div class="space-y-0.5 min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-[18px] sm:text-[20px] font-bold text-off-white leading-tight">${escapeHtml(skiBrand)}</h2>
-          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${categoryBadges[category] || categoryBadges.skating}">${escapeHtml(categoryLabel)}</span>
-        </div>
-        <p class="text-[14px] sm:text-[15px] font-semibold text-off-white/80 leading-snug truncate">${escapeHtml(skiModel)}</p>
+    <div class="flex items-start justify-between gap-2.5">
+      <div class="min-w-0 space-y-0.5">
+        <h2 class="text-[16px] font-bold text-off-white leading-tight truncate">${escapeHtml(skiTitle)}</h2>
+        <p class="text-xs text-off-white/60 truncate">${escapeHtml(metaLine || categoryLabel)}</p>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border ${sessionBadges[sessionKey] || sessionBadges.training}">${escapeHtml(sessionLabel)}</span>
-        <button
-          type="button"
-          data-action="toggle-expand"
-          aria-label="Auf- oder zuklappen"
-          class="ski-card-expand-btn p-1 -m-1 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors shrink-0"
-        >
-          <span class="material-symbols-outlined ski-card-expand-icon text-[30px] ${chevronColorClass} transition-transform duration-300" ${chevronStyle}>expand_more</span>
-        </button>
-      </div>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${sessionBadges[sessionKey] || sessionBadges.training}">${escapeHtml(sessionLabel)}</span>
     </div>
 
-    <div class="mt-2.5 bg-deep-charcoal/65 border border-white/10 rounded-2xl px-3.5 py-2.5 space-y-1">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-3 h-3 rounded-full shrink-0 border border-white/30 shadow-sm" style="background-color:${escapeHtml(entry.wax?.glideWaxColor || '#94a3b8')}"></span>
-          <span class="text-xs font-semibold text-off-white truncate">${escapeHtml(glideLabel)}</span>
-          ${tempRange}
-        </div>
+    <div class="mt-2.5 pt-2.5 border-t border-white/10 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/30" style="background-color:${escapeHtml(entry.wax?.glideWaxColor || '#94a3b8')}"></span>
+        <span class="text-xs font-semibold text-off-white truncate">${escapeHtml(waxLabel)}</span>
       </div>
-      ${entry.wax?.gripWaxLabel ? `<div class="flex items-center gap-1.5 text-[11px] text-amber-300/90 pt-0.5 truncate"><span class="font-semibold uppercase tracking-wider text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/25 shrink-0">${escapeHtml(t('wax.gripShort'))}</span><span class="truncate">${escapeHtml(entry.wax.gripWaxLabel)}</span></div>` : ''}
-      <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-off-white/55">
-        <span class="inline-flex items-center gap-1 font-medium text-light-blue-info/85"><span class="material-symbols-outlined text-[13px]">schedule</span><span>${escapeHtml(entry.time || t('logbook.sessionLogged'))}</span></span>
-        <span>${escapeHtml(formatDate(entry.date))}</span>
-      </div>
+      ${rating > 0 ? `<span class="text-xs font-bold tabular-nums shrink-0 ${ratingColorClass}">${rating}/10</span>` : ''}
     </div>
 
-    <!-- Expandable Details Drawer (Schliff, Nummer, Athlet, Ort, Bedingungen, Bewertung, Distanz) -->
+    <!-- Expandable Details Drawer (Bedingungen, Strecke, Schliff, Nummer, Athlet) -->
     <div class="ski-card-details-drawer">
       <div class="ski-card-details-inner">
-        <div class="space-y-2 pt-2.5 mt-2.5 border-t border-white/10">
-          <div class="grid grid-cols-1 gap-1.5 text-sm text-off-white/60">
-            <div class="flex items-center justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('card.grindPrefix'))}</span>
-              <span class="text-xs font-semibold text-off-white text-right">${escapeHtml(entry.skiGrind || t('color.default'))}</span>
+        <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2.5 text-xs">
+          ${conditionsRowHtml}
+          ${distanceRowHtml}
+
+          <div class="grid grid-cols-3 gap-2 pt-1 border-t border-white/10">
+            <div class="min-w-0">
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.grindPrefix'))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(entry.skiGrind || t('color.default'))}</div>
             </div>
 
-            <div class="flex items-center justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('card.skiNumberPrefix'))}</span>
-              <span class="text-xs font-semibold text-off-white text-right">${escapeHtml(entry.skiSerial || t('common.unknown'))}</span>
+            <div class="min-w-0">
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.skiNumberPrefix'))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(entry.skiSerial || t('common.unknown'))}</div>
             </div>
 
-            <div class="flex items-center justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('card.athleteName'))}</span>
-              <span class="text-xs font-semibold text-off-white text-right">${escapeHtml(entry.athleteName || t('common.unknown'))}</span>
+            <div class="min-w-0">
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.athleteName'))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(entry.athleteName || t('common.unknown'))}</div>
             </div>
-
-            <div class="flex items-center justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('logbook.location'))}</span>
-              <span class="text-xs font-semibold text-off-white text-right">${escapeHtml(entry.location || t('logbook.noLocation'))}</span>
-            </div>
-
-            ${conditionsRowHtml}
-
-            <div class="flex items-center justify-between gap-3 py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium shrink-0">${escapeHtml(t('detail.glideRating'))}</span>
-              <span class="text-xs font-semibold text-amber-300 text-right">${rating > 0 ? `★ ${rating}/10` : '—'}</span>
-            </div>
-
-            ${distanceRowHtml}
           </div>
 
           ${
             typeof onOpen === 'function'
               ? `
-            <div class="pt-1.5 flex justify-end">
+            <div class="pt-1 flex justify-end">
               <button
                 type="button"
                 data-action="open-detail"
                 class="ski-card-detail-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-off-white border border-white/10 hover:border-white/20 active:scale-95 transition-all shadow-sm"
               >
                 <span>${escapeHtml(t('card.viewDetails') || 'Details')}</span>
-                <span class="material-symbols-outlined text-[15px] text-light-blue-info">open_in_new</span>
               </button>
             </div>
           `

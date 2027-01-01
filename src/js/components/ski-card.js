@@ -1,7 +1,7 @@
 /*
 MIT License
 
-Copyright (c) 2026 jmfrohs & lBader44
+Copyright (c) 2027 jmfrohs & lBader44
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -128,39 +128,37 @@ export function createSkiCard(ski, onSelect, options = {}) {
   const athleteName = String(ski.athleteName || ski.athlete || '').trim();
   const waxState = getWaxStateVisuals(ski.waxState || ski.state || 'none');
 
-  const chevronStyle = parsedColor
-    ? `style="color: rgba(${parsedColor.rgb}, 0.75);"`
-    : '';
-  const chevronColorClass = parsedColor ? '' : 'text-light-blue-info/40';
-
   const rightControlHtml = isEditMode
     ? `
       <div class="flex items-center gap-1.5 shrink-0">
         <div
           data-drag-handle
-          class="ski-drag-handle w-9 h-11 rounded-xl bg-off-white/5 border border-subtle flex items-center justify-center text-off-white/70 hover:text-white hover:bg-off-white/10 cursor-grab active:cursor-grabbing touch-none transition-colors"
+          class="ski-drag-handle w-9 h-10 rounded-xl bg-off-white/5 border border-subtle flex items-center justify-center text-off-white/70 hover:text-white hover:bg-off-white/10 cursor-grab active:cursor-grabbing touch-none transition-colors"
           title="${escapeHtml(t('card.dragToMove'))}"
         >
-          <span class="material-symbols-outlined text-[24px]">drag_indicator</span>
+          <span class="grid grid-cols-2 gap-1" aria-hidden="true">
+            <span class="w-1 h-1 rounded-full bg-current"></span>
+            <span class="w-1 h-1 rounded-full bg-current"></span>
+            <span class="w-1 h-1 rounded-full bg-current"></span>
+            <span class="w-1 h-1 rounded-full bg-current"></span>
+            <span class="w-1 h-1 rounded-full bg-current"></span>
+            <span class="w-1 h-1 rounded-full bg-current"></span>
+          </span>
         </div>
       </div>
     `
     : `
-      <button
-        type="button"
-        data-action="toggle-expand"
-        aria-label="Auf- oder zuklappen"
-        class="ski-card-expand-btn p-1 -m-1 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors shrink-0"
-      >
-        <span class="material-symbols-outlined ski-card-expand-icon text-[32px] ${chevronColorClass} transition-transform duration-300" ${chevronStyle}>expand_more</span>
-      </button>
+      <span class="inline-flex max-w-[45%] items-center gap-1.5 text-xs font-semibold text-off-white/80 shrink-0 pt-0.5">
+        <span class="w-2 h-2 rounded-full shrink-0 ${escapeHtml(waxState.dotClass)}"></span>
+        <span class="truncate">${escapeHtml(waxState.label)}</span>
+      </span>
     `;
 
   article.innerHTML = `
-    <div class="flex items-center justify-between gap-3">
-      <div class="space-y-0.5 min-w-0">
+    <div class="flex items-start justify-between gap-3">
+      <div class="space-y-1 min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-[18px] sm:text-[20px] font-bold text-off-white leading-tight">
+          <h2 class="text-[17px] sm:text-[18px] font-bold text-off-white leading-tight">
             ${escapeHtml(brandName)}
           </h2>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeBadgeClass}">
@@ -170,13 +168,9 @@ export function createSkiCard(ski, onSelect, options = {}) {
           ${sharedByMe ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">${escapeHtml(t('share.outgoingBadge'))}</span>` : ''}
         </div>
 
-        <p class="text-[14px] sm:text-[15px] font-semibold text-off-white/80 leading-snug truncate">
+        <p class="text-sm font-medium text-off-white/75 leading-snug truncate">
           ${escapeHtml(skiModelName || t('common.unknown'))}
         </p>
-        <span class="inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${waxState.badgeClass}">
-          <span class="material-symbols-outlined text-[13px]">${escapeHtml(waxState.icon)}</span>
-          <span class="truncate">${escapeHtml(waxState.label)}</span>
-        </span>
       </div>
 
       ${rightControlHtml}
@@ -185,34 +179,33 @@ export function createSkiCard(ski, onSelect, options = {}) {
     <!-- Expandable Details Drawer (Schliff, Nummer, Athletenname) -->
     <div class="ski-card-details-drawer">
       <div class="ski-card-details-inner">
-        <div class="space-y-2 pt-2.5 mt-2.5 border-t border-white/10">
-          <div class="grid grid-cols-1 gap-1.5 text-sm text-off-white/60">
-            <div class="flex items-center justify-between py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.grindPrefix'))}</span>
-              <span class="text-xs font-semibold text-off-white">${escapeHtml(ski.grind || t('color.default'))}</span>
+        <div class="space-y-3 pt-3 mt-3 border-t border-white/10">
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.grindPrefix'))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(ski.grind || t('color.default'))}</div>
             </div>
 
-            <div class="flex items-center justify-between py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.skiNumberPrefix'))}</span>
-              <span class="text-xs font-semibold text-off-white">${escapeHtml(skiNumber || t('common.unknown'))}</span>
+            <div class="min-w-0">
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.skiNumberPrefix'))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(skiNumber || t('common.unknown'))}</div>
             </div>
 
-            <div class="flex items-center justify-between py-0.5">
-              <span class="text-xs text-light-blue-info/70 font-medium">${escapeHtml(t('card.athleteName'))}</span>
-              <span class="text-xs font-semibold text-off-white">${escapeHtml(athleteName || t('common.unknown'))}</span>
+            <div class="min-w-0">
+              <div class="text-[11px] text-light-blue-info/70 font-medium truncate">${escapeHtml(t('card.athleteName'))}</div>
+              <div class="font-semibold text-off-white mt-0.5 truncate">${escapeHtml(athleteName || t('common.unknown'))}</div>
             </div>
           </div>
 
           ${!isEditMode && typeof onSelect === 'function'
       ? `
-            <div class="pt-1.5 flex justify-end">
+            <div class="pt-1 flex justify-end">
               <button
                 type="button"
                 data-action="open-detail"
                 class="ski-card-detail-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-off-white border border-white/10 hover:border-white/20 active:scale-95 transition-all shadow-sm"
               >
                 <span>${escapeHtml(t('card.viewDetails') || 'Details')}</span>
-                <span class="material-symbols-outlined text-[15px] text-light-blue-info">open_in_new</span>
               </button>
             </div>
           `

@@ -1,7 +1,7 @@
 <!--
 MIT License
 
-Copyright (c) 2026 jmfrohs & lBader44
+Copyright (c) 2027 jmfrohs & lBader44
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -200,10 +200,6 @@ SOFTWARE.
             <p class="text-sm text-light-blue-info font-medium"><span data-i18n="app.name">SkiBase</span><span data-subscription-label></span></p>
           </div>
           <div class="flex gap-3">
-            <a id="newEntryBtn" href="new-log-entry.html" data-plan-limit="log"
-              class="w-11 h-11 flex items-center justify-center rounded-full bg-card-dark border border-subtle text-neon-cyan active:scale-90 transition-all shadow-sm btn-pop-in"
-              title="Neuer Eintrag" data-i18n-title="logbook.newEntry" data-i18n-aria-label="logbook.newEntry"><span
-                class="material-symbols-outlined text-[26px]">add</span></a>
             <button id="resetFiltersBtn" type="button" disabled
               class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-red-500 border border-red-400/60 text-white shadow-lg shadow-red-500/30 hover:bg-red-400 active:scale-90 transition-all btn-pop-in disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none"
               title="Zurücksetzen" data-i18n-title="filter.reset" data-i18n-aria-label="filter.reset">
@@ -366,7 +362,13 @@ SOFTWARE.
         </div>
       </div>
 
-      <main id="entryList" class="flex-1 overflow-y-auto px-6 py-2 no-scrollbar space-y-3.5"></main>
+      <div class="main-stage relative flex-1 min-h-0 flex flex-col">
+        <main id="entryList" class="flex-1 overflow-y-auto px-6 py-2 pb-20 no-scrollbar space-y-3.5"></main>
+        <a id="newEntryBtn" href="new-log-entry.html" data-plan-limit="log"
+          class="absolute right-6 bottom-4 z-30 w-14 h-14 flex items-center justify-center rounded-full bg-primary text-white border border-blue-400/40 shadow-lg shadow-primary/35 hover:bg-blue-500 active:scale-90 transition-all btn-pop-in"
+          title="Neuer Eintrag" data-i18n-title="logbook.newEntry" data-i18n-aria-label="logbook.newEntry"><span
+            class="material-symbols-outlined text-[28px]">add</span></a>
+      </div>
 
       <nav
         class="mt-auto px-6 py-2.5 border-t border-subtle bg-card-dark/90 backdrop-blur-md flex items-center justify-around shrink-0 z-20">
