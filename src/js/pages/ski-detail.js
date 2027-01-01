@@ -264,6 +264,7 @@ export function renderSkiDetail(skiId) {
   const contentEl = document.getElementById("skiDetailContent");
   const headerRewaxBtn = document.getElementById("skiDetailActionRewaxBtn");
   const headerLogBtn = document.getElementById("skiDetailActionLogBtn");
+  const menuSkiQrBtn = document.getElementById("menuSkiQrBtn");
 
   if (!ski) {
     activeSkiId = null;
@@ -271,6 +272,7 @@ export function renderSkiDetail(skiId) {
     if (contentEl) contentEl.classList.add("hidden");
     if (headerRewaxBtn) headerRewaxBtn.classList.add("hidden");
     if (headerLogBtn) headerLogBtn.classList.add("hidden");
+    if (menuSkiQrBtn) menuSkiQrBtn.classList.add("hidden");
     return;
   }
 
@@ -282,6 +284,14 @@ export function renderSkiDetail(skiId) {
   if (contentEl) contentEl.classList.remove("hidden");
   if (headerRewaxBtn) headerRewaxBtn.classList.toggle("hidden", !canEdit);
   if (headerLogBtn) headerLogBtn.classList.toggle("hidden", !canLog);
+  if (menuSkiQrBtn) {
+    const params = new URLSearchParams({
+      skiId: String(ski.id),
+      from: activeFromPage,
+    });
+    menuSkiQrBtn.setAttribute("href", `ski-qr.html?${params.toString()}`);
+    menuSkiQrBtn.classList.remove("hidden");
+  }
   document
     .getElementById("skiDetailDeleteBtn")
     ?.classList.toggle("hidden", Boolean(ski.sharedInfo));

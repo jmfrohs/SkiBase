@@ -1,0 +1,158 @@
+<!--
+MIT License
+
+Copyright (c) 2027 jmfrohs & lBader44
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#12161a" />
+    <link rel="icon" href="assets/logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="css/tailwind.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap"
+      rel="stylesheet"
+    />
+    <script src="js/theme.js"></script>
+    <title data-i18n="skiQr.allTitle">Ski-QR-Codes</title>
+    <style>
+      #printLabels {
+        display: none;
+      }
+      @media print {
+        @page {
+          margin: 15mm;
+        }
+        body {
+          background: white !important;
+          color: black !important;
+        }
+        #app-container {
+          display: none !important;
+        }
+        #printLabels {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8mm;
+          color: black;
+          font-family: sans-serif;
+        }
+        #printLabels article {
+          text-align: center;
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        #printLabels img {
+          display: block;
+          width: 45mm;
+          height: 45mm;
+          margin: 0 auto;
+        }
+        #printLabels p {
+          margin: 2mm auto 0;
+          overflow-wrap: anywhere;
+          font-size: 11pt;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-zinc-950 text-off-white min-h-screen flex justify-center items-center font-sans antialiased"
+  >
+    <div
+      id="app-container"
+      class="w-full max-w-[430px] fixed inset-0 mx-auto bg-deep-charcoal overflow-hidden flex flex-col shadow-2xl md:rounded-[55px] md:border-[8px] md:border-zinc-800"
+    >
+      <header class="px-6 pt-2 pb-4 shrink-0">
+        <div class="flex items-center gap-4 min-w-0">
+          <a
+            href="menu.html"
+            class="p-2 -ml-2 text-off-white/70 hover:text-off-white active:scale-90 transition-all shrink-0"
+            title="Zurück"
+            data-i18n-title="common.back"
+            data-i18n-aria-label="common.back"
+          >
+            <span class="material-symbols-outlined text-[26px]"
+              >arrow_back_ios_new</span
+            >
+          </a>
+          <h1
+            class="text-2xl font-bold tracking-tight text-off-white truncate"
+            data-i18n="skiQr.allTitle"
+          >
+            Ski-QR-Codes
+          </h1>
+        </div>
+      </header>
+      <main class="flex-1 overflow-y-auto px-6 py-2 pb-8 space-y-4">
+        <p class="text-sm text-off-white/70" data-i18n="skiQr.allDescription">
+          Alle verfügbaren Ski-Codes auf einen Blick.
+        </p>
+        <button
+          id="printAllBtn"
+          type="button"
+          class="hidden flex items-center justify-center gap-2 w-full py-4 px-4 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-all text-sm"
+        >
+          <span class="material-symbols-outlined text-[20px]">print</span>
+          <span data-i18n="skiQr.printAll"
+            >Alle drucken / als PDF speichern</span
+          >
+        </button>
+        <p
+          id="empty"
+          class="hidden text-sm text-off-white/60"
+          data-i18n="skiQr.empty"
+        >
+          Es sind noch keine Ski verfügbar.
+        </p>
+        <p id="error" role="alert" class="text-sm text-rose-400"></p>
+        <div id="qrList" class="space-y-4"></div>
+        <p
+          class="text-xs leading-relaxed text-off-white/60"
+          data-i18n="skiQr.accessHint"
+        ></p>
+        <p
+          class="text-xs leading-relaxed text-off-white/60"
+          data-i18n="skiQr.addressHint"
+        ></p>
+        <p
+          id="localHint"
+          class="hidden text-xs leading-relaxed text-amber-400"
+          data-i18n="skiQr.localHint"
+        ></p>
+      </main>
+    </div>
+    <div id="printLabels"></div>
+    <script type="module" src="js/pages/ski-qr-codes.js"></script>
+  </body>
+</html>

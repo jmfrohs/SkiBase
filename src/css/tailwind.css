@@ -1026,6 +1026,9 @@ input:where([type="file"]):focus {
 .max-w-\[220px\] {
   max-width: 220px;
 }
+.max-w-\[240px\] {
+  max-width: 240px;
+}
 .max-w-\[280px\] {
   max-width: 280px;
 }

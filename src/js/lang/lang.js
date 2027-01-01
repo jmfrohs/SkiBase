@@ -30,6 +30,23 @@ export const translations = {
   de: {
     "binding.title": "Bindungseinstellung",
     "app.name": "SkiBase",
+    "skiQr.title": "QR-Code erstellen",
+    "skiQr.allTitle": "Ski-QR-Codes",
+    "skiQr.allDescription": "Alle verfügbaren Ski-Codes auf einen Blick.",
+    "skiQr.printAll": "Alle drucken / als PDF speichern",
+    "skiQr.empty": "Es sind noch keine Ski verfügbar.",
+    "skiQr.allError": "Die QR-Codes konnten nicht erstellt werden.",
+    "skiQr.description": "Scanne den QR-Code, um die Ski-Details zu öffnen.",
+    "skiQr.accessHint":
+      "Der Code erteilt keine Freigabe. Der Ski muss mit derselben Kennung auf dem scannenden Gerät verfügbar sein. Eigene Ski benötigen auf anderen Geräten die Synchronisierung; ein Code für einen eigenen Ski öffnet nicht die Kopie eines Freigabe-Empfängers.",
+    "skiQr.addressHint":
+      "Der Code gilt für diese SkiBase-Adresse. Bei einer Änderung der Adresse muss er neu erstellt werden.",
+    "skiQr.localHint":
+      "Diese lokale Adresse ist auf anderen Geräten möglicherweise nicht erreichbar. Erstelle den Code über die öffentlich erreichbare SkiBase-Adresse.",
+    "skiQr.download": "PNG herunterladen",
+    "skiQr.print": "Drucken / als PDF speichern",
+    "skiQr.unavailable": "Dieser Ski wurde nicht gefunden.",
+    "skiQr.error": "Der QR-Code konnte nicht erstellt werden.",
     "share.title": "Geteilte Ski",
     "share.shareSki": "Ski teilen",
     "share.sharedBadge": "Geteilt",
@@ -1111,6 +1128,23 @@ export const translations = {
   en: {
     "binding.title": "Binding setting",
     "app.name": "SkiBase",
+    "skiQr.title": "Create QR code",
+    "skiQr.allTitle": "Ski QR codes",
+    "skiQr.allDescription": "All available ski codes at a glance.",
+    "skiQr.printAll": "Print all / save as PDF",
+    "skiQr.empty": "There are no skis available yet.",
+    "skiQr.allError": "The QR codes could not be created.",
+    "skiQr.description": "Scan the QR code to open the ski details.",
+    "skiQr.accessHint":
+      "The code does not grant access. The ski must be available with the same ID on the scanning device. Your own skis require synchronization on other devices; a code for your own ski does not open a recipient's shared copy.",
+    "skiQr.addressHint":
+      "The code works for this SkiBase address. If the address changes, create a new code.",
+    "skiQr.localHint":
+      "This local address may not be reachable from other devices. Create the code using the publicly accessible SkiBase address.",
+    "skiQr.download": "Download PNG",
+    "skiQr.print": "Print / save as PDF",
+    "skiQr.unavailable": "This ski could not be found.",
+    "skiQr.error": "The QR code could not be created.",
     "share.title": "Shared skis",
     "share.shareSki": "Share ski",
     "share.sharedBadge": "Shared",

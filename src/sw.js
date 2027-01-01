@@ -22,7 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const CACHE_NAME = "skibase-shell-v2";
+const CACHE_NAME = "skibase-shell-v3";
 const SHELL = [
   "/",
   "/index.html",
@@ -33,6 +33,12 @@ const SHELL = [
   "/wax-status.html",
   "/wax-library.html",
   "/ski-detail.html",
+  "/ski-qr.html",
+  "/ski-qr-codes.html",
+  "/js/pages/ski-qr.js",
+  "/js/pages/ski-qr-codes.js",
+  "/js/utils/ski-qr.js",
+  "/vendor/qrcode.mjs",
   "/log-detail.html",
   "/ski-configuration.html",
   "/gui-settings.html",
