@@ -302,31 +302,7 @@ export const translations = {
     "about.title": "Über & Rechtliches",
     "about.developers": "Entwickler",
     "about.privacy": "Datenschutzerklärung",
-    "about.privacyText": `
-      <p>Stand: 14. Dezember 2026</p>
-      <h3>1. Verantwortliche Stelle</h3>
-      <p>Verantwortlich für die Verarbeitung personenbezogener Daten ist der jeweilige Betreiber der SkiBase-Instanz. Bei der bereitgestellten Projektversion sind dies die Entwickler Julius Frohs und Lorenz Bader. Betreibst du eine eigene Instanz, bist du für deren technische Verarbeitung selbst verantwortlich.</p>
-      <h3>2. Lokal im Browser gespeicherte Daten</h3>
-      <p>Ski- und Logbuchdaten werden grundsätzlich im lokalen Speicher deines Browsers verarbeitet. Dazu können Skimodelle, Seriennummern, Athletennamen, Wachseinträge, Trainingsdaten, Orte, Bedingungen, Bewertungen und benutzerdefinierte Einstellungen gehören. Wenn du angemeldet bist, werden Ski- und Logbuchdaten standardmäßig mit deinem Konto synchronisiert und auf dem verschlüsselten Server gespeichert. Du kannst die Synchronisierung in den Einstellungen jederzeit deaktivieren; dabei werden die zugehörigen Serverdaten gelöscht, die lokalen Daten auf deinen Geräten bleiben erhalten.</p>
-      <p>Außerdem speichert SkiBase deine Auswahl für Sprache, Darstellung, Layout, Farben, persönliche Wachsbestände und Ski-Konfigurationen lokal. Die Daten bleiben bis zur Löschung über die App, den Browser-Cache bzw. die Website-Daten des Browsers erhalten.</p>
-      <h3>3. Optionales Benutzerkonto</h3>
-      <p>Wenn du ein Konto erstellst oder dich anmeldest, werden E-Mail-Adresse, Vorname, Nachname und gegebenenfalls ein Profilbild gespeichert. Passwörter werden nur als gesalzener Hash gespeichert. Bei einer Passkey-Anmeldung werden die erforderlichen öffentlichen Anmeldedaten und bei der Anmeldung über Google die jeweilige Anbieterkennung gespeichert.</p>
-      <p>Für den 14-tägigen Testzeitraum und den gewählten Tarif speichert SkiBase am Konto Plan, Trial-Startdatum und die Entscheidung für Free. Ohne Konto wird nur das lokale Trial-Startdatum im Browser gespeichert. Bei einem Pro-Abonnement speichert SkiBase zusätzlich Stripe-Kunden- und Abonnement-Kennung, Abostatus, Laufzeitende und Intervall. Die Zahlung wird über Stripe abgewickelt; Zahlungsdaten wie Kartennummern erhält SkiBase nicht.</p>
-      <p>Wenn du einen Pro-Geschenkcode einlöst, speichern wir den Einlösungszeitpunkt und eine interne Kennung des verwendeten Codes am Konto. Der eingegebene Klartext-Code wird nicht gespeichert.</p>
-      <p>Zur Anmeldung setzt SkiBase notwendige Session-Cookies. Sitzungen sind standardmäßig acht Stunden und mit „angemeldet bleiben“ bis zu 30 Tage gültig. OAuth-State-Cookies dienen für höchstens zehn Minuten dazu, die Anmeldung über Google abzusichern. Wenn du die E-Mail-Zwei-Faktor-Authentifizierung aktivierst, sendet SkiBase bei Anmeldungen einen einmaligen Code an deine Konto-E-Mail-Adresse. Dazu werden die E-Mail-Adresse und der Zeitpunkt der Code-Anforderung vom konfigurierten SMTP-Mailanbieter verarbeitet; der Code ist fünf Minuten gültig. Kontodaten können im Profil geändert und das Konto dort gelöscht werden.</p>
-      <h3>4. Technische Daten und Sicherheit</h3>
-      <p>Beim Aufruf der Anwendung verarbeitet der Server technisch erforderliche Verbindungsdaten, insbesondere IP-Adresse, Zeitpunkt, angeforderte Seite bzw. API-Pfad und HTTP-Methode. Diese Daten dienen dem sicheren Betrieb, der Fehleranalyse und dem Schutz vor missbräuchlichen Anmeldeversuchen. Kontodaten und Sitzungshashes werden in einer verschlüsselten Serverdatei gespeichert.</p>
-      <h3>5. Standort, Wetter und externe Dienste</h3>
-      <p>Die Standortfreigabe wird nur für die aktuelle Position auf der Seite „Wachsvorschläge“ angefordert. Ohne Zustimmung kannst du einen Ort manuell suchen. Koordinaten bzw. Suchbegriffe werden zur Bereitstellung der Funktion an Open-Meteo und an die OpenStreetMap-Dienste Nominatim und Kartenkacheln übermittelt. Der Anbieter verarbeitet dabei unter anderem deine IP-Adresse und erhält technische Verbindungsdaten.</p>
-      <p>Schriften werden von Google Fonts geladen. Beim Aufruf kann Google dabei technische Daten wie deine IP-Adresse erhalten. Wenn du die Anmeldung über Google auswählst, tauscht SkiBase mit dem jeweiligen Anbieter nur die für diese Anmeldung erforderlichen Daten aus. Dabei gelten zusätzlich die Datenschutzbestimmungen dieser Anbieter. Beim Abschluss oder bei der Verwaltung eines Pro-Abonnements wirst du zu Stripe weitergeleitet, das als eigenständiger Zahlungsdienstleister Zahlungs- und Kontaktdaten verarbeitet.</p>
-      <h3>6. Rechtsgrundlagen</h3>
-      <p>Die Verarbeitung dient der Bereitstellung der Anwendung und vertraglich angefragter Funktionen (Art. 6 Abs. 1 lit. b DSGVO), dem berechtigten Interesse an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO) oder erfolgt auf Grundlage deiner Einwilligung, etwa bei Standortzugriff und externen Anmeldeanbietern (Art. 6 Abs. 1 lit. a DSGVO).</p>
-      <h3>7. Speicherung und Löschung</h3>
-      <p>Lokale Browserdaten bleiben auf deinem Gerät, bis du sie entfernst. Kontodaten werden bis zur Löschung des Kontos gespeichert; abgelaufene Sitzungen werden bei ihrer Prüfung entfernt. Technische Protokolle werden nur so lange gespeichert, wie sie für Betriebssicherheit und Fehleranalyse erforderlich sind. Gesetzliche Aufbewahrungspflichten bleiben unberührt.</p>
-      <h3>8. Deine Rechte und Kontakt</h3>
-      <p>Du hast im gesetzlichen Rahmen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung kannst du mit Wirkung für die Zukunft widerrufen. Wende dich dazu an den Betreiber der von dir verwendeten SkiBase-Instanz. Du kannst dich außerdem bei einer zuständigen Datenschutzaufsichtsbehörde beschweren.</p>
-      <p>SkiBase verwendet weder Analyse- noch Werbe-Cookies. Diese Datenschutzerklärung wird bei Änderungen an Funktionen oder Datenverarbeitung angepasst.</p>
-    `,
+    "about.privacyOpen": "Datenschutzerklärung öffnen und herunterladen",
     "about.acknowledgements": "Danksagung",
     "about.acknowledgementsText":
       "Vielen Dank an alle, die uns Athleten unterstützen und die Entwicklung von SkiBase ermöglicht haben.",
@@ -1392,31 +1368,7 @@ export const translations = {
     "about.title": "About & Legal",
     "about.developers": "Developers",
     "about.privacy": "Privacy Policy",
-    "about.privacyText": `
-      <p>Last updated: December 14, 2026</p>
-      <h3>1. Controller</h3>
-      <p>The operator of the SkiBase instance you use is responsible for processing personal data. For the supplied project version, these are the developers Julius Frohs and Lorenz Bader. If you operate your own instance, you are responsible for its technical data processing.</p>
-      <h3>2. Data stored locally in your browser</h3>
-      <p>Ski and logbook data is generally processed in your browser's local storage. This may include ski models, serial numbers, athlete names, waxing records, training data, locations, conditions, ratings, and custom settings. When you are signed in, ski and logbook data is synchronized with your account by default and stored on the encrypted server. You can turn synchronization off in settings at any time; this deletes the related server data while local data on your devices remains intact.</p>
-      <p>SkiBase also stores your language, appearance, layout, colors, owned waxes, and ski configuration locally. The data remains until you delete it through the app, browser cache, or the browser's site-data settings.</p>
-      <h3>3. Optional user account</h3>
-      <p>If you create an account or sign in, your email address, first name, last name, and any profile picture are stored. Passwords are stored only as salted hashes. For passkey sign-in, the required public authentication data is stored; for Google sign-in, the relevant provider identifier is stored.</p>
-      <p>For the 14-day trial and selected plan, SkiBase stores the plan, trial start date, and Free selection with the account. Without an account, only the local trial start date is stored in the browser. For a Pro subscription, SkiBase also stores the Stripe customer and subscription IDs, subscription status, billing interval, and period end. Payments are processed by Stripe; SkiBase does not receive payment data such as card numbers.</p>
-      <p>When you redeem a Pro gift code, SkiBase stores the redemption time and an internal identifier for the used code with the account. The entered plain-text code is not stored.</p>
-      <p>SkiBase uses necessary session cookies for sign-in. Sessions normally last eight hours and up to 30 days when “stay signed in” is selected. OAuth state cookies protect Google sign-in and remain for no more than ten minutes. If you enable email two-factor authentication, SkiBase sends a one-time code to your account email address when you sign in. The configured SMTP email provider processes the address and time of the code request; the code expires after five minutes. Account data can be changed and the account can be deleted in the profile.</p>
-      <h3>4. Technical data and security</h3>
-      <p>When the application is accessed, the server processes technically required connection data, in particular IP address, time, requested page or API path, and HTTP method. This data is used for secure operation, troubleshooting, and protection against abusive sign-in attempts. Account data and session hashes are stored in an encrypted server file.</p>
-      <h3>5. Location, weather, and external services</h3>
-      <p>Location permission is requested only for the current position on the “Wax Suggestions” page. Without permission, you can search for a location manually. Coordinates or search terms are sent to Open-Meteo and to the OpenStreetMap services Nominatim and map tiles to provide this feature. Those providers process, among other data, your IP address and technical connection data.</p>
-      <p>Fonts are loaded from Google Fonts. When a page is opened, Google may receive technical data such as your IP address. If you choose Google sign-in, SkiBase exchanges only the data required for that sign-in with the selected provider. The providers' privacy policies also apply. When you subscribe to or manage Pro, you are redirected to Stripe, which processes payment and contact data as an independent payment provider.</p>
-      <h3>6. Legal basis</h3>
-      <p>Processing is carried out to provide the application and requested functions (Art. 6(1)(b) GDPR), on the basis of legitimate interests in secure and stable operation (Art. 6(1)(f) GDPR), or on the basis of your consent, for example for location access and external sign-in providers (Art. 6(1)(a) GDPR).</p>
-      <h3>7. Storage and deletion</h3>
-      <p>Local browser data remains on your device until you remove it. Account data is retained until the account is deleted; expired sessions are removed when checked. Technical logs are retained only as long as required for operational security and troubleshooting. Statutory retention obligations remain unaffected.</p>
-      <h3>8. Your rights and contact</h3>
-      <p>Subject to applicable law, you have rights to access, rectification, erasure, restriction of processing, data portability, and objection. You may withdraw consent with effect for the future. Contact the operator of the SkiBase instance you use to exercise these rights. You may also complain to a competent data protection authority.</p>
-      <p>SkiBase does not use analytics or advertising cookies. This privacy policy will be updated when functions or data processing change.</p>
-    `,
+    "about.privacyOpen": "Open and download the privacy policy",
     "about.acknowledgements": "Acknowledgements",
     "about.acknowledgementsText":
       "Thank you to all who support us athletes and have made the development of SkiBase possible.",

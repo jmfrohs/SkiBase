@@ -22,7 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const CACHE_NAME = "skibase-shell-v3";
+const CACHE_NAME = "skibase-shell-v4";
 const SHELL = [
   "/",
   "/index.html",
@@ -44,6 +44,8 @@ const SHELL = [
   "/gui-settings.html",
   "/profile.html",
   "/login.html",
+  "/about.html",
+  "/privacy.html",
   "/shared-skis.html",
   "/share-ski.html",
   "/new-wax-entry.html",
