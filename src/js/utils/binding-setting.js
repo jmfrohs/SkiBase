@@ -36,8 +36,8 @@ export function formatBindingSetting(value) {
 }
 
 export function setBindingSlider(value) {
-  const slider = document.querySelector("[data-binding-slider]");
-  const output = document.querySelector("[data-binding-output]");
+  const slider = getBindingElement("[data-binding-slider]", "bindingSetting");
+  const output = getBindingElement("[data-binding-output]", null);
   if (!slider || !output) return;
   const numeric = normalizeBindingSetting(value) ?? 0;
   slider.value = String(numeric);
@@ -50,8 +50,18 @@ export function setBindingSlider(value) {
 }
 
 export function initBindingSlider() {
-  const slider = document.querySelector("[data-binding-slider]");
+  const slider = getBindingElement("[data-binding-slider]", "bindingSetting");
   if (!slider) return;
   slider.addEventListener("input", () => setBindingSlider(slider.value));
   setBindingSlider(slider.value);
+}
+
+function getBindingElement(selector, id) {
+  if (typeof document.querySelector === "function") {
+    return document.querySelector(selector);
+  }
+  if (id && typeof document.getElementById === "function") {
+    return document.getElementById(id);
+  }
+  return null;
 }

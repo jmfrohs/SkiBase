@@ -366,8 +366,9 @@ export const translations = {
     "guiSettings.layoutDescription":
       "Wähle zwischen mobiler und breiter Desktop-Ansicht.",
     "guiSettings.layoutAuto": "Automatisch",
+    "guiSettings.layoutAutoSection": "Automatische Ansicht",
     "guiSettings.layoutAutoDescription":
-      "Automatisch passt die Ansicht an das Gerät an. Der Schalter wählt sie manuell.",
+      "Automatisch passt die Ansicht an das Gerät an. Deaktiviere diese Option, um die Ansicht manuell festzulegen.",
     "guiSettings.mobile": "Mobil",
     "guiSettings.desktop": "Desktop",
     "guiSettings.layoutSaveError":
@@ -495,6 +496,8 @@ export const translations = {
     "newSki.categoryLabel": "Kategorie",
     "newSki.categoryPlaceholder": "Kategorie wählen...",
     "newSki.modelLabel": "Modell/Skiname",
+    "newSki.purposeLabel": "Verwendungszweck",
+    "newSki.purposePlaceholder": "Auswählen...",
     "newSki.modelHintSelectBoth": "Zuerst Marke & Kategorie wählen",
     "newSki.modelHintSelectBrand": "Zuerst Marke wählen",
     "newSki.modelHintSelectCategory": "Zuerst Kategorie wählen",
@@ -538,6 +541,8 @@ export const translations = {
       "Bitte wähle eine Kategorie aus (Skating, Klassisch oder Double Poling).",
     "newSki.alertSelectModel":
       "Bitte wähle ein Modell aus oder gib ein Modell ein.",
+    "skiPurpose.training": "Trainingsski",
+    "skiPurpose.race": "Wettkampfski",
 
     "grind.c1_1": "C1-1 (Cold / Pulver)",
     "grind.un1": "UN1 (Universal)",
@@ -1427,8 +1432,9 @@ export const translations = {
     "guiSettings.layoutDescription":
       "Choose between the mobile and wide desktop layout.",
     "guiSettings.layoutAuto": "Automatic",
+    "guiSettings.layoutAutoSection": "Automatic layout",
     "guiSettings.layoutAutoDescription":
-      "Automatic adapts the view to the device. Use the switch to choose manually.",
+      "Automatic adapts the view to the device. Turn this off to choose the view manually.",
     "guiSettings.mobile": "Mobile",
     "guiSettings.desktop": "Desktop",
     "guiSettings.layoutSaveError": "The layout could not be saved.",
@@ -1555,6 +1561,8 @@ export const translations = {
     "newSki.categoryLabel": "Category",
     "newSki.categoryPlaceholder": "Select category...",
     "newSki.modelLabel": "Model / Ski Name",
+    "newSki.purposeLabel": "Purpose",
+    "newSki.purposePlaceholder": "Select...",
     "newSki.modelHintSelectBoth": "Select brand & category first",
     "newSki.modelHintSelectBrand": "Select brand first",
     "newSki.modelHintSelectCategory": "Select category first",
@@ -1597,6 +1605,8 @@ export const translations = {
     "newSki.alertSelectCategory":
       "Please select a category (Skating, Classic, or Double Poling).",
     "newSki.alertSelectModel": "Please select or enter a model.",
+    "skiPurpose.training": "Training ski",
+    "skiPurpose.race": "Race ski",
 
     "grind.c1_1": "C1-1 (Cold / Powder)",
     "grind.un1": "UN1 (Universal)",

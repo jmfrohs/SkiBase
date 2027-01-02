@@ -3,7 +3,16 @@ import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 
-const source = await readFile(new URL("../src/js/theme.js", import.meta.url), "utf8");
+const source = await readFile(
+  new URL("../src/js/theme.js", import.meta.url),
+  "utf8",
+);
+const settingsSource = (
+  await readFile(
+    new URL("../src/js/pages/gui-settings.js", import.meta.url),
+    "utf8",
+  )
+).replace('import { t } from "../lang/lang.js";', "");
 
 function createPage({ desktop = false, preference = null } = {}) {
   const values = new Map(preference ? [["skibase_layout", preference]] : []);
@@ -46,7 +55,11 @@ function createPage({ desktop = false, preference = null } = {}) {
     window,
     localStorage,
     sessionStorage: { getItem: () => "true" },
-    Event: class { constructor(type) { this.type = type; } },
+    Event: class {
+      constructor(type) {
+        this.type = type;
+      }
+    },
     console,
   });
   return { document, window, media, values };
@@ -87,9 +100,82 @@ test("manual choice persists until automatic mode is restored", () => {
 
 test("layout changes from another tab update the preference", () => {
   const page = createPage({ desktop: true });
-  page.window.dispatchEvent({ type: "storage", key: "skibase_layout", newValue: "mobile" });
+  page.window.dispatchEvent({
+    type: "storage",
+    key: "skibase_layout",
+    newValue: "mobile",
+  });
   assert.equal(page.window.skiBaseLayout.get(), "mobile");
-  page.window.dispatchEvent({ type: "storage", key: "skibase_layout", newValue: null });
+  page.window.dispatchEvent({
+    type: "storage",
+    key: "skibase_layout",
+    newValue: null,
+  });
   assert.equal(page.window.skiBaseLayout.getPreference(), "auto");
   assert.equal(page.window.skiBaseLayout.get(), "desktop");
+});
+
+test("automatic layout switch toggles between auto and the current manual layout", () => {
+  const elements = new Map();
+  for (const id of [
+    "theme-switch",
+    "theme-dark-label",
+    "theme-light-label",
+    "layout-switch",
+    "layout-auto-switch",
+    "layout-mobile-label",
+    "layout-desktop-label",
+  ]) {
+    elements.set(id, {
+      checked: false,
+      hidden: false,
+      listeners: new Map(),
+      addEventListener(type, callback) {
+        this.listeners.set(type, callback);
+      },
+    });
+  }
+  const listeners = new Map();
+  let preference = "auto";
+  let layout = "desktop";
+  const setCalls = [];
+  const window = {
+    skiBaseTheme: { set: () => true },
+    skiBaseLayout: {
+      get: () => layout,
+      getPreference: () => preference,
+      set(value) {
+        setCalls.push(value);
+        preference = value;
+        if (value !== "auto") layout = value;
+        return true;
+      },
+    },
+    addEventListener(type, callback) {
+      listeners.set(type, callback);
+    },
+  };
+  const document = {
+    documentElement: { dataset: { theme: "dark" } },
+    getElementById: (id) => elements.get(id),
+  };
+  runInNewContext(settingsSource, {
+    document,
+    window,
+    alert() {},
+    t: (key) => key,
+  });
+
+  const automaticSwitch = elements.get("layout-auto-switch");
+  assert.equal(automaticSwitch.checked, true);
+  automaticSwitch.checked = false;
+  automaticSwitch.listeners.get("change")();
+  assert.deepEqual(setCalls, ["desktop"]);
+  assert.equal(preference, "desktop");
+  assert.equal(automaticSwitch.checked, false);
+
+  automaticSwitch.checked = true;
+  automaticSwitch.listeners.get("change")();
+  assert.deepEqual(setCalls, ["desktop", "auto"]);
+  assert.equal(automaticSwitch.checked, true);
 });

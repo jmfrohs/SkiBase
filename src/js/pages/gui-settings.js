@@ -28,7 +28,7 @@ const themeSwitch = document.getElementById("theme-switch");
 const darkLabel = document.getElementById("theme-dark-label");
 const lightLabel = document.getElementById("theme-light-label");
 const layoutSwitch = document.getElementById("layout-switch");
-const layoutAuto = document.getElementById("layout-auto");
+const layoutAutoSwitch = document.getElementById("layout-auto-switch");
 const mobileLabel = document.getElementById("layout-mobile-label");
 const desktopLabel = document.getElementById("layout-desktop-label");
 
@@ -51,10 +51,7 @@ function syncLayoutSwitch() {
   layoutSwitch.checked = isDesktop;
   mobileLabel.hidden = isDesktop;
   desktopLabel.hidden = !isDesktop;
-  layoutAuto.setAttribute(
-    "aria-pressed",
-    String(window.skiBaseLayout.getPreference() === "auto"),
-  );
+  layoutAutoSwitch.checked = window.skiBaseLayout.getPreference() === "auto";
 }
 
 layoutSwitch.addEventListener("change", () => {
@@ -64,8 +61,9 @@ layoutSwitch.addEventListener("change", () => {
   syncLayoutSwitch();
 });
 
-layoutAuto.addEventListener("click", () => {
-  if (!window.skiBaseLayout.set("auto")) {
+layoutAutoSwitch.addEventListener("change", () => {
+  const layout = layoutAutoSwitch.checked ? "auto" : window.skiBaseLayout.get();
+  if (!window.skiBaseLayout.set(layout)) {
     alert(t("guiSettings.layoutSaveError"));
   }
   syncLayoutSwitch();

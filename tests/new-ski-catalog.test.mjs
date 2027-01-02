@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createSkiCard } from '../src/js/components/ski-card.js';
+import { getWaxStateVisuals } from '../src/js/components/wax-ski-card.js';
 import { initNewSkiPage } from '../src/js/pages/new-ski.js';
 import { renderSkiDetail } from '../src/js/pages/ski-detail.js';
 
@@ -88,8 +90,9 @@ function setup(storage, search = '') {
   for (const id of [
     'newSkiForm', 'customBrandInput', 'customBrandContainer', 'customModelInput',
     'customModelContainer', 'modelHint', 'skiGrind', 'skiBaseNumber',
-    'skiConstruction',
+    'skiConstruction', 'skiYear', 'skiColor', 'newSkiHeaderSaveBtn',
   ]) elements.set(id, new FakeElement());
+  elements.get('newSkiHeaderSaveBtn').classList.add('hidden');
   elements.set('skiBrand', new FakeElement([
     new FakeOption('', ''), new FakeOption('Fischer', 'Fischer'),
     new FakeOption('Andere', 'Sonstige'),
@@ -97,6 +100,10 @@ function setup(storage, search = '') {
   elements.set('skiType', new FakeElement([
     new FakeOption('', ''), new FakeOption('Skating', 'skating'),
     new FakeOption('Klassisch', 'classic'),
+  ]));
+  elements.set('skiPurpose', new FakeElement([
+    new FakeOption('Auswählen...', ''), new FakeOption('Trainingsski', 'training'),
+    new FakeOption('Wettkampfski', 'race'),
   ]));
   elements.set('skiModelSelect', new FakeElement());
 
@@ -275,4 +282,94 @@ test('optional base number and construction persist, display, and can be cleared
   renderSkiDetail(ski.id);
   assert.equal(detail.get('skiDetailBaseNumberRow').classList.contains('hidden'), true);
   assert.equal(detail.get('skiDetailConstructionRow').classList.contains('hidden'), true);
+});
+
+test('ski purpose persists through edits and appears in detail and before wax status on cards', () => {
+  const storage = makeStorage();
+  let { elements } = setup(storage);
+  choose(elements.get('skiBrand'), 'Sonstige');
+  elements.get('customBrandInput').value = 'Test';
+  choose(elements.get('skiType'), 'skating');
+  elements.get('customModelInput').value = 'Model';
+  choose(elements.get('skiPurpose'), 'race');
+  elements.get('newSkiForm').dispatch('submit');
+
+  const ski = JSON.parse(storage.getItem('skibase_skis'))[0];
+  assert.equal(ski.purpose, 'race');
+
+  const detail = new Map([
+    ['skiDetailPurposeRow', new FakeElement()],
+    ['skiDetailPurpose', new FakeElement()],
+  ]);
+  globalThis.document = { getElementById: (id) => detail.get(id) || null };
+  renderSkiDetail(ski.id);
+  assert.equal(detail.get('skiDetailPurpose').textContent, 'Wettkampfski');
+  assert.equal(detail.get('skiDetailPurposeRow').classList.contains('hidden'), false);
+
+  globalThis.document = {
+    getElementById: (id) => detail.get(id) || null,
+    createElement: () => ({
+      style: { setProperty() {}, removeProperty() {} },
+      classList: {
+        add() {},
+        toggle() {},
+        contains() { return false; },
+      },
+      setAttribute() {},
+      addEventListener() {},
+      innerHTML: '',
+    }),
+  };
+  const card = createSkiCard(ski, () => {});
+  const purposePosition = card.innerHTML.indexOf('Wettkampfski');
+  const waxStatusPosition = card.innerHTML.indexOf(getWaxStateVisuals('none').label);
+  assert.ok(purposePosition >= 0);
+  assert.ok(waxStatusPosition > purposePosition);
+
+  ({ elements } = setup(storage, `?edit=1&skiId=${ski.id}`));
+  assert.equal(elements.get('skiPurpose').value, 'race');
+  choose(elements.get('skiPurpose'), 'training');
+  elements.get('newSkiForm').dispatch('submit');
+  const skis = JSON.parse(storage.getItem('skibase_skis'));
+  assert.equal(skis.length, 1);
+  assert.equal(skis[0].purpose, 'training');
+});
+
+test('header save button appears only for changed skis, including color changes', async () => {
+  const storage = makeStorage({
+    skibase_skis: JSON.stringify([{
+      id: 'existing', brand: 'Fischer', model: 'Altmodell', type: 'classic',
+      grind: 'UN1', year: '2024',
+    }]),
+  });
+  let { elements } = setup(storage);
+  const newButton = elements.get('newSkiHeaderSaveBtn');
+  elements.get('skiYear').value = '2025';
+  elements.get('newSkiForm').dispatch('input');
+  assert.equal(newButton.classList.contains('hidden'), true);
+
+  ({ elements } = setup(storage, '?edit=1&skiId=existing'));
+  const button = elements.get('newSkiHeaderSaveBtn');
+  const form = elements.get('newSkiForm');
+  assert.equal(button.classList.contains('hidden'), true);
+  elements.get('skiYear').value = '2025';
+  form.dispatch('input');
+  assert.equal(button.classList.contains('hidden'), false);
+  elements.get('skiYear').value = '2024';
+  form.dispatch('input');
+  assert.equal(button.classList.contains('hidden'), true);
+  elements.get('skiColor').value = '#14b8a6';
+  form.dispatch('click');
+  assert.equal(button.classList.contains('hidden'), false);
+  elements.get('skiColor').value = '';
+  form.dispatch('click');
+  assert.equal(button.classList.contains('hidden'), true);
+  elements.get('skiColor').value = '#14b8a6';
+  form.dispatch('keydown');
+  assert.equal(button.classList.contains('hidden'), false);
+  form.dispatch('submit');
+  const ski = JSON.parse(storage.getItem('skibase_skis'))[0];
+  assert.equal(ski.color, '#14b8a6');
+  await new Promise(setImmediate);
+  assert.equal(window.location.href, 'ski-detail.html?skiId=existing');
 });

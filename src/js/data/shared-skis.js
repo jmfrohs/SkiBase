@@ -27,8 +27,9 @@ import {
   initializeDataSync,
   syncNow,
 } from "./account-sync.js";
+import { apiUrl, isNativeApp } from "../utils/api-url.js";
 
-const API = "/api/auth/shares";
+const API = apiUrl("/api/auth/shares");
 const shared = new Map();
 const outgoingSkiIds = new Set();
 const eventListeners = new Set();
@@ -58,7 +59,7 @@ export async function shareRequest(path = "", options = {}) {
 
 export function subscribeShareEvents(listener) {
   eventListeners.add(listener);
-  if (!eventSource && typeof EventSource === "function") {
+  if (!eventSource && typeof EventSource === "function" && !isNativeApp()) {
     eventSource = new EventSource(`${API}/events`);
     eventSource.addEventListener("shares-changed", () => {
       for (const cb of eventListeners) cb();

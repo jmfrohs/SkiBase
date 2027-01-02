@@ -38,6 +38,10 @@ test("displays the current plan and refreshes it when returning to a cached page
     await import("../src/js/components/subscription-label.js");
     await waitFor(() => label.textContent === " Premium");
 
+    subscription = { plan: "pro", freePremiumMode: true };
+    listeners.pageshow({ persisted: true });
+    await waitFor(() => label.textContent === "");
+
     subscription = { plan: "free" };
     listeners.pageshow({ persisted: true });
     await waitFor(() => label.textContent === " Free");

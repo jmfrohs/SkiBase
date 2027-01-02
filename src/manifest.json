@@ -2,9 +2,14 @@
   "name": "SkiBase",
   "short_name": "SkiBase",
   "description": "Verwalte deine Ski, dokumentiere Einsätze und erhalte passende Wachsvorschläge.",
+  "id": "/",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "ltr",
+  "lang": "de",
+  "categories": ["sports", "lifestyle", "utilities"],
   "background_color": "#12161a",
   "theme_color": "#12161a",
   "icons": [
@@ -17,6 +22,22 @@
       "src": "assets/icons/app-icon.png",
       "sizes": "512x512",
       "type": "image/png"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/screenshots/overview-mobile.svg",
+      "sizes": "390x844",
+      "type": "image/svg+xml",
+      "form_factor": "narrow",
+      "label": "SkiBase Übersicht auf dem Smartphone"
+    },
+    {
+      "src": "assets/screenshots/overview-desktop.svg",
+      "sizes": "1280x720",
+      "type": "image/svg+xml",
+      "form_factor": "wide",
+      "label": "SkiBase Übersicht auf dem Desktop"
     }
   ]
 }

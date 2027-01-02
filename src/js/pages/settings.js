@@ -23,6 +23,7 @@ SOFTWARE.
 */
 
 import { getLanguage, setLanguage, t } from "../lang/lang.js";
+import { apiUrl } from "../utils/api-url.js";
 
 const languageSelect = document.getElementById("languageSelect");
 const securityStatus = document.getElementById("emailTwoFactorStatus");
@@ -37,7 +38,7 @@ let account = null;
 let emailOtpAvailable = false;
 
 async function api(path, options = {}) {
-  const response = await fetch(`/api/auth${path}`, {
+  const response = await fetch(apiUrl(`/api/auth${path}`), {
     headers: {
       "content-type": "application/json",
       ...(options.headers || {}),

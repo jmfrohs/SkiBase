@@ -31,6 +31,7 @@ import {
   translateSnowType,
   translateTrackCondition,
 } from "./data/conditions-catalog.js";
+import { WAX_CATALOG } from "./data/wax-catalog.js";
 import {
   applyWeatherTrendToAirEstimate,
   applyWaxConditionsToTemperature,
@@ -59,6 +60,7 @@ import { searchPlaces } from "./data/place-search.js";
 import { escapeHtml } from "./utils/dom.js";
 import { normalizeHexColor } from "./utils/colors.js";
 import { getCachedSubscription, getSubscription } from "./data/subscription.js";
+import { apiUrl } from "./utils/api-url.js";
 
 const DEFAULT_MAP_CENTER = [50.5, 10.5];
 const LOCATION_STORAGE_KEY = "skibase_wax_suggestions_location";
@@ -79,6 +81,9 @@ let weatherRequestId = 0;
 let weatherSelectionTouched = false;
 let showRecommendationsWithoutSnow = false;
 let automaticLocationRequested = false;
+let temperatureChartScale = null;
+let activeTemperatureDrag = null;
+let temperatureRenderFrame = null;
 let locationLoadingStartedAt = performance.now();
 let minimumLoaderTimer = 0;
 const MINIMUM_LOCATION_LOADER_MS = 1200;
@@ -644,7 +649,11 @@ async function fetchFrostStations(latitude, longitude) {
       lat: String(latitude),
       lon: String(longitude),
     });
-    const data = await fetchJson(`/api/weather/frost?${params}`, {}, 5000);
+    const data = await fetchJson(
+      apiUrl(`/api/weather/frost?${params}`),
+      {},
+      5000,
+    );
     if (!data?.configured || !data?.stations?.length) return null;
     return data;
   } catch {
@@ -1196,14 +1205,30 @@ function renderHourlyWaxTimeline({
 function renderTemperatureChart(
   waxes,
   temperature,
-  estimateRange,
-  usesAirEstimate,
+  { estimateRange = null, usesAirEstimate = false } = {},
 ) {
+  if (!Number.isFinite(temperature)) return "";
+
+  if (
+    !temperatureChartScale ||
+    temperature < temperatureChartScale.minimum ||
+    temperature > temperatureChartScale.maximum
+  ) {
+    const center = Math.round(temperature / 2) * 2;
+    temperatureChartScale = {
+      minimum: center - 4,
+      maximum: center + 4,
+    };
+  }
+  const { minimum, maximum } = temperatureChartScale;
+  const span = maximum - minimum;
   const ranges = waxes
     .map((wax) => ({ wax, range: parseWaxTemperatureRange(wax.tempRange) }))
     .filter(
       ({ wax, range }, index, all) =>
         range &&
+        range.max >= minimum &&
+        range.min <= maximum &&
         all.findIndex(
           (candidate) =>
             candidate.range &&
@@ -1213,23 +1238,19 @@ function renderTemperatureChart(
         ) === index,
     )
     .slice(0, 5);
-  if (!ranges.length || !Number.isFinite(temperature)) return "";
 
-  const center = Math.round(temperature / 2) * 2;
-  const minimum = center - 4;
-  const maximum = center + 4;
-  const span = maximum - minimum;
   const toPercent = (value) => ((value - minimum) / span) * 100;
   const currentPosition = Math.min(100, Math.max(0, toPercent(temperature)));
   const ticks = Array.from({ length: 5 }, (_, index) => {
     const value = minimum + index * 2;
-    return `<span>${escapeHtml(formatNumber(value, 0))}°</span>`;
+    return `<span>${escapeHtml(formatNumber(value, 1))}°</span>`;
   }).join("");
 
   return `
     <section class="temperature-panel">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-off-white/55">${escapeHtml(t("waxSuggestions.temperatureRange"))}</h3>
+        <span class="text-xs font-bold text-off-white/45">${escapeHtml(t(estimateRange ? "waxSuggestions.rangeMidpoint" : usesAirEstimate ? "waxSuggestions.airComparison" : "waxSuggestions.currentTemperature"))}</span>
       </div>
       <div class="temperature-chart">
         <div class="temperature-axis">${ticks}</div>
@@ -1249,17 +1270,83 @@ function renderTemperatureChart(
               return `
                 <div class="wax-range-track">
                   <div class="wax-range-bar" style="left:${left}%;width:${width}%;background:linear-gradient(90deg, ${escapeHtml(barColor)}cc, ${escapeHtml(barColor)});">
-                    <span class="absolute inset-0 flex items-center px-3 text-xs font-extrabold ${isLight ? "text-zinc-900" : "text-white drop-shadow"}">${escapeHtml(getWaxFamilyCodes(wax)[0] || wax.name.split(" ")[0])} · ${escapeHtml(wax.tempRange)}</span>
+                    <span class="absolute inset-0 flex items-center px-3 text-xs font-extrabold ${isLight ? "text-zinc-900" : "text-white drop-shadow"}">${escapeHtml(getWaxCode(wax) || wax.name.split(" ")[0])} · ${escapeHtml(wax.tempRange)}</span>
                   </div>
                 </div>`;
             })
             .join("")}
         </div>
+        <input
+          class="temperature-slider"
+          type="range"
+          min="${minimum}"
+          max="${maximum}"
+          step="0.1"
+          value="${temperature}"
+          aria-label="${escapeHtml(t("waxSuggestions.currentTemperature"))}"
+        />
         <div class="temperature-current" style="left:${currentPosition}%;">
           <span class="temperature-current-label">${escapeHtml(formatTemperature(temperature))}</span>
         </div>
       </div>
     </section>`;
+}
+
+
+function updateTemperatureScaleForValue(temperature, position) {
+  if (!temperatureChartScale) {
+    const center = Math.round(temperature / 2) * 2;
+    temperatureChartScale = {
+      minimum: center - 4,
+      maximum: center + 4,
+    };
+  }
+
+  const span = temperatureChartScale.maximum - temperatureChartScale.minimum;
+  const currentPosition =
+    position ?? (temperature - temperatureChartScale.minimum) / span;
+  const targetPosition = Math.min(0.9, Math.max(0.1, currentPosition));
+  if (targetPosition === currentPosition) return;
+
+  const shift =
+    temperature -
+    (temperatureChartScale.minimum + targetPosition * span);
+  temperatureChartScale = {
+    minimum: temperatureChartScale.minimum + shift,
+    maximum: temperatureChartScale.maximum + shift,
+  };
+}
+
+function setManualSnowTemperatureForWaxTemperature(temperature) {
+  const conditionAdjustment = applyWaxConditionsToTemperature(0, {
+    snowType: $("snowSelect")?.value,
+    precipitation:
+      $("precipitationSelect")?.value ||
+      getForecastPrecipitation(
+        getSelectedHourlyWeather(getSelectedWeatherTime()),
+      ),
+    trackCondition: $("trackConditionSelect")?.value,
+  });
+  const snowTemperature = $("entrySnowTemp");
+  if (snowTemperature) {
+    snowTemperature.value = String(
+      Math.round((temperature - conditionAdjustment) * 10) / 10,
+    );
+  }
+}
+
+function scheduleTemperatureRecommendationRender() {
+  if (temperatureRenderFrame !== null) return;
+
+  const render = () => {
+    temperatureRenderFrame = null;
+    renderRecommendations();
+  };
+  if (typeof window.requestAnimationFrame === "function") {
+    temperatureRenderFrame = window.requestAnimationFrame(render);
+  } else {
+    temperatureRenderFrame = window.setTimeout(render, 0);
+  }
 }
 
 function renderSkiRecommendation(recommendation, { isSelected = false } = {}) {
@@ -1585,6 +1672,14 @@ function renderRecommendations() {
   ).slice(0, 12);
   const activeWaxes = effectiveTab === "grip" ? gripGroups : glideGroups;
   const featuredWax = activeWaxes[0] || glideGroups[0] || gripGroups[0];
+  const recommendedChartWaxes = [...glideGroups, ...gripGroups];
+  const chartWaxes = recommendedChartWaxes.length
+    ? recommendedChartWaxes
+    : WAX_CATALOG.filter((wax) =>
+        isClassic
+          ? ["glide", "liquid", "grip", "klister"].includes(wax.category)
+          : ["glide", "liquid"].includes(wax.category),
+      );
   recommendationPanel?.style.setProperty(
     "--wax-color",
     featuredWax?.color || "#64748b",
@@ -1636,7 +1731,6 @@ function renderRecommendations() {
               </section>`
             : ""
         }
-        ${renderTemperatureChart(activeWaxes, temperature, estimateRange, usesAirEstimate)}
         ${renderHourlyWaxTimeline({
           selectedTime,
           isClassic,
@@ -1655,6 +1749,13 @@ function renderRecommendations() {
     activeSectionHtml +
     estimateNotice +
     missingWaxMessage +
+    (!activeWaxes.length
+      ? renderSkiRecommendation(skiRecommendation, { isSelected: Boolean(selectedSki) })
+      : "") +
+    renderTemperatureChart(chartWaxes, temperature, {
+      estimateRange,
+      usesAirEstimate,
+    }) +
     (subscription.plan === "pro" ||
     (!glideRecommendations.length && !gripRecommendations.length)
       ? ""
@@ -1666,6 +1767,7 @@ function renderRecommendations() {
     $("toggleDetailsBtn")?.click();
   });
 }
+
 
 async function resolveLocationName(latitude, longitude, fallbackLabel) {
   try {
@@ -2006,6 +2108,105 @@ function initListeners() {
       input.value = next.toFixed(1);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
+  });
+
+  const recommendationList = $("recommendationList");
+  recommendationList?.addEventListener("pointerdown", (event) => {
+    const slider = event.target;
+    if (!slider?.matches?.(".temperature-slider")) return;
+
+    const chart = slider.closest(".temperature-chart");
+    const bounds = chart?.getBoundingClientRect();
+    const minimum = Number(slider.min);
+    const maximum = Number(slider.max);
+    if (
+      !bounds?.width ||
+      !Number.isFinite(minimum) ||
+      !Number.isFinite(maximum) ||
+      maximum <= minimum
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    recommendationList.setPointerCapture?.(event.pointerId);
+    temperatureChartScale = { minimum, maximum };
+    const position = Math.min(
+      1,
+      Math.max(0, (event.clientX - bounds.left) / bounds.width),
+    );
+    const temperature = minimum + position * (maximum - minimum);
+    updateTemperatureScaleForValue(temperature, position);
+    activeTemperatureDrag = {
+      pointerId: event.pointerId,
+      lastClientX: event.clientX,
+      chartWidth: bounds.width,
+      temperature,
+    };
+    setManualSnowTemperatureForWaxTemperature(temperature);
+    renderRecommendations();
+  });
+  recommendationList?.addEventListener("pointermove", (event) => {
+    if (
+      !activeTemperatureDrag ||
+      event.pointerId !== activeTemperatureDrag.pointerId
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const deltaX = event.clientX - activeTemperatureDrag.lastClientX;
+    activeTemperatureDrag.lastClientX = event.clientX;
+    if (!deltaX) return;
+
+    const span = temperatureChartScale.maximum - temperatureChartScale.minimum;
+    const temperature =
+      activeTemperatureDrag.temperature +
+      (deltaX / activeTemperatureDrag.chartWidth) * span;
+    activeTemperatureDrag.temperature = temperature;
+    updateTemperatureScaleForValue(temperature);
+    setManualSnowTemperatureForWaxTemperature(temperature);
+    scheduleTemperatureRecommendationRender();
+  });
+  const finishTemperatureDrag = (event) => {
+    if (
+      !activeTemperatureDrag ||
+      event.pointerId !== activeTemperatureDrag.pointerId
+    ) {
+      return;
+    }
+    activeTemperatureDrag = null;
+    if (temperatureRenderFrame === null) renderRecommendations();
+  };
+  recommendationList?.addEventListener("pointerup", finishTemperatureDrag);
+  recommendationList?.addEventListener("pointercancel", finishTemperatureDrag);
+
+  recommendationList?.addEventListener("input", (event) => {
+    const slider = event.target;
+    if (!slider?.matches?.(".temperature-slider")) return;
+
+    const temperature = Number(slider.value);
+    const minimum = Number(slider.min);
+    const maximum = Number(slider.max);
+    if (
+      !Number.isFinite(temperature) ||
+      !Number.isFinite(minimum) ||
+      !Number.isFinite(maximum) ||
+      maximum <= minimum
+    ) {
+      return;
+    }
+
+    temperatureChartScale = { minimum, maximum };
+    updateTemperatureScaleForValue(temperature);
+    setManualSnowTemperatureForWaxTemperature(temperature);
+    const shouldRestoreFocus = slider.matches(":focus");
+    renderRecommendations();
+    if (shouldRestoreFocus) {
+      $("recommendationList")
+        ?.querySelector?.(".temperature-slider")
+        ?.focus?.();
+    }
   });
 
   ["weatherDate", "weatherTime"].forEach((id) => {

@@ -22,6 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { apiUrl } from "../utils/api-url.js";
 import { renderAvatar } from "../utils/avatar.js";
 import { initMenuOrder } from "./menu-order.js";
 
@@ -37,7 +38,7 @@ const profileHint = document.getElementById("menuProfileHint");
 
 async function loadProfileName() {
   try {
-    const response = await fetch("/api/auth/me");
+    const response = await fetch(apiUrl("/api/auth/me"));
     if (response.status === 401) {
       profileName.textContent = "Lokales Profil";
       if (profileHint) profileHint.textContent = "Optionales Konto einrichten";

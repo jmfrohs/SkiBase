@@ -11,6 +11,8 @@
     "test": "node --test tests/*.test.mjs",
     "tests": "node --test tests/*.test.mjs",
     "pre-commit": "npm run format && npm run tests",
+    "ios:sync": "cap sync ios",
+    "ios:open": "cap open ios",
     "server:start": "cd server && node index.js",
     "server:pm2:start": "pm2 start ecosystem.config.cjs",
     "server:pm2:stop": "pm2 stop skibase",
@@ -29,6 +31,7 @@
     "update:version": "node scripts/update-version.js"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@tailwindcss/forms": "^0.5.10",
     "http-server": "^14.0.0",
     "jsqr": "^1.4.0",
@@ -38,6 +41,8 @@
     "tailwindcss": "^3.4.17"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2",
     "dotenv": "^18.0.10"
   }
 }

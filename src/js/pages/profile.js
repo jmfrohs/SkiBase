@@ -24,6 +24,7 @@ SOFTWARE.
 
 import { getLanguage, t } from "../lang/lang.js";
 import { createAvatarDataUrl, renderAvatar } from "../utils/avatar.js";
+import { apiUrl, isNativeApp } from "../utils/api-url.js";
 
 const form = document.getElementById("profileForm");
 const firstName = document.getElementById("firstName");
@@ -57,6 +58,7 @@ const unsavedChangesDialog = document.getElementById("unsavedChangesDialog");
 const unsavedSaveButton = document.getElementById("unsavedSaveButton");
 const unsavedDiscardButton = document.getElementById("unsavedDiscardButton");
 const unsavedCancelButton = document.getElementById("unsavedCancelButton");
+const subscriptionSection = document.getElementById("subscriptionSection");
 const subscriptionStatus = document.getElementById("subscriptionStatus");
 const subscriptionHint = document.getElementById("subscriptionHint");
 const subscriptionUsage = document.getElementById("subscriptionUsage");
@@ -82,9 +84,10 @@ const giftCodePanel = document.getElementById("giftCodePanel");
 const giftCodeInput = document.getElementById("giftCodeInput");
 const redeemGiftCode = document.getElementById("redeemGiftCode");
 const giftCodeStatus = document.getElementById("giftCodeStatus");
+passkeyButton.closest("section")?.classList.toggle("hidden", isNativeApp());
 
 async function api(path, options = {}) {
-  const response = await fetch(`/api/auth${path}`, {
+  const response = await fetch(apiUrl(`/api/auth${path}`), {
     headers: { "content-type": "application/json", ...(options.headers || {}) },
     ...options,
   });
@@ -185,6 +188,10 @@ function renderBilling(subscription, plan) {
 
 function renderSubscription(subscription) {
   if (!subscription) return;
+  subscriptionSection.classList.toggle(
+    "hidden",
+    subscription.freePremiumMode && !subscription.billing?.manageable,
+  );
   const plan = subscription.plan || "free";
   subscriptionStatus.textContent = t(
     `profile.plan${plan[0].toUpperCase()}${plan.slice(1)}`,
@@ -199,7 +206,7 @@ function renderSubscription(subscription) {
         : t("profile.planFreeHint");
   subscriptionUsage.textContent =
     plan === "pro" ? t("profile.planProUsage") : t("profile.planLimitedUsage");
-  const showAction = plan === "trial" || !billingConfig.enabled;
+  const showAction = plan === "trial";
   subscriptionAction.classList.toggle("hidden", !showAction);
   subscriptionAction.textContent =
     plan === "trial" ? t("profile.chooseFree") : t("profile.subscriptionSoon");
@@ -207,7 +214,10 @@ function renderSubscription(subscription) {
   subscriptionAction.classList.toggle("opacity-50", plan !== "trial");
   subscriptionAction.classList.toggle("cursor-not-allowed", plan !== "trial");
   renderBilling(subscription, plan);
-  giftCodePanel.classList.toggle("hidden", plan === "pro");
+  giftCodePanel.classList.toggle(
+    "hidden",
+    plan === "pro" || !billingConfig.enabled,
+  );
   if (plan === "pro") {
     giftCodeInput.value = "";
     giftCodeStatus.textContent = "";

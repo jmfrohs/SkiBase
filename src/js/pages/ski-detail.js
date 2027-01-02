@@ -366,6 +366,13 @@ export function renderSkiDetail(skiId) {
   const athleteName = String(ski.athleteName || ski.athlete || "").trim();
   const optionalDetails = [
     {
+      rowId: "skiDetailPurposeRow",
+      valueId: "skiDetailPurpose",
+      value: ski.purpose === "training" || ski.purpose === "race"
+        ? t(`skiPurpose.${ski.purpose}`)
+        : "",
+    },
+    {
       rowId: "skiDetailYearRow",
       valueId: "skiDetailYear",
       value: String(ski.year || ski.buildYear || "").trim(),

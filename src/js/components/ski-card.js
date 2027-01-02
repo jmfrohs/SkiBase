@@ -128,6 +128,10 @@ export function createSkiCard(ski, onSelect, options = {}) {
   const skiNumber = String(ski.serial || ski.number || "").trim();
   const athleteName = String(ski.athleteName || ski.athlete || "").trim();
   const waxState = getWaxStateVisuals(ski.waxState || ski.state || "none");
+  const skiPurposeLabel =
+    ski.purpose === "training" || ski.purpose === "race"
+      ? t(`skiPurpose.${ski.purpose}`)
+      : "";
 
   const rightControlHtml = isEditMode
     ? `
@@ -172,6 +176,12 @@ export function createSkiCard(ski, onSelect, options = {}) {
         <p class="text-sm font-medium text-off-white/75 leading-snug truncate">
           ${escapeHtml(skiModelName || t("common.unknown"))}
         </p>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${skiPurposeLabel
+      ? `<span class="ski-card-status-badge inline-flex max-w-full items-center rounded-full px-2 text-[10px] font-semibold bg-white/10 text-off-white/75 border border-white/10">${escapeHtml(skiPurposeLabel)}</span>`
+      : ''
+    }
+        </div>
       </div>
 
       ${rightControlHtml}

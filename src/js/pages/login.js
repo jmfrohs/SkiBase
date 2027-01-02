@@ -22,6 +22,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { apiUrl, isNativeApp } from "../utils/api-url.js";
+
 const form = document.getElementById("authForm");
 const email = document.getElementById("email");
 const password = document.getElementById("password");
@@ -54,7 +56,7 @@ function setStatus(message, isError = true) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(`/api/auth${path}`, {
+  const response = await fetch(apiUrl(`/api/auth${path}`), {
     headers: { "content-type": "application/json", ...(options.headers || {}) },
     ...options,
   });
@@ -331,6 +333,13 @@ googleLogin.addEventListener("click", (event) => {
 
 async function initialize() {
   setMode("login");
+  if (isNativeApp()) {
+    passkeysEnabled = false;
+    passkeyLogin.hidden = true;
+    googleLogin.hidden = true;
+    socialLoginDivider.hidden = true;
+    socialLoginOptions.hidden = true;
+  }
   const error = new URLSearchParams(window.location.search).get("oauth");
   if (error) {
     setStatus(
@@ -342,7 +351,7 @@ async function initialize() {
   try {
     const config = await api("/config");
     if (!config.googleEnabled) googleLogin.dataset.disabled = "true";
-    if (!config.passkeysEnabled) {
+    if (!config.passkeysEnabled || isNativeApp()) {
       passkeysEnabled = false;
       passkeyLogin.hidden = true;
     }

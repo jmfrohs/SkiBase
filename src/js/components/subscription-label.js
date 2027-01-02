@@ -27,7 +27,11 @@ import { getSubscription } from "../data/subscription-state.js";
 async function updateSubscriptionLabel(refresh = false) {
   const subscription = await getSubscription({ refresh });
   document.querySelectorAll("[data-subscription-label]").forEach((label) => {
-    label.textContent = subscription.plan === "pro" ? " Premium" : " Free";
+    label.textContent = subscription.freePremiumMode
+      ? ""
+      : subscription.plan === "pro"
+        ? " Premium"
+        : " Free";
   });
 }
 

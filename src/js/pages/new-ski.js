@@ -114,6 +114,7 @@ function populateEditForm(ski) {
   const customBrandInput = document.getElementById("customBrandInput");
   const typeSelect = document.getElementById("skiType");
   const modelSelect = document.getElementById("skiModelSelect");
+  const purposeSelect = document.getElementById("skiPurpose");
   const customModelInput = document.getElementById("customModelInput");
 
   const knownBrand = [...(brandSelect?.options || [])].find(
@@ -128,6 +129,9 @@ function populateEditForm(ski) {
   }
   if (typeSelect) {
     typeSelect.value = ski.type || "";
+  }
+  if (purposeSelect) {
+    purposeSelect.value = ski.purpose || "";
   }
   if (!knownBrand && customBrandInput) {
     customBrandInput.value = ski.brand || "";
@@ -199,6 +203,30 @@ function initEditMode(ski, fromPage) {
     documentTitle.setAttribute("data-i18n", "newSki.editPageTitle");
     documentTitle.textContent = t("newSki.editPageTitle");
   }
+}
+
+function initEditSaveButton(ski) {
+  const form = document.getElementById("newSkiForm");
+  const button = document.getElementById("newSkiHeaderSaveBtn");
+  if (!ski || !form || !button) return;
+
+  const fieldIds = [
+    "skiBrand", "customBrandInput", "skiType", "skiModelSelect",
+    "customModelInput", "skiPurpose", "skiYear", "skiLength",
+    "skiStiffness", "skiTendency", "skiBaseNumber", "skiConstruction",
+    "skiSerial", "skiGrind", "skiAthleteName", "skiNotes", "skiColor",
+  ];
+  const getValues = () =>
+    JSON.stringify(fieldIds.map((id) => document.getElementById(id)?.value ?? ""));
+  const initialValues = getValues();
+  const updateButton = () => {
+    button.classList.toggle("hidden", getValues() === initialValues);
+  };
+
+  form.addEventListener("input", updateButton);
+  form.addEventListener("change", updateButton);
+  form.addEventListener("click", updateButton);
+  form.addEventListener("keydown", updateButton);
 }
 
 /**
@@ -600,6 +628,7 @@ function getSkiFormSnapshot() {
     "skiType",
     "skiModelSelect",
     "customModelInput",
+    "skiPurpose",
     "skiYear",
     "skiLength",
     "skiStiffness",
@@ -639,6 +668,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
     const customBrandInput = document.getElementById("customBrandInput");
     const typeSelect = document.getElementById("skiType");
     const modelSelect = document.getElementById("skiModelSelect");
+    const purposeSelect = document.getElementById("skiPurpose");
     const customModelInput = document.getElementById("customModelInput");
     const yearInput = document.getElementById("skiYear");
     const lengthInput = document.getElementById("skiLength");
@@ -675,6 +705,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
       showToast(t("newSki.alertSelectCategory"));
       return;
     }
+    const purpose = purposeSelect?.value || "";
 
     let model = "";
     if (brandSelect?.value === "Sonstige" || modelSelect?.value === "custom") {
@@ -768,6 +799,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
       athleteName: athleteName,
       notes: notes,
       type: type,
+      purpose: purpose,
       grind: grind,
       condition: condition,
       wax: waxText,
@@ -777,8 +809,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
     };
 
     if (editingSki) {
-      const hasChanges = getSkiFormSnapshot() !== initialFormSnapshot;
-      if (!hasChanges) {
+      if (getSkiFormSnapshot() === initialFormSnapshot) {
         window.location.href = buildSkiDetailUrl(editingSki.id, fromPage);
         return;
       }
@@ -797,6 +828,7 @@ function initFormSubmission(editingSki = null, fromPage = "overview") {
           athleteName,
           notes,
           type,
+          purpose,
           grind,
           color,
           colorName,
@@ -854,6 +886,7 @@ export function initNewSkiPage() {
   initEditMode(editingSki, fromPage);
   initCustomGrindCreator();
   initFormSubmission(editingSki, fromPage);
+  initEditSaveButton(editingSki);
 
   window.addEventListener("skibase:languagechange", () => {
     updateModelsAndState({ preserveSelection: true });

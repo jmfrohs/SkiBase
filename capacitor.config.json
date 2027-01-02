@@ -1,0 +1,13 @@
+{
+  "appId": "de.jmfrohs.skibase",
+  "appName": "SkiBase",
+  "webDir": "src",
+  "plugins": {
+    "CapacitorCookies": {
+      "enabled": true
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

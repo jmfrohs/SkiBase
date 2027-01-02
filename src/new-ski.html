@@ -99,8 +99,8 @@ SOFTWARE.
       <div id="desktop-main-content" class="flex flex-col flex-1 min-h-0">
         <!-- Header -->
         <header class="px-6 pt-2 pb-4 shrink-0">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-4 min-w-0">
               <a
                 id="newSkiBackLink"
                 href="index.html"
@@ -123,6 +123,12 @@ SOFTWARE.
                 </h1>
               </div>
             </div>
+            <button id="newSkiHeaderSaveBtn" type="submit" form="newSkiForm"
+              class="hidden w-11 h-11 flex items-center justify-center rounded-full bg-emerald-500 border border-emerald-400/60 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 active:scale-90 transition-all shrink-0"
+              title="Änderungen speichern" aria-label="Änderungen speichern"
+              data-i18n-title="newSki.saveChanges" data-i18n-aria-label="newSki.saveChanges">
+              <span class="material-symbols-outlined text-[24px] font-bold">check</span>
+            </button>
           </div>
         </header>
 
@@ -303,6 +309,16 @@ SOFTWARE.
             >
               <!-- Optionale technische Daten -->
               <div class="space-y-4">
+                <div class="space-y-2">
+                  <label for="skiPurpose" class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+                    data-i18n="newSki.purposeLabel">Verwendungszweck</label>
+                  <select id="skiPurpose" name="purpose"
+                    class="w-full bg-off-white/10 border border-subtle rounded-2xl px-4 py-3 text-off-white focus:outline-none focus:border-primary text-sm transition-all">
+                    <option value="" data-i18n="newSki.purposePlaceholder">Auswählen...</option>
+                    <option value="training" data-i18n="skiPurpose.training">Trainingsski</option>
+                    <option value="race" data-i18n="skiPurpose.race">Wettkampfski</option>
+                  </select>
+                </div>
                 <div class="space-y-1.5">
                   <label
                     for="skiYear"

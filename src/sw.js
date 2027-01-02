@@ -22,10 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const CACHE_NAME = "skibase-shell-v4";
+const CACHE_NAME = "skibase-shell-v5";
 const SHELL = [
   "/",
   "/index.html",
+  "/manifest.json",
+  "/assets/screenshots/overview-mobile.svg",
+  "/assets/screenshots/overview-desktop.svg",
   "/logbook.html",
   "/new-log-entry.html",
   "/new-ski.html",

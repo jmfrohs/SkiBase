@@ -498,7 +498,7 @@ SOFTWARE.
 
       .temperature-current {
         position: absolute;
-        z-index: 10;
+        z-index: 12;
         top: 0;
         bottom: 0;
         width: 2px;
@@ -506,6 +506,62 @@ SOFTWARE.
         background: rgba(248, 250, 252, 0.9);
         box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
         transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      .temperature-slider {
+        position: absolute;
+        z-index: 11;
+        top: 0;
+        left: 0;
+        width: calc(100% + 2.25rem);
+        height: 2.25rem;
+        margin: 0 0 0 -1.125rem;
+        padding: 0;
+        border: 0;
+        appearance: none;
+        background: transparent;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+
+      .temperature-slider::-webkit-slider-runnable-track {
+        height: 1rem;
+        background: transparent;
+      }
+
+      .temperature-slider::-moz-range-track {
+        height: 1rem;
+        background: transparent;
+      }
+
+      .temperature-slider::-webkit-slider-thumb {
+        box-sizing: border-box;
+        width: 2.25rem;
+        height: 2.25rem;
+        appearance: none;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+
+      .temperature-slider::-moz-range-thumb {
+        box-sizing: border-box;
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        box-shadow: none;
+      }
+
+      .temperature-slider:focus-visible {
+        outline: none;
+      }
+
+      .temperature-slider:focus-visible + .temperature-current .temperature-current-label {
+        outline: 2px solid rgb(var(--theme-text) / 0.75);
+        outline-offset: 3px;
       }
 
       .location-loader {
@@ -741,8 +797,7 @@ SOFTWARE.
                 Wachsvorschläge
               </h1>
               <p class="text-sm text-light-blue-info font-medium">
-                <span data-i18n="app.name">SkiBase</span
-                ><span data-subscription-label></span>
+                <span data-i18n="app.name">SkiBase</span><span data-subscription-label></span>
               </p>
             </div>
             <div class="relative flex shrink-0 items-center gap-2">

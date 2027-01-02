@@ -31,7 +31,7 @@ SOFTWARE.
     <link rel="apple-touch-icon" href="assets/icons/app-icon.png" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <title data-i18n="guiSettings.title">Benutzeroberfläche</title>
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -154,13 +154,8 @@ SOFTWARE.
         color: #1e293b;
       }
 
-      #layout-auto {
-        min-height: 44px;
-      }
-
-      #layout-auto[aria-pressed="true"] {
-        border-color: rgb(96 165 250);
-        background: rgba(96, 165, 250, 0.15);
+      .auto-layout-switch input:checked + .theme-switch-track {
+        background: linear-gradient(135deg, #22c55e, #15803d);
       }
     </style>
   </head>
@@ -259,6 +254,7 @@ SOFTWARE.
               Layout
             </h2>
             <p
+              id="layout-auto-description"
               class="text-xs text-off-white/60"
               data-i18n="guiSettings.layoutAutoDescription"
             >
@@ -312,15 +308,38 @@ SOFTWARE.
                 </label>
               </div>
             </div>
-            <button
-              id="layout-auto"
-              type="button"
-              aria-pressed="false"
-              class="rounded-xl border border-subtle px-4 py-2 text-sm font-semibold text-light-blue-info"
-              data-i18n="guiSettings.layoutAuto"
+          </section>
+          <section
+            class="bg-card-dark rounded-[28px] border border-subtle p-5 space-y-4 shadow-xl"
+          >
+            <h2
+              id="layout-auto-section-label"
+              class="text-xs font-bold uppercase tracking-wider text-light-blue-info/80"
+              data-i18n="guiSettings.layoutAutoSection"
             >
-              Automatisch
-            </button>
+              Automatische Ansicht
+            </h2>
+            <div class="flex items-center justify-between gap-4">
+              <p
+                id="layout-auto-label"
+                class="text-sm text-white-info font-medium"
+                data-i18n="guiSettings.layoutAuto"
+              >
+                Automatisch
+              </p>
+              <label class="theme-switch layout-switch auto-layout-switch">
+                <input
+                  id="layout-auto-switch"
+                  type="checkbox"
+                  role="switch"
+                  aria-labelledby="layout-auto-label"
+                  aria-describedby="layout-auto-description"
+                />
+                <span class="theme-switch-track" aria-hidden="true">
+                  <span class="theme-switch-thumb"></span>
+                </span>
+              </label>
+            </div>
           </section>
         </main>
       </div>

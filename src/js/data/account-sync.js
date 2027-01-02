@@ -22,7 +22,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-const API_PATH = "/api/auth/sync";
+import { apiUrl } from "../utils/api-url.js";
+
+const API_PATH = apiUrl("/api/auth/sync");
 const SKIS_KEY = "skibase_skis";
 const LOGBOOK_KEY = "skibase_logbook";
 const SYNC_DELETIONS_KEY = "skibase_sync_deletions_";

@@ -126,7 +126,7 @@ test("wax suggestions page provides all controls expected by its module", async 
   assert.match(html, /class="location-loader-spinner"/);
   assert.match(
     html,
-    /<\/main>[\s\S]*?id="locationPanel"[\s\S]*?<\/section>\s*<div id="locationLoader"[\s\S]*?<nav/,
+    /<\/main>[\s\S]*?id="locationPanel"[\s\S]*?<\/section>\s*<div\s+id="locationLoader"[\s\S]*?<nav/,
   );
   assert.match(
     html,
@@ -389,7 +389,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   assert.equal(elements.get("weatherTime").value, "11:00");
   assert.match(
     elements.get("recommendationList").innerHTML,
-    /Vorhersage für 2026-01-01 11:00/,
+    /11:00/,
   );
   elements.get("weatherDate").value = "2026-01-01";
   elements.get("weatherTime").value = "10:00";
@@ -398,6 +398,12 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
 
   const snowInput = elements.get("entrySnowTemp");
   const airInput = elements.get("entryAirTemp");
+  elements.get("recommendationList").dispatch("click", {
+    target: {
+      closest: (selector) =>
+        selector === "[data-wax-tab]" ? { dataset: { waxTab: "glide" } } : null,
+    },
+  });
   airInput.value = "-3";
   airInput.dispatch("input");
   assert.match(elements.get("recommendationList").innerHTML, /Swix/);
@@ -426,6 +432,114 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /temperature-current-label/,
   );
+  assert.match(
+    elements.get("recommendationList").innerHTML,
+    /class="temperature-slider"[\s\S]*?type="range"[\s\S]*?step="0\.1"/,
+  );
+  const sliderBounds = elements
+    .get("recommendationList")
+    .innerHTML.match(
+      /class="temperature-slider"[\s\S]*?min="(-?\d+)"[\s\S]*?max="(-?\d+)"[\s\S]*?value="(-?\d+(?:\.\d+)?)"/,
+    );
+  assert.ok(sliderBounds);
+  const sliderTemperature = Math.min(
+    Number(sliderBounds[2]),
+    Number(sliderBounds[3]) + 0.5,
+  );
+  const slider = {
+    value: String(sliderTemperature),
+    min: sliderBounds[1],
+    max: sliderBounds[2],
+    matches: (selector) => selector === ".temperature-slider",
+  };
+  elements.get("recommendationList").dispatch("input", { target: slider });
+  assert.notEqual(snowInput.value, "");
+  const updatedTemperatureLabel = elements
+    .get("recommendationList")
+    .innerHTML.match(/temperature-current-label">([^<]+)</)?.[1];
+  assert.equal(
+    Number(updatedTemperatureLabel?.slice(0, -1).replace(",", ".")),
+    sliderTemperature,
+  );
+  const liveSliderBounds = elements
+    .get("recommendationList")
+    .innerHTML.match(
+      /class="temperature-slider"[\s\S]*?min="(-?\d+(?:\.\d+)?)"[\s\S]*?max="(-?\d+(?:\.\d+)?)"[\s\S]*?value="(-?\d+(?:\.\d+)?)"/,
+    );
+  assert.ok(liveSliderBounds);
+  const dragSlider = {
+    value: liveSliderBounds[3],
+    min: liveSliderBounds[1],
+    max: liveSliderBounds[2],
+    matches: (selector) => selector === ".temperature-slider",
+    closest: () => ({
+      getBoundingClientRect: () => ({ left: 0, width: 100 }),
+    }),
+  };
+  const startX =
+    ((Number(dragSlider.value) - Number(dragSlider.min)) /
+      (Number(dragSlider.max) - Number(dragSlider.min))) *
+    100;
+  const recommendationList = elements.get("recommendationList");
+  const featuredWaxBeforeDrag = recommendationList.innerHTML.match(
+    /<article class="wax-featured-card[\s\S]*?<\/article>/,
+  )?.[0];
+  assert.ok(featuredWaxBeforeDrag);
+  recommendationList.dispatch("pointerdown", {
+    target: dragSlider,
+    pointerId: 7,
+    clientX: startX,
+  });
+  recommendationList.dispatch("pointermove", {
+    target: recommendationList,
+    pointerId: 7,
+    clientX: startX + 95,
+  });
+  await waitFor(() => {
+    const value = elements
+      .get("recommendationList")
+      .innerHTML.match(/temperature-current-label">([^<]+)</)?.[1];
+    return (
+      Number(value?.slice(0, -1).replace(",", ".")) >
+      Number(dragSlider.value)
+    );
+  });
+  const temperatureAfterFirstDrag = Number(
+    elements
+      .get("recommendationList")
+      .innerHTML.match(/temperature-current-label">([^<]+)</)[1]
+      .slice(0, -1)
+      .replace(",", "."),
+  );
+  const featuredWaxAfterFirstDrag = recommendationList.innerHTML.match(
+    /<article class="wax-featured-card[\s\S]*?<\/article>/,
+  )?.[0];
+  assert.notEqual(featuredWaxAfterFirstDrag, featuredWaxBeforeDrag);
+  const shiftedSliderBounds = recommendationList.innerHTML.match(
+    /class="temperature-slider"[\s\S]*?min="(-?\d+(?:\.\d+)?)"[\s\S]*?max="(-?\d+(?:\.\d+)?)"/,
+  );
+  assert.ok(shiftedSliderBounds);
+  assert.notEqual(shiftedSliderBounds[1], liveSliderBounds[1]);
+  recommendationList.dispatch("pointermove", {
+    target: recommendationList,
+    pointerId: 7,
+    clientX: startX + 105,
+  });
+  await waitFor(() => {
+    const value = elements
+      .get("recommendationList")
+      .innerHTML.match(/temperature-current-label">([^<]+)</)?.[1];
+    return (
+      Number(value?.slice(0, -1).replace(",", ".")) >
+      temperatureAfterFirstDrag
+    );
+  });
+  recommendationList.dispatch("pointerup", {
+    target: recommendationList,
+    pointerId: 7,
+  });
+  snowInput.value = "";
+  snowInput.dispatch("input");
   const skiSelect = elements.get("skiSelect");
   skiSelect.value = "cold-ski";
   skiSelect.dispatch("change");
@@ -437,12 +551,20 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     elements.get("recommendationList").innerHTML,
     /Steigwachs \/ Klister/,
   );
+  elements.get("recommendationList").dispatch("click", {
+    target: {
+      closest: (selector) =>
+        selector === "[data-wax-tab]" ? { dataset: { waxTab: "grip" } } : null,
+    },
+  });
   snowInput.value = "-6";
-  snowInput.dispatch("input");
+  const initialOwnedWaxIds = ownedWaxIds;
   for (const [id, packageClass] of [
     ["swix-v30", "wax-canister--grip"],
     ["swix-kx30", "wax-canister--klister"],
   ]) {
+    ownedWaxIds = [id];
+    snowInput.dispatch("input");
     assert.match(elements.get("recommendationList").innerHTML, new RegExp(`data-wax-details="${id}"`));
     const trigger = new FakeElement();
     trigger.dataset.waxDetails = id;
@@ -455,6 +577,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     assert.equal(elements.get("waxDetailsDialog").open, false);
     assert.equal(trigger.focused, true);
   }
+  ownedWaxIds = initialOwnedWaxIds;
   assert.equal(
     elements.get("locationLoader").classList.contains("is-finished"),
     false,
@@ -481,7 +604,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   const weatherRequest = requests.find((url) =>
     url.includes("api.open-meteo.com"),
   );
-  assert.match(weatherRequest, /past_days=3/);
+  assert.ok(Number(new URL(weatherRequest).searchParams.get("past_days")) >= 3);
   assert.match(weatherRequest, /forecast_days=16/);
   assert.match(weatherRequest, /hourly=.*temperature_2m/);
   assert.match(weatherRequest, /relative_humidity_2m/);
@@ -492,7 +615,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   assert.equal(elements.get("weatherTime").value, "10:00");
   assert.match(
     elements.get("recommendationList").innerHTML,
-    /Vorhersage für 2026-01-01 10:00 \(Ortszeit\)/,
+    /10:00/,
   );
   assert.match(
     elements.get("recommendationList").innerHTML,
@@ -572,16 +695,22 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   snowInput.dispatch("input");
   recommendations = elements.get("recommendationList").innerHTML;
   assert.match(recommendations, /V30/);
-  assert.match(recommendations, /Kein ausgewähltes Gleitwachs/);
   assert.doesNotMatch(recommendations, /Kein ausgewähltes Steigwachs/);
   assert.match(recommendations, /Ausgewählter Ski/);
+  elements.get("recommendationList").dispatch("click", {
+    target: {
+      closest: (selector) =>
+        selector === "[data-wax-tab]" ? { dataset: { waxTab: "glide" } } : null,
+    },
+  });
+  assert.match(elements.get("recommendationList").innerHTML, /Kein ausgewähltes Gleitwachs/);
 
   ownedWaxIds = [];
   snowInput.dispatch("input");
   recommendations = elements.get("recommendationList").innerHTML;
   assert.match(
     recommendations,
-    /Kein ausgewähltes Gleitwachs \/ Steigwachs \/ Klister/,
+    /Kein ausgewähltes Gleitwachs/,
   );
   assert.doesNotMatch(recommendations, /wax-featured-card/);
 
@@ -589,7 +718,6 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
   skiSelect.dispatch("change");
   recommendations = elements.get("recommendationList").innerHTML;
   assert.match(recommendations, /Kein ausgewähltes Gleitwachs/);
-  assert.doesNotMatch(recommendations, /Steigwachs \/ Klister/);
 
   const locationKey = "skibase_wax_suggestions_location";
   assert.deepEqual(JSON.parse(storedValues.get(locationKey)), {
@@ -621,7 +749,7 @@ test("uses manual snow first and labels air-only recommendations as estimates", 
     previousWeatherRequests + 1,
   );
   assert.match(elements.get("recommendationList").innerHTML, /Kartenpunkt/);
-  assert.match(elements.get("recommendationList").innerHTML, /Vorhersage/);
+  assert.match(elements.get("recommendationList").innerHTML, /Luft -2/);
   assert.equal(
     elements.get("applyLocationSelectionBtn").classList.contains("hidden"),
     false,

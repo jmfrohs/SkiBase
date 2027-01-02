@@ -22,6 +22,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { apiUrl } from "../utils/api-url.js";
+
 const LOCAL_SUBSCRIPTION_KEY = "skibase_local_subscription";
 const LIMITED_ENTITLEMENTS = Object.freeze({
   maxSkis: 3,
@@ -41,7 +43,7 @@ const PRO_ENTITLEMENTS = Object.freeze({
 let cachedSubscription = null;
 let subscriptionPromise = null;
 
-function localSubscriptionState() {
+function localSubscriptionState(freePremiumMode = false) {
   let state = null;
   try {
     state = JSON.parse(localStorage.getItem(LOCAL_SUBSCRIPTION_KEY) || "null");
@@ -50,14 +52,16 @@ function localSubscriptionState() {
   }
 
   return normalizeSubscription({
-    plan: state?.plan === "pro" ? "pro" : "free",
+    plan: freePremiumMode || state?.plan === "pro" ? "pro" : "free",
+    freePremiumMode,
     trialStartedAt: null,
     trialEndsAt: null,
   });
 }
 
 function normalizeSubscription(subscription = {}) {
-  const isPro = subscription.plan === "pro";
+  const freePremiumMode = subscription.freePremiumMode === true;
+  const isPro = freePremiumMode || subscription.plan === "pro";
   const trialEndsAt = Number.isFinite(Date.parse(subscription.trialEndsAt))
     ? Date.parse(subscription.trialEndsAt)
     : 0;
@@ -72,7 +76,11 @@ function normalizeSubscription(subscription = {}) {
           Math.ceil((trialEndsAt - Date.now()) / (24 * 60 * 60 * 1000)),
         )
       : 0,
-    entitlements: { ...(isPro ? PRO_ENTITLEMENTS : LIMITED_ENTITLEMENTS) },
+    freePremiumMode,
+    entitlements: {
+      ...(isPro ? PRO_ENTITLEMENTS : LIMITED_ENTITLEMENTS),
+      ...(freePremiumMode ? { maxWaxRecommendations: Infinity } : {}),
+    },
   };
 }
 
@@ -84,11 +92,18 @@ export async function getSubscription({ refresh = false } = {}) {
     return cachedSubscription;
   }
 
-  subscriptionPromise = fetch("/api/auth/me", {
+  subscriptionPromise = fetch(apiUrl("/api/auth/me"), {
     headers: { accept: "application/json" },
   })
     .then(async (response) => {
-      if (response.status === 401) return localSubscriptionState();
+      if (response.status === 401) {
+        const configResponse = await fetch(apiUrl("/api/auth/config"), {
+          headers: { accept: "application/json" },
+        });
+        if (!configResponse.ok) return localSubscriptionState();
+        const config = await configResponse.json();
+        return localSubscriptionState(config.freePremiumMode === true);
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json();
       return normalizeSubscription(payload.user?.subscription);
